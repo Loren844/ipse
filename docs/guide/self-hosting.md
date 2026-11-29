@@ -129,7 +129,7 @@ It is a connected AI like the others: change what it reads in **Connected AIs**,
 
 ## Backups
 
-`vault/` is plain files: back it up as any folder, with Ipse running or not (its writes are atomic). `secrets/` is not needed to restore your memory: without it, reconnect your sources. If you back it up, keep that copy as safe as the passwords it holds.
+`vault/` is plain files: back it up as any folder, with Ipse running or not (its writes are atomic). For one file, **Export as .zip** in **Settings** downloads it from the interface, or `docker compose exec ipse ipse export /tmp/memory.zip` then `docker compose cp ipse:/tmp/memory.zip .` from the server. `secrets/` is not needed to restore your memory: without it, reconnect your sources. If you back it up, keep that copy as safe as the passwords it holds.
 
 ## Updates
 

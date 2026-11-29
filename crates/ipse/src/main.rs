@@ -154,6 +154,14 @@ enum Command {
         #[arg(long)]
         vault: Option<PathBuf>,
     },
+    /// Export the memory as one .zip, to back it up or move it
+    Export {
+        /// The .zip to write, outside the memory's folder
+        file: PathBuf,
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
     /// Make a new access code for the interface of `ipse serve`, replacing the old one
     AccessCode {
         /// Folder of the memory (default: the current folder)
@@ -583,6 +591,7 @@ fn main() -> ExitCode {
             vault,
         } => ui::serve::run(vault, listen.as_deref(), public_url),
         Command::AccessCode { vault } => cmd::access::run(vault),
+        Command::Export { file, vault } => cmd::export::run(vault, &file),
         Command::Health { port } => cmd::health::run(port),
         Command::Connector { name } => connectors::run(&name),
     };

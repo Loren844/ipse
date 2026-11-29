@@ -150,3 +150,21 @@ export function runCounts(run: RunView): string {
 	].filter(Boolean) as string[];
 	return parts.length ? capitalize(parts.join(', ')) + '.' : t.nothingNew;
 }
+
+/** A size in bytes as people read it: "7,4 Mo", "7.4 MB". */
+export function fileSize(bytes: number): string {
+	const units = i18n.language === 'fr' ? ['octets', 'ko', 'Mo', 'Go'] : ['bytes', 'kB', 'MB', 'GB'];
+	let value = bytes;
+	let unit = 0;
+	while (value >= 1000 && unit < units.length - 1) {
+		value /= 1000;
+		unit += 1;
+	}
+	const digits = unit >= 2 ? 1 : 0;
+	return `${new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(value)} ${units[unit]}`;
+}
+
+/** Names joined as a sentence says them: "Perso, Travail et Famille". */
+export function nameList(names: string[]): string {
+	return new Intl.ListFormat(locale(), { type: 'conjunction' }).format(names);
+}

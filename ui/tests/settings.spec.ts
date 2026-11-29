@@ -242,3 +242,36 @@ test('in the app, the menu also opens another memory', async ({ page }) => {
 	await expect(page.getByRole('menuitem')).toHaveText(['Votre fiche', 'Réglages', 'Comment ça marche', 'Ouvrir ou créer une autre mémoire']);
 	await expect(page.getByRole('menuitem', { name: 'Ouvrir ou créer une autre mémoire' })).toHaveAttribute('href', '/app/switch');
 });
+
+test('export the memory as a .zip: the browser downloads it, and the guide says how to back up', async ({ page }) => {
+	await page.goto(ipse.url);
+	await openSettings(page);
+	const exporting = page.getByTestId('export');
+	const download = page.waitForEvent('download');
+	await exporting.getByRole('button', { name: 'Exporter en .zip' }).click();
+	const file = await download;
+	expect(file.suggestedFilename()).toMatch(/^Ipse \d{4}-\d{2}-\d{2}\.zip$/);
+	const saved = await file.path();
+	expect(readFileSync(saved).subarray(0, 2).toString()).toBe('PK');
+	await expect(exporting.getByTestId('export-outcome')).toContainText(/Ipse \d{4}-\d{2}-\d{2}\.zip \([\d,]+ (ko|Mo)\) : votre navigateur l’enregistre/);
+	await expect(exporting.getByRole('link', { name: 'Comment sauvegarder votre mémoire' })).toHaveAttribute('href', /install\.md#back-up-your-memory$/);
+});
+
+test('in the desktop app, the export says where its save dialog put it', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.ipseApp = { version: '0.5.1' };
+	});
+	await page.goto(ipse.url);
+	await openSettings(page);
+	const exporting = page.getByTestId('export');
+	const download = page.waitForEvent('download');
+	await exporting.getByRole('button', { name: 'Exporter en .zip' }).click();
+	await download;
+	await expect(exporting.getByTestId('export-outcome')).not.toContainText('navigateur');
+	// What the app runs once the person chose where (app/src/main.rs).
+	await page.evaluate(() => {
+		window.ipseApp!.saved = { path: '/Users/ines/Sauvegardes/Ipse.zip' };
+		window.dispatchEvent(new Event('ipse-app-saved'));
+	});
+	await expect(exporting.getByTestId('export-outcome')).toContainText('Enregistré dans /Users/ines/Sauvegardes/Ipse.zip');
+});

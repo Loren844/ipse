@@ -14,6 +14,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod download;
 mod memory;
 mod navigation;
 mod prefs;
@@ -94,6 +95,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Pending::default())
+        .manage(download::Downloads::default())
         .manage(State {
             server: Mutex::new(None),
             port: Arc::clone(&port),
@@ -139,6 +141,7 @@ fn main() {
                         }
                     }
                 })
+                .on_download(|webview, event| download::handle(&webview, event))
                 .on_page_load(|window, payload| {
                     if payload.event() == PageLoadEvent::Finished {
                         prefs::tell(window.app_handle());

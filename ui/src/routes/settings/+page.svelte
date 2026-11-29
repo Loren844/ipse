@@ -8,6 +8,8 @@
 	import { Loader } from '#lib/remote.svelte.ts';
 	import { theme, type ThemeChoice } from '#lib/theme.svelte.ts';
 	import { fold, systemZone, zoneList } from '#lib/zones.ts';
+	import { fileSize, nameList } from '#lib/format.ts';
+	import type { ExportView } from '#lib/api.ts';
 
 	const settings = new Loader<SettingsView>();
 	settings.load(() => api.settings());
@@ -26,6 +28,44 @@
 	let outcome: { tone: 'done' | 'warn'; text: string } | null = $state(null);
 
 	const ready = $derived(settings.state.kind === 'ready' ? settings.state.value : null);
+	// Export as .zip (issue #267): the server writes it, the browser or the app's save
+	// dialog puts it where the person chooses.
+	let exporting = $state(false);
+	let exported: { view: ExportView; saved: { path: string } | { cancelled: true } | { failed: true } | null } | null = $state(null);
+	let exportError = $state('');
+
+	async function exportZip() {
+		exporting = true;
+		exported = null;
+		exportError = '';
+		try {
+			const view = await api.exportZip();
+			if (inApp && window.ipseApp) window.ipseApp.saved = null;
+			exported = { view, saved: null };
+			const link = document.createElement('a');
+			link.href = view.href;
+			link.download = view.file;
+			document.body.append(link);
+			link.click();
+			link.remove();
+		} catch (error) {
+			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
+			exportError = error instanceof Conflict ? error.message : i18n.t.exportFailed;
+		} finally {
+			exporting = false;
+		}
+	}
+
+	// In the app, its save dialog answers once the download is done (app/src/main.rs).
+	$effect(() => {
+		if (!inApp) return;
+		const read = () => {
+			const saved = window.ipseApp?.saved ?? null;
+			if (exported && saved) exported = { ...exported, saved };
+		};
+		window.addEventListener('ipse-app-saved', read);
+		return () => window.removeEventListener('ipse-app-saved', read);
+	});
 	const changed = $derived(!!ready && (language !== ready.language || timeZone !== ready.time_zone));
 	const locale = $derived(i18n.language === 'fr' ? 'fr-FR' : 'en-GB');
 	/** This computer's zone first, then the memory's, in the interface's language. */
@@ -167,6 +207,33 @@
 			<div class="setting">
 				<span class="label">{i18n.t.memoryFolder}</span>
 				<Copy text={ready.folder} label={i18n.t.memoryFolder} />
+			</div>
+			<div class="setting" data-testid="export">
+				<span class="label" id="backup">{i18n.t.backup}</span>
+				<p class="hint">{i18n.t.exportHint}</p>
+				<button type="button" class="button" aria-describedby="backup" disabled={exporting} aria-busy={exporting} onclick={exportZip}
+					>{exporting ? i18n.t.exporting : i18n.t.exportZip}</button
+				>
+				<div class="live" aria-live="polite" data-testid="export-outcome">
+					{#if exported}
+						{@const size = fileSize(exported.view.bytes)}
+						{#if !inApp}
+							<Notice>{i18n.t.exportedBrowser(exported.view.file, size)}</Notice>
+						{:else if exported.saved && 'path' in exported.saved}
+							<Notice>{i18n.t.exportedApp(exported.saved.path, size)}</Notice>
+						{:else if exported.saved && 'cancelled' in exported.saved}
+							<Notice tone="warn">{i18n.t.exportCancelled}</Notice>
+						{:else if exported.saved}
+							<Notice tone="warn">{i18n.t.exportFailed}</Notice>
+						{/if}
+						{#if !inApp || (exported.saved && 'path' in exported.saved)}
+							{#if exported.view.sources.length}<p class="hint">{i18n.t.exportSources(nameList(exported.view.sources))}</p>{/if}
+							<p class="hint"><a href={exported.view.guide} target="_blank" rel="noopener">{i18n.t.backupGuide}</a></p>
+						{/if}
+					{:else if exportError}
+						<Notice tone="warn">{exportError}</Notice>
+					{/if}
+				</div>
 			</div>
 			{#if inApp}
 				<div class="setting">
