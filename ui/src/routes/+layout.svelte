@@ -260,6 +260,13 @@
 				</ul>
 			</nav>
 			<div class="foot">
+				{#if inApp && info.served}
+					<!-- In the app, a memory on a server says so (issue #317). -->
+					<p class="where" data-testid="on-server">
+						<a href="/settings#memory">{i18n.t.onServer(location.host)}</a>
+						{#if location.protocol === 'http:'}<span class="badge warn">{i18n.t.plainBadge}</span>{/if}
+					</p>
+				{/if}
 				<OwnerMenu name={info.name} me={info.me} />
 			</div>
 		</header>

@@ -7,6 +7,7 @@ use tauri::{AppHandle, Manager as _};
 
 use crate::State;
 use crate::memory::{self, New, Remembered, Taken};
+use crate::remote::{self, Ask, BadAddress, Codes as _, Keychain, Remote};
 use crate::server::{Failure, Server};
 use crate::words::Words;
 
@@ -31,6 +32,12 @@ pub(crate) struct Choice {
     demo_folder: PathBuf,
     /// The memory opened last, when it still exists.
     last: Option<PathBuf>,
+    /// The address of the server opened last (issue #317).
+    server: Option<String>,
+    /// Its access code is kept: it reopens without asking for it.
+    server_kept: bool,
+    /// The problem is the server's: the screen opens its form at once.
+    ask_server: bool,
     /// Why the last memory was not opened, if it was not.
     problem: Option<String>,
 }
@@ -39,27 +46,61 @@ pub(crate) struct Choice {
 #[tauri::command]
 pub(crate) async fn start(app: AppHandle, choose: bool) -> Start {
     let words = Words::here();
-    let settings = settings_dir(&app);
-    let last = settings
-        .as_ref()
-        .and_then(|dir| Remembered::read(dir).folder);
-    let mut problem = None;
-    if let Some(folder) = last.as_ref().filter(|_| !choose) {
-        if memory::is_memory(folder) {
-            match open_in_window(&app, folder.clone(), &words).await {
-                Ok(()) => return Start::Opened,
-                Err(said) => problem = Some(said),
+    let remembered = settings_dir(&app)
+        .map(|dir| Remembered::read(&dir))
+        .unwrap_or_default();
+    let server = remembered
+        .server
+        .as_deref()
+        .and_then(|text| remote::origin(text).ok());
+    // The memory on a server closed on its own (its code refused): say why.
+    let mut problem = app
+        .state::<State>()
+        .problem
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+    let mut ask_server = problem.is_some();
+    if !choose && problem.is_none() {
+        if let Some(origin) = server.as_ref().filter(|_| remembered.on_server) {
+            let reaching = origin.clone();
+            let reopened = tauri::async_runtime::spawn_blocking(move || {
+                remote::reopen(&Keychain, &reaching, remote::answers)
+            })
+            .await;
+            match reopened {
+                Ok(Ok(open)) => match open_remote(&app, open, &words) {
+                    Ok(()) => return Start::Opened,
+                    Err(said) => problem = Some(said),
+                },
+                Ok(Err(Ask::Code)) => problem = Some(words.code_needed.to_owned()),
+                Ok(Err(Ask::Unreachable)) => problem = Some(words.unreachable.to_owned()),
+                Err(_) => problem = Some(words.not_opened.to_owned()),
             }
-        } else {
-            problem = Some(words.gone.to_owned());
+            ask_server = true;
+        } else if let Some(folder) = &remembered.folder {
+            if memory::is_memory(folder) {
+                match open_in_window(&app, folder.clone(), &words).await {
+                    Ok(()) => return Start::Opened,
+                    Err(said) => problem = Some(said),
+                }
+            } else {
+                problem = Some(words.gone.to_owned());
+            }
         }
     }
     let home = app.path().home_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let server_kept = server
+        .as_ref()
+        .is_some_and(|origin| Keychain.get(origin).is_some());
     Start::Choose(Choice {
         language: words.code,
         folder: memory::proposed(&home, false),
         demo_folder: memory::proposed(&home, true),
-        last: last.filter(|folder| memory::is_memory(folder)),
+        last: remembered.folder.filter(|folder| memory::is_memory(folder)),
+        server: server.map(|origin| shown(&origin)),
+        server_kept,
+        ask_server,
         problem,
     })
 }
@@ -91,6 +132,104 @@ pub(crate) async fn open(app: AppHandle, folder: PathBuf) -> Result<(), String> 
     open_in_window(&app, folder, &words).await
 }
 
+/// Opens the memory served at `address` by `ipse serve` (issue #317), with `code`, the
+/// interface's access code, kept in the system keychain; without `code`, with the one
+/// kept for it.
+#[tauri::command]
+pub(crate) async fn open_server(
+    app: AppHandle,
+    address: String,
+    code: Option<String>,
+) -> Result<(), String> {
+    let words = Words::here();
+    let origin = remote::origin(&address).map_err(|bad| match bad {
+        BadAddress::NotAnAddress => words.not_an_address.to_owned(),
+        BadAddress::WithCredentials => words.with_credentials.to_owned(),
+    })?;
+    let typed = code
+        .map(|code| code.trim().to_owned())
+        .filter(|code| !code.is_empty());
+    let reaching = origin.clone();
+    let open = tauri::async_runtime::spawn_blocking(move || match typed {
+        Some(code) => {
+            if !remote::answers(&reaching) {
+                return Err(Ask::Unreachable);
+            }
+            // Not kept (no keychain): it opens now, and is asked for at the next start.
+            let _ = Keychain.set(&reaching, &code);
+            Ok(Remote {
+                origin: reaching,
+                code,
+            })
+        }
+        None => remote::reopen(&Keychain, &reaching, remote::answers),
+    })
+    .await
+    .map_err(|_| words.not_opened.to_owned())?
+    .map_err(|ask| match ask {
+        Ask::Code => words.code_needed.to_owned(),
+        Ask::Unreachable => words.unreachable.to_owned(),
+    })?;
+    if let Some(dir) = settings_dir(&app) {
+        let mut remembered = Remembered::read(&dir);
+        remembered.server = Some(origin.as_str().to_owned());
+        remembered.on_server = true;
+        // Not remembering only means choosing again at the next start.
+        let _ = remembered.write(&dir);
+    }
+    open_remote(&app, open, &words)
+}
+
+/// The server refused the code kept for it: forgets it, closes the memory and goes
+/// back to the first screen, which asks for the code again.
+pub(crate) fn refused(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let state = app.state::<State>();
+        let open = state
+            .remote
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        let Some(open) = open else { return };
+        remote::refused(&Keychain, &open.origin);
+        state.stop();
+        *state
+            .problem
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            Some(Words::here().code_refused.to_owned());
+        if let (Some(window), Some(url)) = (app.get_webview_window("main"), crate::welcome(true)) {
+            let _ = window.navigate(url);
+        }
+    });
+}
+
+/// Takes the window to the memory on a server: its interface, which sends it to its
+/// login page, where the app fills in the code ([`remote::log_in_script`]).
+fn open_remote(app: &AppHandle, open: Remote, words: &Words) -> Result<(), String> {
+    let state = app.state::<State>();
+    state.stop();
+    let url = open.origin.clone();
+    *state
+        .remote
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(open);
+    // The server syncs the sources itself.
+    crate::tray::local(app, false);
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| words.not_opened.to_owned())?;
+    window
+        .navigate(url)
+        .map_err(|e| with_details(words.not_opened, &e.to_string()))
+}
+
+/// A server's address as the person reads it: `http://nas.local:7420`.
+fn shown(origin: &tauri::Url) -> String {
+    origin.as_str().trim_end_matches('/').to_owned()
+}
+
 /// Starts the server on `folder`, remembers the choice, and takes the window to it.
 ///
 /// The app navigates the window itself: a page cannot, as the interface only accepts
@@ -119,12 +258,13 @@ async fn open_in_window(app: &AppHandle, folder: PathBuf, words: &Words) -> Resu
         .server
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(server);
+    crate::tray::local(app, true);
     if let Some(dir) = settings_dir(app) {
+        let mut remembered = Remembered::read(&dir);
+        remembered.folder = Some(folder);
+        remembered.on_server = false;
         // Not remembering only means choosing again at the next start.
-        let _ = Remembered {
-            folder: Some(folder),
-        }
-        .write(&dir);
+        let _ = remembered.write(&dir);
     }
     let window = app
         .get_webview_window("main")

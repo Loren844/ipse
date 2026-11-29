@@ -22,6 +22,16 @@ pub(crate) struct Words {
     pub(crate) not_empty: &'static str,
     /// The folder last used is gone.
     pub(crate) gone: &'static str,
+    /// The address typed is not a server's.
+    pub(crate) not_an_address: &'static str,
+    /// The address typed names a user or a password.
+    pub(crate) with_credentials: &'static str,
+    /// Nothing answers at the server's address.
+    pub(crate) unreachable: &'static str,
+    /// The server needs its access code: none is kept for it.
+    pub(crate) code_needed: &'static str,
+    /// The server refused the access code kept for it.
+    pub(crate) code_refused: &'static str,
     /// Menu: open or create another memory.
     pub(crate) other_memory: &'static str,
     /// Menu: the File menu.
@@ -113,6 +123,11 @@ const FRENCH: Words = Words {
     memory_there: "Ce dossier contient déjà une mémoire : ouvrez-la plutôt.",
     not_empty: "Ce dossier contient déjà d’autres fichiers. Choisissez un dossier vide, ou un nouveau nom.",
     gone: "Le dossier de votre mémoire n’est plus là où Ipse l’a laissé. Ouvrez-le là où il est maintenant.",
+    not_an_address: "Ce n’est pas l’adresse d’un serveur. Elle ressemble à http://nas.local:7420 ou https://ipse.example.org.",
+    with_credentials: "Retirez le nom et le mot de passe de l’adresse : Ipse demande le code d’accès à part.",
+    unreachable: "Le serveur ne répond pas à cette adresse. Vérifiez qu’il tourne (ipse serve) et que cet ordinateur peut le joindre.",
+    code_needed: "Entrez le code d’accès de l’interface : il vient de ipse access-code, sur le serveur.",
+    code_refused: "Le serveur a refusé le code d’accès : il a sans doute été remplacé avec ipse access-code. Entrez le nouveau.",
     other_memory: "Ouvrir ou créer une autre mémoire…",
     file: "Fichier",
     edit: "Édition",
@@ -143,6 +158,11 @@ const ENGLISH: Words = Words {
     memory_there: "This folder already holds a memory: open it instead.",
     not_empty: "This folder already holds other files. Pick an empty folder, or a new name.",
     gone: "Your memory’s folder is no longer where Ipse left it. Open it where it is now.",
+    not_an_address: "This is not a server’s address. It looks like http://nas.local:7420 or https://ipse.example.org.",
+    with_credentials: "Remove the name and password from the address: Ipse asks for the access code separately.",
+    unreachable: "The server does not answer at this address. Check that it runs (ipse serve) and that this computer can reach it.",
+    code_needed: "Enter the interface’s access code: it comes from ipse access-code, on the server.",
+    code_refused: "The server refused the access code: it was probably replaced with ipse access-code. Enter the new one.",
     other_memory: "Open or create another memory…",
     file: "File",
     edit: "Edit",

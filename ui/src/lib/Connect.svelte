@@ -2,7 +2,8 @@
 	// Connecting an AI: its name, its app, whether it runs on this computer. For an app
 	// Ipse knows (issues #105 and #266), Ipse writes the configuration itself, the code
 	// included, which is then shown nowhere; otherwise the code is shown once, with what
-	// to paste: for that app, or for any other.
+	// to paste: for that app, or for any other. On a server (`ipse serve`, issue #317),
+	// Ipse writes nothing on the person's computer: the app reaches the server's /mcp.
 	import { tick } from 'svelte';
 	import type { AppView, ConnectedView } from './api.ts';
 	import Copy from './Copy.svelte';
@@ -12,11 +13,14 @@
 	let {
 		busy,
 		known = [],
+		served = false,
 		onconnect,
 		onclose
 	}: {
 		busy: boolean;
 		known?: AppView[];
+		/** Served by `ipse serve`, from a machine that may not be this one. */
+		served?: boolean;
 		onconnect: (name: string, local: boolean, openAll: boolean, install?: string, app?: string) => Promise<ConnectedView | null>;
 		onclose: () => void;
 	} = $props();
@@ -38,7 +42,7 @@
 	]);
 	const target = $derived(known.find((k) => k.id === app) ?? null);
 	// Offered when the app is on this computer; the person can still choose.
-	let install = $derived(target?.found ?? false);
+	let install = $derived(!served && (target?.found ?? false));
 	const label = $derived(apps.find((a) => a.value === app)?.label ?? '');
 
 	function pick(value: App) {
@@ -51,7 +55,7 @@
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
-		connected = await onconnect(name, local, local && openAll, target && install ? app : undefined, app);
+		connected = await onconnect(name, local, local && openAll, target && install && !served ? app : undefined, app);
 		if (connected) {
 			await tick();
 			heading?.focus();
@@ -59,6 +63,10 @@
 	}
 
 	const url = 'http://127.0.0.1:7420/mcp';
+	/** The server's own MCP address, as this page reaches it. */
+	const serverUrl = () => `${location.origin}/mcp`;
+	const claudeCodeHttp = (c: ConnectedView) =>
+		`claude mcp add --transport http ipse --scope user ${serverUrl()} --header "Authorization: Bearer ${c.code}"`;
 	const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 	const claudeCode = (c: ConnectedView) => `claude mcp add ipse --scope user -e IPSE_TOKEN=${c.code} -- "${c.program}" mcp --vault "${c.vault}"`;
 	const serve = (c: ConnectedView) => `"${c.program}" mcp --http --vault "${c.vault}"`;
@@ -75,7 +83,14 @@
 		{:else if connected.code}
 			<p>{i18n.t.codeOnce}</p>
 			<Copy text={connected.code} label="IPSE_TOKEN" />
-			{#if app === 'claude-code'}
+			{#if served}
+				<p data-testid="server-steps">{i18n.t.serverSteps}</p>
+				<Copy text={`${serverUrl()}\nAuthorization: Bearer ${connected.code}`} label="MCP" />
+				{#if app === 'claude-code'}
+					<p>{i18n.t.claudeCodeServer}</p>
+					<Copy text={claudeCodeHttp(connected)} label="claude mcp add" />
+				{/if}
+			{:else if app === 'claude-code'}
 				<p>{i18n.t.claudeCodeSteps}</p>
 				<Copy text={claudeCode(connected)} label="claude mcp add" />
 			{:else if target && connected.snippet}
@@ -112,7 +127,7 @@
 					{/each}
 				</div>
 			</fieldset>
-			{#if target}
+			{#if target && !served}
 				<label class="check">
 					<input type="checkbox" bind:checked={install} aria-describedby="install-hint" />
 					<span

@@ -594,8 +594,9 @@ fn has_session(headers: &HeaderMap, state: &State) -> bool {
         })
 }
 
-/// A change asked by the interface: a `POST` of JSON, already checked.
-fn change(gateway: &mut Gateway, path: &str, body: &[u8]) -> Result<Option<Vec<u8>>> {
+/// A change asked by the interface: a `POST` of JSON, already checked; `served`, by
+/// `ipse serve`, on a machine that may not be the person's.
+fn change(gateway: &mut Gateway, path: &str, body: &[u8], served: bool) -> Result<Option<Vec<u8>>> {
     if path.starts_with("proposals/") {
         review::decide(gateway, path, body).map(|v| v.map(|v| to_json(&v)))
     } else if path == "settings" {
@@ -618,15 +619,15 @@ fn change(gateway: &mut Gateway, path: &str, body: &[u8]) -> Result<Option<Vec<u
     {
         history::undo(gateway, id).map(|v| Some(to_json(&v)))
     } else {
-        ais::change(gateway, path, body)
+        ais::change(gateway, path, body, served)
     }
 }
 
 /// A read of the JSON API: a `GET`, with the owner's rights.
-fn read(gateway: &mut Gateway, path: &str, query: &str) -> Result<Option<Vec<u8>>> {
+fn read(gateway: &mut Gateway, path: &str, query: &str, served: bool) -> Result<Option<Vec<u8>>> {
     let param = |name: &str| parameter(query, name);
     match path {
-        "app" => api::app(gateway).map(|v| Some(to_json(&v))),
+        "app" => api::app(gateway, served).map(|v| Some(to_json(&v))),
         "home" => api::home(gateway).map(|v| Some(to_json(&v))),
         "people" => {
             let offset = param("offset").and_then(|o| o.parse().ok()).unwrap_or(0);
@@ -735,7 +736,7 @@ fn api_answer(request: &Request<Bytes>, path: &str, state: &State) -> Response<B
         let mut gateway = state.gateway.lock().unwrap_or_else(PoisonError::into_inner);
         let gateway = &mut *gateway;
         if method == Method::GET {
-            read(gateway, path, query)
+            read(gateway, path, query, state.serving.is_some())
         } else if method == Method::POST
             && (path.starts_with("proposals/")
                 || path == "ais"
@@ -755,7 +756,7 @@ fn api_answer(request: &Request<Bytes>, path: &str, state: &State) -> Response<B
             if !json_request(request) {
                 return refused(StatusCode::UNSUPPORTED_MEDIA_TYPE);
             }
-            let changed = change(gateway, path, request.body());
+            let changed = change(gateway, path, request.body(), state.serving.is_some());
             if path.starts_with("sources/")
                 && changed.is_ok()
                 && let Some(wake) = &state.wake

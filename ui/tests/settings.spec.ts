@@ -242,3 +242,33 @@ test('in the app, the menu also opens another memory', async ({ page }) => {
 	await expect(page.getByRole('menuitem')).toHaveText(['Votre fiche', 'Réglages', 'Comment ça marche', 'Ouvrir ou créer une autre mémoire']);
 	await expect(page.getByRole('menuitem', { name: 'Ouvrir ou créer une autre mémoire' })).toHaveAttribute('href', '/app/switch');
 });
+
+test('in the desktop app, a memory on a server says where it is, and that http is not encrypted', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.ipseApp = { version: '0.5.1' };
+	});
+	// Served by `ipse serve` on another machine (issue #317).
+	await page.route('**/api/app', async (route) => {
+		const answer = await route.fetch();
+		await route.fulfill({ response: answer, json: { ...(await answer.json()), served: true } });
+	});
+	await page.goto(ipse.url);
+	const host = new URL(ipse.url).host;
+	const where = page.getByTestId('on-server');
+	await expect(where).toContainText(`Sur ${host}`);
+	await expect(where).toContainText('http, non chiffré');
+	await openSettings(page);
+	await expect(page.getByTestId('where')).toContainText(`Sur un autre appareil, ${host}`);
+	await expect(page.getByTestId('where')).toContainText('passent en clair sur le réseau');
+	await expect(page.getByText('c’est lui qui synchronise vos sources')).toBeVisible();
+});
+
+test('a memory on this computer, or in a browser, says nothing of a server', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.ipseApp = { version: '0.5.1' };
+	});
+	await page.goto(ipse.url);
+	await openSettings(page);
+	await expect(page.getByTestId('where')).toHaveCount(0);
+	await expect(page.getByTestId('on-server')).toHaveCount(0);
+});

@@ -213,6 +213,7 @@ h1 {
 }
 
 input[type='text'],
+input[type='password'],
 select {
 	font: inherit;
 	color: var(--text);
@@ -223,6 +224,7 @@ select {
 }
 
 input[type='text']:focus,
+input[type='password']:focus,
 select:focus {
 	outline: none;
 	border-color: var(--thread);
@@ -293,4 +295,9 @@ select:focus {
 	.way {
 		transition: border-color 120ms ease-out;
 	}
+}
+
+/* An http address for a memory on a server: said, not hidden (decision 0019). */
+.hint.warn {
+	color: var(--warn);
 }
