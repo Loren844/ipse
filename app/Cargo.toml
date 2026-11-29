@@ -22,6 +22,9 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# The access code of a memory on a server (issue #317), in the system keychain: the
+# same crate as the core's, for the secrets of the sources.
+keyring = "4.2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 # The system's language, for the app's menu and first screen.
@@ -48,6 +51,10 @@ tauri-plugin-window-state = "2"
 # Built by the update test in CI only (.github/workflows/app-update.yml): the app
 # installs what its manifest offers at once, then quits. Never in a release.
 update-test = []
+# Built by the server test in CI only (.github/workflows/ci.yml): the app prints the
+# path of each page its window loads, to follow its login on a server. Never in a
+# release.
+remote-test = []
 
 [dev-dependencies]
 tempfile = "3.27"

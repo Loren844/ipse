@@ -158,7 +158,13 @@
 		</div>
 
 		{#if connecting}
-			<Connect {busy} known={view.apps} onconnect={connect} onclose={closeConnect} />
+			<Connect
+				{busy}
+				known={view.apps}
+				served={app.state.kind === 'ready' && app.state.info.served}
+				onconnect={connect}
+				onclose={closeConnect}
+			/>
 		{/if}
 
 		{#if view.ais.length}

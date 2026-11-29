@@ -111,6 +111,12 @@ jobs:
           pkill -f target/debug/ipse-app
           for i in $(seq 1 20); do pgrep -f "ipse ui --app" || exit 0; sleep 1; done
           echo "ipse ui outlived the app."; exit 1
+      - name: The app opens a memory on a server
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y gnome-keyring libsecret-tools dbus-x11
+          cargo build --features remote-test
+          xvfb-run -a dbus-run-session -- bash ../.github/scripts/app_on_a_server.sh
 
   supply-chain:
     name: Licenses and advisories

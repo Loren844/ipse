@@ -180,3 +180,24 @@ test('an app Ipse knows, or any other, gets what to paste with the code filled i
 	await expect(page.getByLabel('MCP', { exact: true })).toContainText(`Authorization: Bearer ${code}`);
 	expect(clients()).not.toContain(code);
 });
+
+test('on a server, an AI app reaches its /mcp: Ipse writes nothing on this computer', async ({ page }) => {
+	// LM Studio is on this computer, but the memory is served by `ipse serve` (issue #317).
+	mkdirSync(join(ipse.home, '.lmstudio'), { recursive: true });
+	await page.route('**/api/app', async (route) => {
+		const answer = await route.fetch();
+		await route.fulfill({ response: answer, json: { ...(await answer.json()), served: true } });
+	});
+	await page.goto(ipse.url);
+	await page.getByRole('navigation').getByRole('link', { name: 'IA connectées' }).click();
+	await page.getByRole('button', { name: 'Connecter une IA' }).click();
+	await page.getByRole('radio', { name: 'LM Studio' }).check();
+	await expect(page.getByLabel('Ajouter Ipse à LM Studio pour moi')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Connecter', exact: true }).click();
+
+	await expect(page.getByRole('heading', { name: 'LM Studio est connectée' })).toBeFocused();
+	await expect(page.getByTestId('server-steps')).toContainText('ajoutez un serveur MCP « Streamable HTTP »');
+	const origin = new URL(ipse.url).origin;
+	await expect(page.getByLabel('MCP', { exact: true })).toHaveText(new RegExp(`^${origin}/mcp\\nAuthorization: Bearer ipse_`));
+	await expect(page.getByText('mcp --http')).toHaveCount(0);
+});
