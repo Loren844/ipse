@@ -47,7 +47,7 @@ pub(crate) struct Exported {
 ///
 /// # Errors
 ///
-/// Errors of [`Vault::open`] and [`write`].
+/// Errors of [`Vault::open`] and [`write()`].
 pub(crate) fn run(vault: Option<PathBuf>, file: &Path) -> Result<()> {
     let vault = Vault::open(&vault.unwrap_or_else(|| PathBuf::from(".")))?;
     let exported = write(vault.root(), file)?;
