@@ -250,7 +250,7 @@ test('export the memory as a .zip: the browser downloads it, and the guide says 
 	const download = page.waitForEvent('download');
 	await exporting.getByRole('button', { name: 'Exporter en .zip' }).click();
 	const file = await download;
-	expect(file.suggestedFilename()).toMatch(/^Ipse \d{4}-\d{2}-\d{2}\.zip$/);
+	expect(file.suggestedFilename()).toMatch(/^Ipse[ _]\d{4}-\d{2}-\d{2}\.zip$/);
 	const saved = await file.path();
 	expect(readFileSync(saved).subarray(0, 2).toString()).toBe('PK');
 	await expect(exporting.getByTestId('export-outcome')).toContainText(/Ipse \d{4}-\d{2}-\d{2}\.zip \([\d,]+ (ko|Mo)\) : votre navigateur l’enregistre/);

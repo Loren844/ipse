@@ -67,7 +67,8 @@ pub(crate) struct ExportView {
 ///
 /// # Errors
 ///
-/// Errors of [`export::write`]; [`Error::Refused`] when no random token can be made.
+/// Errors of [`export::write`]; [`ipse_core::Error::Refused`] when no random token can be
+/// made.
 pub(super) fn prepare(state: &State) -> Result<ExportView> {
     let root = state
         .gateway
