@@ -11,6 +11,14 @@ repository = "https://github.com/Loren844/ipse"
 authors = ["Ipse contributors"]
 
 [workspace.dependencies]
+# Encryption of the categories the person chose (decision 0021): age, X25519.
+age = { version = "0.12", default-features = false, features = ["armor"] }
+# The recovery phrase of that key: 24 words of BIP-39's English list.
+bip39 = { version = "3.0", default-features = false, features = ["std"] }
+# Encrypted records of the journal, one line each.
+base64 = "0.22"
+# The key's own text form, as age writes it (the crate age itself uses).
+bech32 = "0.11"
 blake3 = "1.8"
 ipse-core = { path = "crates/ipse-core" }
 ipse-protocol = { path = "crates/ipse-protocol" }

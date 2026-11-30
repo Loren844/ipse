@@ -25,6 +25,14 @@ pub struct Settings {
     freshness: BTreeMap<String, SignedDuration>,
     /// Categories the person declared, by name (`docs/spec/rights.md`, section 1.1).
     categories: BTreeMap<String, CustomCategory>,
+    /// The categories whose files are encrypted, sorted (decision 0021).
+    encrypted: Vec<String>,
+    /// The journal sources whose records are encrypted, sorted: those whose records all
+    /// go to encrypted categories.
+    encrypted_journals: Vec<String>,
+    /// The public key they are encrypted to, `age1…`: set the first time a category is
+    /// encrypted, and kept since.
+    recipient: Option<String>,
 }
 
 /// A category the person declared in `[categories.<name>]`.
@@ -48,6 +56,11 @@ struct Raw {
     freshness: BTreeMap<String, String>,
     #[serde(default)]
     categories: BTreeMap<String, RawCategory>,
+    #[serde(default)]
+    encrypted: Vec<String>,
+    #[serde(default)]
+    encrypted_journals: Vec<String>,
+    recipient: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -68,6 +81,9 @@ impl Settings {
             time_zone,
             freshness: BTreeMap::new(),
             categories: BTreeMap::new(),
+            encrypted: Vec::new(),
+            encrypted_journals: Vec::new(),
+            recipient: None,
         })
     }
 
@@ -87,6 +103,9 @@ impl Settings {
                 time_zone: TimeZone::UTC,
                 freshness: BTreeMap::new(),
                 categories: BTreeMap::new(),
+                encrypted: Vec::new(),
+                encrypted_journals: Vec::new(),
+                recipient: None,
             })
     }
 
@@ -184,6 +203,97 @@ impl Settings {
             };
             settings.categories.insert(name, category);
         }
+        settings.read_encryption(path, raw.encrypted, raw.encrypted_journals, raw.recipient)?;
+        Ok(settings)
+    }
+
+    /// Reads the keys of encryption (decision 0021) into these settings.
+    fn read_encryption(
+        &mut self,
+        path: &Path,
+        encrypted: Vec<String>,
+        journals: Vec<String>,
+        recipient: Option<String>,
+    ) -> Result<()> {
+        let invalid = |problem: &str| Error::Invalid {
+            path: path.to_owned(),
+            line: None,
+            problem: problem.to_owned(),
+        };
+        for name in encrypted {
+            if super::Category::new(&name).is_none() {
+                return Err(invalid(
+                    "a category in `encrypted` must use lowercase letters, digits and dashes",
+                ));
+            }
+            if !self.encrypted.contains(&name) {
+                self.encrypted.push(name);
+            }
+        }
+        self.encrypted.sort_unstable();
+        for source in journals {
+            if !crate::journal::is_source_name(&source) {
+                return Err(invalid(
+                    "a source in `encrypted_journals` must use lowercase letters, digits and dashes",
+                ));
+            }
+            if !self.encrypted_journals.contains(&source) {
+                self.encrypted_journals.push(source);
+            }
+        }
+        self.encrypted_journals.sort_unstable();
+        self.recipient = match recipient {
+            Some(key) if !crate::seal::is_recipient(&key) => {
+                return Err(invalid(
+                    "`recipient` must be the public key Ipse wrote, starting with `age1`",
+                ));
+            }
+            other => other,
+        };
+        if !(self.encrypted.is_empty() && self.encrypted_journals.is_empty())
+            && self.recipient.is_none()
+        {
+            return Err(invalid(
+                "`encrypted` needs the `recipient` key Ipse wrote with it: put it back",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Sets which categories, and which sources of the journal, are encrypted, to the
+    /// key `recipient` (`age1…`), in the settings file at `path`, keeping every other
+    /// line, comments included. Returns the settings as they now are.
+    ///
+    /// # Errors
+    ///
+    /// Errors of [`Settings::read`]; [`Error::Io`] when the file cannot be written.
+    pub fn set_encrypted(
+        path: &Path,
+        recipient: &str,
+        encrypted: &[String],
+        journals: &[String],
+    ) -> Result<Self> {
+        let text = std::fs::read_to_string(path).map_err(|source| Error::Io {
+            action: "read",
+            path: path.to_owned(),
+            source,
+        })?;
+        let list = serde_json::to_string(encrypted).unwrap_or_else(|_| "[]".to_owned());
+        let journals = serde_json::to_string(journals).unwrap_or_else(|_| "[]".to_owned());
+        let out = set_top_keys(
+            &text,
+            &[
+                ("encrypted", format!("encrypted = {list}")),
+                (
+                    "encrypted_journals",
+                    format!("encrypted_journals = {journals}"),
+                ),
+                ("recipient", format!("recipient = \"{recipient}\"")),
+            ],
+        );
+        let settings = Self::parse(path, &out)?;
+        super::write_atomic(path, out.as_bytes())?;
+        crate::seal::forget_settings();
         Ok(settings)
     }
 
@@ -253,46 +363,13 @@ impl Settings {
             path: path.to_owned(),
             source,
         })?;
-        let mut out = String::with_capacity(text.len() + 40);
-        let (mut language_set, mut zone_set, mut in_table) = (false, false, false);
-        let mut wanted = |key: &str, out: &mut String| match key {
-            "language" if !language_set => {
-                language_set = true;
-                let _ = writeln!(out, "language = \"{language}\"");
-                true
-            }
-            "time_zone" if !zone_set => {
-                zone_set = true;
-                let _ = writeln!(out, "time_zone = \"{time_zone}\"");
-                true
-            }
-            _ => false,
-        };
-        for line in text.lines() {
-            let trimmed = line.trim_start();
-            if trimmed.starts_with('[') {
-                in_table = true;
-            }
-            let key = trimmed.split('=').next().unwrap_or_default().trim();
-            if !in_table && wanted(key, &mut out) {
-                continue;
-            }
-            out.push_str(line);
-            out.push('\n');
-        }
-        // Keys missing from an older file go before the first table, after the rest.
-        let missing: String = [("language", language_set), ("time_zone", zone_set)]
-            .iter()
-            .filter(|(_, set)| !set)
-            .map(|(key, _)| match *key {
-                "language" => format!("language = \"{language}\"\n"),
-                _ => format!("time_zone = \"{time_zone}\"\n"),
-            })
-            .collect();
-        if !missing.is_empty() {
-            let at = out.find("\n[").map_or(out.len(), |i| i + 1);
-            out.insert_str(at, &missing);
-        }
+        let out = set_top_keys(
+            &text,
+            &[
+                ("language", format!("language = \"{language}\"")),
+                ("time_zone", format!("time_zone = \"{time_zone}\"")),
+            ],
+        );
         let settings = Self::parse(path, &out)?;
         super::write_atomic(path, out.as_bytes())?;
         Ok(settings)
@@ -334,6 +411,24 @@ impl Settings {
         &self.categories
     }
 
+    /// The categories whose files are encrypted, sorted (decision 0021).
+    #[must_use]
+    pub fn encrypted(&self) -> &[String] {
+        &self.encrypted
+    }
+
+    /// The journal sources whose records are encrypted, sorted (decision 0021).
+    #[must_use]
+    pub fn encrypted_journals(&self) -> &[String] {
+        &self.encrypted_journals
+    }
+
+    /// The public key encrypted files are encrypted to, `age1…`, once one was made.
+    #[must_use]
+    pub fn recipient(&self) -> Option<&str> {
+        self.recipient.as_deref()
+    }
+
     /// How long a state of `topic` stays current: the person's setting, else the spec's
     /// default. `None` for a topic with neither.
     #[must_use]
@@ -343,6 +438,43 @@ impl Settings {
             .copied()
             .or_else(|| topic.default_window())
     }
+}
+
+/// `text` with each top-level `key = …` line of `keys` replaced by its line, the
+/// first time it appears before any table; keys missing are added before the first
+/// table. Every other line, comments included, is kept.
+fn set_top_keys(text: &str, keys: &[(&str, String)]) -> String {
+    let mut out = String::with_capacity(text.len() + 80);
+    let mut set = vec![false; keys.len()];
+    let mut in_table = false;
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with('[') {
+            in_table = true;
+        }
+        let key = trimmed.split('=').next().unwrap_or_default().trim();
+        if !in_table && let Some(i) = keys.iter().position(|(k, _)| *k == key) {
+            if !set[i] {
+                set[i] = true;
+                out.push_str(&keys[i].1);
+                out.push('\n');
+            }
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    // Keys missing from an older file go before the first table, after the rest.
+    let mut missing = String::new();
+    for ((_, line), _) in keys.iter().zip(&set).filter(|(_, set)| !**set) {
+        missing.push_str(line);
+        missing.push('\n');
+    }
+    if !missing.is_empty() {
+        let at = out.find("\n[").map_or(out.len(), |i| i + 1);
+        out.insert_str(at, &missing);
+    }
+    out
 }
 
 /// `21d`, `15m`, `1h30m`, `2 weeks`: a positive duration, days counting 24 hours.

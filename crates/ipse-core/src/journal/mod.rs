@@ -17,6 +17,17 @@ pub use read::Reader;
 pub use record::{JournalRecord, RECORD_VERSION};
 pub use write::Journal;
 
+/// The months of the source whose folder is `dir`, oldest first.
+///
+/// # Errors
+///
+/// [`crate::Error::Io`] when the folder exists but cannot be listed.
+pub(crate) fn segments(dir: &std::path::Path) -> crate::Result<Vec<segment::Segment>> {
+    segment::list(dir)
+}
+
+pub(crate) use segment::rewrite_lines;
+
 /// The sealed months of every source of the vault in `vault_root` that do not match
 /// their checksum. They are kept as they are, never overwritten, and skipped when read.
 ///

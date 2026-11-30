@@ -443,6 +443,233 @@ impl History {
         change.commit(summary)
     }
 
+    /// Rewrites the history so that it no longer holds the versions of `paths`
+    /// (relative to the vault, with `/`) that `keep` refuses: each change keeps its
+    /// date, author and summary, without those versions. The git objects that held
+    /// them are deleted from the folder, with git's own logs of earlier states. This
+    /// cannot be undone. Returns how many versions were forgotten, and whether git
+    /// packed the history (then `git gc --prune=now` deletes them from its packs).
+    ///
+    /// # Errors
+    ///
+    /// [`Error::History`] when the history cannot be read or written.
+    pub(crate) fn forget(
+        &self,
+        paths: &BTreeSet<String>,
+        keep: impl Fn(&[u8]) -> bool,
+    ) -> Result<(usize, bool)> {
+        let _lock = WriteLock::acquire(&self.root)?;
+        let Some(head) = self.repo.head_id().ok().map(gix::Id::detach) else {
+            return Ok((0, false));
+        };
+        // Oldest first, following first parents.
+        let mut chain = Vec::new();
+        let mut next = Some(head);
+        while let Some(id) = next {
+            let commit = self.repo.find_commit(id).map_err(|_| failed("read"))?;
+            next = commit.parent_ids().next().map(gix::Id::detach);
+            chain.push(id);
+        }
+        chain.reverse();
+
+        let mut removed: BTreeSet<ObjectId> = BTreeSet::new();
+        let mut replaced: Vec<ObjectId> = Vec::new();
+        let mut parent: Option<(ObjectId, ObjectId)> = None;
+        let mut forgotten = 0;
+        for id in chain {
+            let commit = self.repo.find_commit(id).map_err(|_| failed("read"))?;
+            let old_tree = commit.tree_id().map_err(|_| failed("read"))?.detach();
+            let mut editor = self
+                .repo
+                .edit_tree(old_tree)
+                .map_err(|_| failed("update"))?;
+            let mut edited = false;
+            for path in paths {
+                if let Some(blob) = self.blob_id_in(old_tree, path)? {
+                    let data = self.repo.find_object(blob).map_err(|_| failed("read"))?;
+                    if !keep(&data.data) {
+                        editor.remove(path.as_str()).map_err(|_| failed("update"))?;
+                        removed.insert(blob);
+                        forgotten += 1;
+                        edited = true;
+                    }
+                }
+            }
+            let tree = if edited {
+                editor.write().map_err(|_| failed("update"))?.detach()
+            } else {
+                old_tree
+            };
+            let old_parent = commit.parent_ids().next().map(gix::Id::detach);
+            let new_parent = parent.map(|(_, new)| new);
+            let new_id = if tree == old_tree && new_parent == old_parent {
+                id
+            } else {
+                let mut owned: gix::objs::Commit = commit
+                    .decode()
+                    .map_err(|_| failed("read"))?
+                    .try_into()
+                    .map_err(|_| failed("read"))?;
+                owned.tree = tree;
+                owned.parents = new_parent.into_iter().collect();
+                replaced.push(id);
+                replaced.push(old_tree);
+                self.repo
+                    .write_object(&owned)
+                    .map_err(|_| failed("update"))?
+                    .detach()
+            };
+            parent = Some((id, new_id));
+        }
+        let Some((_, new_head)) = parent else {
+            return Ok((0, false));
+        };
+        if new_head != head {
+            self.move_head(head, new_head)?;
+        }
+        let packed = self.delete_unreachable(new_head, removed, replaced)?;
+        Ok((forgotten, packed))
+    }
+
+    /// Points the current branch at `new` instead of `old`, signed as Ipse.
+    fn move_head(&self, old: ObjectId, new_head: ObjectId) -> Result<()> {
+        let head = old;
+        let name = self
+            .repo
+            .head_name()
+            .ok()
+            .flatten()
+            .ok_or_else(|| failed("update"))?;
+        // Signed as Ipse, as its commits are: the computer may have no git identity.
+        let signature = gix::actor::Signature {
+            name: "Ipse".into(),
+            email: "ipse@localhost".into(),
+            time: gix::date::Time::now_local_or_utc(),
+        };
+        let mut time = gix::date::parse::TimeBuf::default();
+        let edit = gix::refs::transaction::RefEdit {
+            change: gix::refs::transaction::Change::Update {
+                log: gix::refs::transaction::LogChange {
+                    message: "Forget earlier versions".into(),
+                    ..Default::default()
+                },
+                expected: gix::refs::transaction::PreviousValue::MustExistAndMatch(head.into()),
+                new: new_head.into(),
+            },
+            name,
+            deref: false,
+        };
+        self.repo
+            .edit_references_as([edit], Some(signature.to_ref(&mut time)))
+            .map_err(|_| failed("update"))?;
+        Ok(())
+    }
+
+    /// Deletes what `replaced` and `removed` held that the history from `new_head` no
+    /// longer reaches, with git's logs. Whether git packed the history.
+    fn delete_unreachable(
+        &self,
+        new_head: ObjectId,
+        removed: BTreeSet<ObjectId>,
+        replaced: Vec<ObjectId>,
+    ) -> Result<bool> {
+        // What the new history still reaches stays; the rest of what was replaced goes.
+        let mut reachable: BTreeSet<ObjectId> = BTreeSet::new();
+        let mut next = Some(new_head);
+        while let Some(id) = next {
+            reachable.insert(id);
+            let commit = self.repo.find_commit(id).map_err(|_| failed("read"))?;
+            let tree = commit.tree_id().map_err(|_| failed("read"))?.detach();
+            self.reach(tree, &mut reachable)?;
+            next = commit.parent_ids().next().map(gix::Id::detach);
+        }
+        let mut doomed: BTreeSet<ObjectId> = removed;
+        for id in replaced {
+            if self
+                .repo
+                .find_object(id)
+                .is_ok_and(|o| o.kind == gix::objs::Kind::Tree)
+            {
+                self.subtrees(id, &mut doomed)?;
+            }
+            doomed.insert(id);
+        }
+        let objects = self.repo.git_dir().join("objects");
+        for id in doomed.iter().filter(|id| !reachable.contains(*id)) {
+            let hex = id.to_hex().to_string();
+            match std::fs::remove_file(objects.join(&hex[..2]).join(&hex[2..])) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => return Err(failed("update")),
+            }
+        }
+        // Git's logs of earlier states name the commits just deleted.
+        match std::fs::remove_dir_all(self.repo.git_dir().join("logs")) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err(failed("update")),
+        }
+        Ok(
+            std::fs::read_dir(objects.join("pack")).is_ok_and(|entries| {
+                entries
+                    .flatten()
+                    .any(|e| e.path().extension().is_some_and(|x| x == "pack"))
+            }),
+        )
+    }
+
+    /// The id of the blob at `path` in `tree`, if it holds one.
+    fn blob_id_in(&self, tree: ObjectId, path: &str) -> Result<Option<ObjectId>> {
+        let mut current = tree;
+        let mut parts = path.split('/').peekable();
+        while let Some(part) = parts.next() {
+            let last = parts.peek().is_none();
+            let Some((_, id, is_tree)) = self
+                .tree_entries(current)?
+                .into_iter()
+                .find(|(name, _, _)| name == part)
+            else {
+                return Ok(None);
+            };
+            if last {
+                return Ok((!is_tree).then_some(id));
+            }
+            if !is_tree {
+                return Ok(None);
+            }
+            current = id;
+        }
+        Ok(None)
+    }
+
+    /// Adds `tree` and everything under it to `out`.
+    fn reach(&self, tree: ObjectId, out: &mut BTreeSet<ObjectId>) -> Result<()> {
+        if !out.insert(tree) {
+            return Ok(());
+        }
+        for (_, id, is_tree) in self.tree_entries(tree)? {
+            if is_tree {
+                self.reach(id, out)?;
+            } else {
+                out.insert(id);
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds the trees under `tree`, itself included, to `out`.
+    fn subtrees(&self, tree: ObjectId, out: &mut BTreeSet<ObjectId>) -> Result<()> {
+        if !out.insert(tree) {
+            return Ok(());
+        }
+        for (_, id, is_tree) in self.tree_entries(tree)? {
+            if is_tree {
+                self.subtrees(id, out)?;
+            }
+        }
+        Ok(())
+    }
+
     fn head_tree(&self) -> Result<Option<ObjectId>> {
         match self.repo.head_tree_id() {
             Ok(id) => Ok(Some(id.detach())),

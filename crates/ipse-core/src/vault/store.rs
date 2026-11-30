@@ -183,6 +183,11 @@ impl Vault {
         &self.settings
     }
 
+    /// Takes `settings` as the vault's settings, after they were written to its file.
+    pub(crate) fn reload_settings(&mut self, settings: Settings) {
+        self.settings = settings;
+    }
+
     /// The owner's own file.
     #[must_use]
     pub fn owner_file(&self) -> &Path {

@@ -61,6 +61,10 @@ Every line is one record:
 
 The current state of an item is its **latest record** by `id`: its last `upsert`, unless a later `delete` follows.
 
+### 3.1 Encrypted records
+
+The journal of a source whose records all go to categories the person encrypted (decision 0021; `vault.md`, section 8, `encrypted_journals`), such as the location history of Google Timeline, is encrypted **record by record**: each line is `age:` followed by the record's JSON encrypted with [age](https://age-encryption.org/v1) to the memory's key, in base64. A month still grows one line at a time and is sealed as any other; its checksum is that of the compressed file. Encrypting or decrypting the category writes its sources' months again, sealed ones included. Without the key, readers skip those lines and count them as locked. A source that writes into several categories, one of which is not encrypted, keeps its journal in clear.
+
 ## 4. Time series
 
 High-volume measurements (GPS points, heart rate, home sensor readings) are stored as **batches**, one record per batch, with columns instead of one object per point:

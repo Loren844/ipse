@@ -120,6 +120,10 @@ impl Journal {
             self.seal_past_months(source)?;
         }
 
+        // Records of a source whose records all go to encrypted categories are
+        // encrypted one by one (decision 0021).
+        let sealing = crate::seal::sealing_in(&self.vault_root)?;
+        let seal_to = sealing.as_deref().and_then(|s| s.journal_to(source));
         let ingested_at = Timestamp::now();
         let mut written = Vec::with_capacity(records.len());
         // Segment month → lines, in order. A batch usually fits in one segment.
@@ -157,8 +161,12 @@ impl Journal {
                 );
             }
             let lines = segments.entry(month_of(entry.observed_at)).or_default();
-            serde_json::to_writer(&mut *lines, &entry)
+            let json = serde_json::to_vec(&entry)
                 .map_err(|_| Error::Refused("A record could not be encoded as JSON.".to_owned()))?;
+            match seal_to {
+                Some(to) => lines.extend(crate::seal::journal::seal_line(&json, to)?),
+                None => lines.extend(json),
+            }
             lines.push(b'\n');
             written.push(entry);
         }

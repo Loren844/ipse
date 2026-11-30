@@ -187,6 +187,7 @@ impl Proposals<'_> {
             }
         }
         let on_disk = std::fs::read_to_string(&path).unwrap_or_default();
+        let on_disk = crate::seal::open(&path, &on_disk)?;
         let typed = text
             .strip_prefix('\u{feff}')
             .unwrap_or(text)

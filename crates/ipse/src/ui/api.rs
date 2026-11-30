@@ -50,6 +50,9 @@ pub(crate) struct AppInfo {
     /// person's (decision 0019): what writes on the person's computer is not offered,
     /// and the desktop app says where the memory is (issue #317).
     pub(crate) served: bool,
+    /// The memory has encrypted categories and this computer does not have their key:
+    /// the first screen asks for the recovery phrase (decision 0021).
+    pub(crate) locked: bool,
 }
 
 /// A link to another file, or a name as written.
@@ -354,6 +357,7 @@ pub(crate) fn app(gateway: &mut Gateway, served: bool) -> Result<AppInfo> {
     super::questions::plan(gateway)?;
     let waiting = waiting(gateway)?;
     let failing = failing(gateway.vault().root())?;
+    let locked = super::encryption::key_state(gateway) == super::encryption::KeyState::Missing;
     let owner = gateway.fresh_owner()?;
     let about = owner.about_me();
     let me = about.as_ref().map(|me| me.id.clone());
@@ -367,6 +371,7 @@ pub(crate) fn app(gateway: &mut Gateway, served: bool) -> Result<AppInfo> {
         failing,
         seen: super::guide::seen(gateway.vault().root()),
         served,
+        locked,
     })
 }
 

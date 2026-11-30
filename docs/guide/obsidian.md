@@ -28,6 +28,8 @@ Leave alone:
 - `created`, `updated` and `sources`, which Ipse keeps.
 - The `.ipse/` and `journal/` folders.
 
+A category you chose to encrypt (**Connected AIs**, decision 0021) shows in Obsidian as one sentence, "This file is encrypted by Ipse", above a block of letters: edit those files in Ipse, with **Modifier** (**Edit**). An edit of the block breaks nothing Ipse cannot see: `ipse check` names the file, Ipse leaves it as it is, and its last good version is in **Historique** (**History**). Their names stay visible in Obsidian's file list.
+
 If a file no longer reads after an edit (a header that is not valid YAML, a date in the wrong form), Ipse skips it and keeps the rest. `ipse check --vault <folder>` names each such file, the line, and what to fix. In the app, **Modifier → Markdown** checks your text before saving.
 
 ## Links and names

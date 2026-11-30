@@ -149,6 +149,32 @@ impl Categories {
     }
 }
 
+/// A category's name for people, in `language`: the built-in ones translated, any
+/// other as written.
+#[must_use]
+pub fn category_label(name: &str, language: crate::vault::Language) -> String {
+    let words = match name {
+        "identity" => ("Identité", "Identity"),
+        "people" => ("Personnes", "People"),
+        "agenda" => ("Agenda", "Agenda"),
+        "places" => ("Lieux", "Places"),
+        "media" => ("Médias", "Media"),
+        "work" => ("Travail", "Work"),
+        "things" => ("Objets", "Things"),
+        "summaries" => ("Résumés", "Summaries"),
+        "location" => ("Position", "Location"),
+        "home" => ("Maison", "Home"),
+        "health" => ("Santé", "Health"),
+        "private" => ("Privé", "Private"),
+        other => return other.to_owned(),
+    };
+    match language {
+        crate::vault::Language::Fr => words.0,
+        _ => words.1,
+    }
+    .to_owned()
+}
+
 fn is_builtin(category: &str) -> bool {
     CATEGORIES.iter().any(|(name, _)| *name == category)
 }

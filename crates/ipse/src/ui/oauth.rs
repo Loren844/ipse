@@ -559,22 +559,12 @@ fn attribute(text: &str) -> String {
 
 /// A category's name for people.
 fn category_label(name: &str, fr: bool) -> String {
-    let words = match name {
-        "identity" => ("Identité", "Identity"),
-        "people" => ("Personnes", "People"),
-        "agenda" => ("Agenda", "Agenda"),
-        "places" => ("Lieux", "Places"),
-        "media" => ("Médias", "Media"),
-        "work" => ("Travail", "Work"),
-        "things" => ("Objets", "Things"),
-        "summaries" => ("Résumés", "Summaries"),
-        "location" => ("Position", "Location"),
-        "home" => ("Maison", "Home"),
-        "health" => ("Santé", "Health"),
-        "private" => ("Privé", "Private"),
-        other => return other.to_owned(),
+    let language = if fr {
+        ipse_core::vault::Language::Fr
+    } else {
+        ipse_core::vault::Language::En
     };
-    if fr { words.0 } else { words.1 }.to_owned()
+    ipse_core::rights::category_label(name, language)
 }
 
 /// The categories to tick, those a new AI reads ticked, the sensitive ones said.

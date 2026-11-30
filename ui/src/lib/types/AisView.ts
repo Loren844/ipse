@@ -3,6 +3,7 @@ import type { AiView } from "./AiView";
 import type { AppView } from "./AppView";
 import type { CategoryView } from "./CategoryView";
 import type { DiskView } from "./DiskView";
+import type { KeyState } from "./KeyState";
 
 /**
  * The screen.
@@ -16,4 +17,8 @@ apps: Array<AppView>,
  * Whether the memory's disk is encrypted: said when a sensitive category is
  * opened to an AI for the first time, if it is not (issue #262).
  */
-disk: DiskView, };
+disk: DiskView, 
+/**
+ * Whether this computer can open the encrypted categories.
+ */
+key: KeyState, };
