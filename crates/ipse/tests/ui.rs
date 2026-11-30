@@ -1679,3 +1679,65 @@ fn the_disk_encryption_is_said() {
     let (_, ais) = api(&ui, &cookie, "/api/ais");
     assert_eq!(ais["disk"], disk);
 }
+
+#[test]
+fn the_memory_exported_from_settings_downloads_once() {
+    let ui = start_demo();
+    let cookie = login(&ui);
+    let (status, view) = post(&ui, &cookie, "/api/export", "{}");
+    assert_eq!(status, 200, "{view}");
+    let href = view["href"].as_str().unwrap().to_owned();
+    assert!(href.starts_with("/api/export/"), "{view}");
+    assert!(
+        std::path::Path::new(view["file"].as_str().unwrap())
+            .extension()
+            .is_some_and(|e| e == "zip"),
+        "{view}"
+    );
+    assert!(view["bytes"].as_u64().unwrap() > 1000, "{view}");
+    assert!(
+        view["guide"]
+            .as_str()
+            .unwrap()
+            .contains("#back-up-your-memory")
+    );
+
+    // Without the session, nothing.
+    assert_eq!(request(&ui, "GET", &href, &[]).0, 401);
+
+    // The download, as bytes: the .zip of the memory, its size as said.
+    let mut stream = TcpStream::connect(("127.0.0.1", ui.port)).unwrap();
+    write!(
+        stream,
+        "GET {href} HTTP/1.1\r\nConnection: close\r\nHost: 127.0.0.1:{}\r\nCookie: {cookie}\r\n\r\n",
+        ui.port
+    )
+    .unwrap();
+    let mut answer = Vec::new();
+    stream.read_to_end(&mut answer).unwrap();
+    let split = answer.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+    let head = String::from_utf8_lossy(&answer[..split]).to_lowercase();
+    let body = &answer[split + 4..];
+    assert!(head.starts_with("http/1.1 200"), "{head}");
+    assert!(head.contains("content-type: application/zip"), "{head}");
+    assert!(
+        head.contains("content-disposition: attachment; filename=\"ipse "),
+        "{head}"
+    );
+    assert_eq!(body.len() as u64, view["bytes"].as_u64().unwrap());
+    let archive = zip::ZipArchive::new(std::io::Cursor::new(body.to_vec())).unwrap();
+    assert!(archive.index_for_name(".ipse/vault.toml").is_some());
+    assert!(archive.index_for_name(".ipse/index/search.bin").is_none());
+
+    // Once only: the temporary file is gone.
+    assert_eq!(
+        request(&ui, "GET", &href, &[("Cookie", cookie.clone())]).0,
+        404
+    );
+    let token = href.trim_start_matches("/api/export/");
+    assert!(
+        !std::env::temp_dir()
+            .join(format!("ipse-export-{token}.zip"))
+            .exists()
+    );
+}

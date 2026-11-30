@@ -17,6 +17,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod download;
 mod memory;
 mod navigation;
 mod prefs;
@@ -107,6 +108,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::Pending::default())
+        .manage(download::Downloads::default())
         .manage(State {
             server: Mutex::new(None),
             port: Arc::clone(&port),
@@ -147,6 +149,7 @@ fn main() {
                     IN_THE_WINDOW.replace("__VERSION__", env!("CARGO_PKG_VERSION")),
                 )
                 .on_navigation(move |url| navigated(&handle, url, &ports, &remotes))
+                .on_download(|webview, event| download::handle(&webview, event))
                 .on_page_load(move |window, payload| {
                     if payload.event() == PageLoadEvent::Finished {
                         loaded_page(&window, payload.url(), &loaded);
