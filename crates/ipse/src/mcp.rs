@@ -670,7 +670,7 @@ impl Server {
         let gateway = self.gateway.lock().unwrap_or_else(PoisonError::into_inner);
         let settings = gateway.settings();
         let today = jiff::Timestamp::now()
-            .to_zoned(settings.time_zone().clone())
+            .to_zoned_datetime(settings.time_zone().clone())
             .date();
         (settings.language(), today)
     }

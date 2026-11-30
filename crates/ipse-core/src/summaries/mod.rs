@@ -482,7 +482,7 @@ pub fn path_of(root: &Path, span: Span) -> PathBuf {
 #[must_use]
 pub fn today(vault: &Vault) -> Date {
     jiff::Timestamp::now()
-        .to_zoned(vault.settings().time_zone().clone())
+        .to_zoned_datetime(vault.settings().time_zone().clone())
         .date()
 }
 

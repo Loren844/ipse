@@ -535,7 +535,7 @@ fn a_copy_made_by_hand_gets_an_id_of_its_own() {
 /// Today in Paris, like `2026-11-28`.
 fn today() -> String {
     jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date()
         .to_string()
 }

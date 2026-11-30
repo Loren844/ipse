@@ -7,7 +7,7 @@
 use std::fmt::{self, Write as _};
 
 use jiff::civil::Date;
-use jiff::{SignedDuration, Zoned};
+use jiff::{SignedDuration, ZonedDateTime};
 
 use super::fields::{DateTime, WikiLink};
 
@@ -106,7 +106,7 @@ impl Seen {
     fn sort_key(&self) -> jiff::Timestamp {
         match self {
             Self::Day(day) => day
-                .to_zoned(jiff::tz::TimeZone::UTC)
+                .to_zoned_datetime(jiff::tz::TimeZone::UTC)
                 .map_or(jiff::Timestamp::MIN, |z| z.timestamp()),
             Self::At(at) => at.timestamp(),
         }
@@ -115,7 +115,7 @@ impl Seen {
     /// How long ago this was, at `now`. A day is as old as the whole days between it
     /// and today, in `now`'s time zone: seen today is 0, yesterday is 24 hours.
     #[must_use]
-    pub fn age(&self, now: &Zoned) -> SignedDuration {
+    pub fn age(&self, now: &ZonedDateTime) -> SignedDuration {
         match self {
             Self::Day(day) => {
                 let days = now.date().since(*day).map_or(0, |span| span.get_days());
@@ -165,7 +165,7 @@ impl Status {
     /// The status of a state last seen at `last_seen`, at `now`, for a topic whose
     /// window is `window`. A state seen in the future counts as current.
     #[must_use]
-    pub fn of(last_seen: &Seen, now: &Zoned, window: SignedDuration) -> Self {
+    pub fn of(last_seen: &Seen, now: &ZonedDateTime, window: SignedDuration) -> Self {
         let age = last_seen.age(now);
         if age <= window {
             Self::Current
@@ -321,7 +321,7 @@ pub fn render_table(rows: &[StateRow]) -> String {
 mod tests {
     use super::*;
 
-    fn paris(text: &str) -> Zoned {
+    fn paris(text: &str) -> ZonedDateTime {
         format!("{text}[Europe/Paris]").parse().unwrap()
     }
 

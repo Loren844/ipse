@@ -187,7 +187,7 @@ pub fn location_to_vault(
         let Some(place) = place else {
             continue;
         };
-        let year = visit.start.to_zoned(zone.clone()).year();
+        let year = visit.start.to_zoned_datetime(zone.clone()).year();
         stays
             .entry(year)
             .or_default()
@@ -615,7 +615,7 @@ fn state_log(
 ) -> Result<Option<PathBuf>> {
     let topic = Topic::new("location").ok_or_else(|| Error::Refused("bad topic".to_owned()))?;
     let path = naming::state_log_path(vault.root(), &topic, year);
-    let day = |t: &Timestamp| Seen::Day(t.to_zoned(zone.clone()).date());
+    let day = |t: &Timestamp| Seen::Day(t.to_zoned_datetime(zone.clone()).date());
     let rows: Vec<StateRow> = by_place
         .iter()
         .filter_map(|(stem, stays)| {

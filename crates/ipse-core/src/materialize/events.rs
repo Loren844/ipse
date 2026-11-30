@@ -172,7 +172,11 @@ fn cancel(
 fn is_future(start: &EventTime, now: Timestamp, vault: &Vault) -> bool {
     match start {
         EventTime::At(at) => at.timestamp() > now,
-        EventTime::Day(day) => *day > now.to_zoned(vault.settings().time_zone().clone()).date(),
+        EventTime::Day(day) => {
+            *day > now
+                .to_zoned_datetime(vault.settings().time_zone().clone())
+                .date()
+        }
     }
 }
 

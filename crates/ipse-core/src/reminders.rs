@@ -4,7 +4,7 @@
 
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
-use jiff::{SignedDuration, Span, Timestamp, Zoned};
+use jiff::{SignedDuration, Span, Timestamp, ZonedDateTime};
 
 use crate::vault::{DateTime, EntityFields, EventTime, Every};
 
@@ -54,7 +54,7 @@ pub fn due(
     // steps either way.
     let mut k = 0;
     if let Some(every) = fields.every {
-        let days = (now.to_zoned(tz.clone()).date() - at.date()).get_days();
+        let days = (now.to_zoned_datetime(tz.clone()).date() - at.date()).get_days();
         let per = match every {
             Every::Day => 1,
             Every::Week => 7,
@@ -100,7 +100,7 @@ fn occurrence(at: &EventTime, every: Option<Every>, k: i64, tz: &TimeZone) -> Op
         EventTime::Day(day) => day.checked_add(span).ok().map(EventTime::Day),
         EventTime::At(moment) => {
             // The same hour of the day, whatever the offset that day.
-            let zoned: Zoned = moment.timestamp().to_zoned(tz.clone());
+            let zoned: ZonedDateTime = moment.timestamp().to_zoned_datetime(tz.clone());
             let next = zoned.checked_add(span).ok()?;
             Some(EventTime::At(DateTime::at(next.timestamp(), tz)))
         }
@@ -116,7 +116,9 @@ fn instant(time: &EventTime, tz: &TimeZone) -> Option<Timestamp> {
 }
 
 fn day_start(day: Date, tz: &TimeZone) -> Option<Timestamp> {
-    day.to_zoned(tz.clone()).ok().map(|z| z.timestamp())
+    day.to_zoned_datetime(tz.clone())
+        .ok()
+        .map(|z| z.timestamp())
 }
 
 #[cfg(test)]

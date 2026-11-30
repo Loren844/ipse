@@ -229,7 +229,9 @@ fn habit(start: &EventTime) -> Option<Habit> {
     let EventTime::At(at) = start else {
         return None;
     };
-    let local = at.timestamp().to_zoned(TimeZone::fixed(at.offset()));
+    let local = at
+        .timestamp()
+        .to_zoned_datetime(TimeZone::fixed(at.offset()));
     Some((local.weekday(), local.hour(), local.minute()))
 }
 

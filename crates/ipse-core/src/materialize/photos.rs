@@ -202,9 +202,9 @@ pub fn photos_to_vault(
             Match::None => Subject::Text(name.replace('|', "/")),
         };
         summary.people += 1;
-        let day = |t: Timestamp| Seen::Day(t.to_zoned(zone.clone()).date());
+        let day = |t: Timestamp| Seen::Day(t.to_zoned_datetime(zone.clone()).date());
         years
-            .entry(last.to_zoned(zone.clone()).year())
+            .entry(last.to_zoned_datetime(zone.clone()).year())
             .or_default()
             .push(StateRow {
                 subject,

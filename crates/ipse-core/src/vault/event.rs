@@ -35,7 +35,10 @@ impl EventTime {
     pub fn date(&self) -> Date {
         match self {
             Self::Day(date) => *date,
-            Self::At(at) => at.timestamp().to_zoned(TimeZone::fixed(at.offset())).date(),
+            Self::At(at) => at
+                .timestamp()
+                .to_zoned_datetime(TimeZone::fixed(at.offset()))
+                .date(),
         }
     }
 

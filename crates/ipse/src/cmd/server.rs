@@ -376,7 +376,10 @@ pub(crate) fn list(kind: &Kind, vault: Option<PathBuf>) -> Result<()> {
         let last = match state.last(&instance.id) {
             None => "never synced".to_owned(),
             Some(run) => {
-                let at = run.at.to_zoned(zone.clone()).strftime("%Y-%m-%d %H:%M");
+                let at = run
+                    .at
+                    .to_zoned_datetime(zone.clone())
+                    .strftime("%Y-%m-%d %H:%M");
                 match run.failures {
                     0 => format!("synced {at}"),
                     1 => format!("failed {at}"),

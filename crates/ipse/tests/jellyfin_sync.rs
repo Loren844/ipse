@@ -128,7 +128,7 @@ fn ago(days: i64) -> String {
     // Within the current year, whatever the day the test runs.
     let now = Timestamp::now();
     let start_of_year = now
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .start_of_day()
         .unwrap()
         .with()

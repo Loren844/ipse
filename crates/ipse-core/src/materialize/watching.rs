@@ -71,7 +71,7 @@ pub fn watching_to_vault(
         };
         summary.plays += 1;
         years
-            .entry(at.to_zoned(zone.clone()).year())
+            .entry(at.to_zoned_datetime(zone.clone()).year())
             .or_default()
             .entry(subject.replace('|', "/"))
             .or_default()
@@ -79,7 +79,7 @@ pub fn watching_to_vault(
     }
     let mut written = Vec::new();
     for (year, subjects) in &years {
-        let day = |t: Timestamp| Seen::Day(t.to_zoned(zone.clone()).date());
+        let day = |t: Timestamp| Seen::Day(t.to_zoned_datetime(zone.clone()).date());
         let rows: Vec<StateRow> = subjects
             .iter()
             .filter_map(|(name, plays)| {

@@ -81,7 +81,7 @@ fn fixture(declared: &str) -> Fixture {
     std::fs::write(&settings, format!("{text}{declared}")).unwrap();
 
     let today = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date();
     person(&root, "sport", "Coach Bernard");
     event(
@@ -207,7 +207,7 @@ fn the_access_log_holds_categories_and_counts_only() {
     let files: Vec<_> = std::fs::read_dir(&dir).unwrap().collect();
     assert_eq!(files.len(), 1, "one file this month");
     let month = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .strftime("%Y-%m")
         .to_string();
     let text = std::fs::read_to_string(dir.join(format!("{month}.jsonl"))).unwrap();
