@@ -299,6 +299,8 @@ pub(crate) fn text(gateway: &mut Gateway, id: &str) -> Result<Option<TextView>> 
         path: path.clone(),
         source,
     })?;
+    // A file of an encrypted category is shown as it was written, decrypted here.
+    let text = ipse_core::seal::open(&path, &text)?.into_owned();
     Ok(Some(TextView {
         version: version(&path)?,
         text,

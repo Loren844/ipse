@@ -206,6 +206,7 @@ pub(crate) fn changes(gateway: &mut Gateway, offset: usize) -> Result<HistoryVie
             (id, proposal_by(by.as_ref(), &names))
         })
         .collect();
+    let root = gateway.vault().root().to_owned();
     let owner = gateway.fresh_owner()?;
     let changes = entries
         .into_iter()
@@ -240,7 +241,7 @@ pub(crate) fn changes(gateway: &mut Gateway, offset: usize) -> Result<HistoryVie
                 .take(FILES_SHOWN)
                 .map(|file| {
                     owner.at(file).map_or_else(
-                        || LinkView::text(&former_name(&history, &entry.id, file)),
+                        || LinkView::text(&former_name(&history, &root, &entry.id, file)),
                         LinkView::from,
                     )
                 })
@@ -285,13 +286,17 @@ fn proposal_by(author: Option<&Author>, names: &[(String, String)]) -> ByView {
 
 /// The name or title of a file the memory no longer holds, as the change `id` left it
 /// or just before it removed it; its name on disk when it cannot be read.
-fn former_name(history: &History, id: &str, file: &str) -> String {
+fn former_name(history: &History, root: &std::path::Path, id: &str, file: &str) -> String {
     history
         .read_at(id, file)
         .ok()
         .flatten()
         .and_then(|bytes| String::from_utf8(bytes).ok())
-        .and_then(|text| MemoryFile::parse(file, &text).ok())
+        .and_then(|text| {
+            // An encrypted version is named once decrypted, when the key is there.
+            let text = ipse_core::seal::open(&root.join(file), &text).ok()?;
+            MemoryFile::parse(file, &text).ok()
+        })
         .and_then(|f| {
             f.entity()
                 .and_then(|e| e.name.clone())

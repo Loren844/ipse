@@ -13,6 +13,7 @@
 //!   decrypted is ever written to disk.
 
 mod category;
+mod copy;
 pub(crate) mod journal;
 mod key;
 mod stub;
@@ -24,6 +25,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::SystemTime;
 
 pub use category::{Switched, decrypt, encrypt};
+pub use copy::{Copied, decrypted_copy};
 pub(crate) use key::recipient as recipient_of;
 pub use key::{Key, PHRASE_WORDS, is_recipient};
 pub use stub::{Stub, seal};
@@ -37,6 +39,22 @@ static KEYS: RwLock<Vec<(PathBuf, Key)>> = RwLock::new(Vec::new());
 /// Changes each time a key is given or taken back: what was locked may open now.
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
+/// Finds the key of a memory by its public key (`age1…`), in the system keychain.
+pub type Provider = Box<dyn Fn(&str) -> Option<Key> + Send + Sync>;
+
+/// Where keys not given with [`unlock`] are looked for.
+static PROVIDER: RwLock<Option<Provider>> = RwLock::new(None);
+
+/// Public keys already looked for and not found, until a key is given.
+static NOT_FOUND: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Sets where the key of a vault is looked for the first time one of its encrypted
+/// files is read: the program's keychain. Each public key is looked for once, until
+/// [`unlock`] or [`lock`] is called.
+pub fn provide(provider: Provider) {
+    *PROVIDER.write().unwrap_or_else(PoisonError::into_inner) = Some(provider);
+}
+
 /// Gives the core the key of the vault in `root`: its encrypted files open from now
 /// on, in this process.
 pub fn unlock(root: &Path, key: Key) {
@@ -44,6 +62,11 @@ pub fn unlock(root: &Path, key: Key) {
     let mut keys = KEYS.write().unwrap_or_else(PoisonError::into_inner);
     keys.retain(|(r, _)| *r != root);
     keys.push((root, key));
+    drop(keys);
+    NOT_FOUND
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clear();
     GENERATION.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -53,18 +76,53 @@ pub fn lock(root: &Path) {
     KEYS.write()
         .unwrap_or_else(PoisonError::into_inner)
         .retain(|(r, _)| *r != root);
+    NOT_FOUND
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clear();
     GENERATION.fetch_add(1, Ordering::Relaxed);
 }
 
-/// The key given for the vault in `root`, if any.
+/// The key of the vault in `root`: given with [`unlock`], or found by the provider
+/// ([`provide`]) from the public key in its settings.
 #[must_use]
 pub fn key(root: &Path) -> Option<Key> {
-    let root = canonical(root);
-    KEYS.read()
+    let canonical_root = canonical(root);
+    let given = KEYS
+        .read()
         .unwrap_or_else(PoisonError::into_inner)
         .iter()
-        .find(|(r, _)| *r == root)
-        .map(|(_, k)| k.clone())
+        .find(|(r, _)| *r == canonical_root)
+        .map(|(_, k)| k.clone());
+    if given.is_some() {
+        return given;
+    }
+    let recipient = sealing_in(root).ok().flatten()?.recipient.clone()?;
+    if NOT_FOUND
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .contains(&recipient)
+    {
+        return None;
+    }
+    let found = PROVIDER
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+        .and_then(|provider| provider(&recipient))
+        .filter(|k| k.recipient() == recipient);
+    if let Some(key) = &found {
+        KEYS.write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push((canonical_root, key.clone()));
+        GENERATION.fetch_add(1, Ordering::Relaxed);
+    } else {
+        NOT_FOUND
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(recipient);
+    }
+    found
 }
 
 /// A number that changes each time a key is given or taken back, for caches that

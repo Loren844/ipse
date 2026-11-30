@@ -114,6 +114,40 @@ impl Key {
             .unwrap_or_default()
     }
 
+    /// Three positions of the phrase, from 1 and in order, to ask back before anything
+    /// is encrypted: proof that the phrase was written down.
+    #[must_use]
+    pub fn positions_to_ask() -> [usize; 3] {
+        let mut picked: Vec<usize> = Vec::with_capacity(3);
+        let mut bytes = [0_u8; 16];
+        while picked.len() < 3 {
+            if getrandom::fill(&mut bytes).is_err() {
+                return [3, 11, 20];
+            }
+            for b in bytes {
+                let at = usize::from(b) % PHRASE_WORDS + 1;
+                if picked.len() < 3 && !picked.contains(&at) {
+                    picked.push(at);
+                }
+            }
+        }
+        picked.sort_unstable();
+        [picked[0], picked[1], picked[2]]
+    }
+
+    /// True when each `(position, word)` given back is the word of the phrase at that
+    /// position (from 1), case and spaces aside.
+    #[must_use]
+    pub fn has_words(&self, given: &[(usize, &str)]) -> bool {
+        let phrase = self.phrase();
+        !given.is_empty()
+            && given.iter().all(|(at, word)| {
+                at.checked_sub(1)
+                    .and_then(|i| phrase.get(i))
+                    .is_some_and(|w| w.eq_ignore_ascii_case(word.trim()))
+            })
+    }
+
     pub(crate) fn identity(&self) -> &Identity {
         &self.identity
     }
@@ -182,6 +216,20 @@ mod tests {
         assert!(wrong.to_string().contains("order"), "{wrong}");
         let right = format!("{} art", ["abandon"; 23].join(" "));
         assert!(Key::from_phrase(&right).is_ok());
+    }
+
+    #[test]
+    fn three_words_are_asked_back() {
+        let key = Key::generate();
+        let at = Key::positions_to_ask();
+        assert!(at[0] < at[1] && at[1] < at[2] && at[0] >= 1 && at[2] <= PHRASE_WORDS);
+        let phrase = key.phrase();
+        let given: Vec<(usize, &str)> = at.iter().map(|&i| (i, phrase[i - 1])).collect();
+        assert!(key.has_words(&given));
+        let wrong: Vec<(usize, &str)> = at.iter().map(|&i| (i, "notaword")).collect();
+        assert!(!key.has_words(&wrong));
+        assert!(!key.has_words(&[(0, "abandon")]));
+        assert!(!key.has_words(&[]));
     }
 
     #[test]

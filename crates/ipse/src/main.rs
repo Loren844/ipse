@@ -95,6 +95,23 @@ enum Command {
         #[arg(long)]
         vault: Option<PathBuf>,
     },
+    /// List the categories, and encrypt or decrypt the files of a sensitive one
+    Category {
+        #[command(subcommand)]
+        action: CategoryAction,
+    },
+    /// Write a copy of the memory with every encrypted file in clear, for leaving Ipse
+    Decrypt {
+        /// Every encrypted category and journal (the only choice for now)
+        #[arg(long)]
+        all: bool,
+        /// An empty folder to write the copy in
+        #[arg(long)]
+        to: PathBuf,
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
     /// Show or change the memory's language and time zone
     Settings {
         /// Language of the words Ipse writes in files: en or fr
@@ -370,6 +387,38 @@ enum ImmichAction {
 }
 
 #[derive(Debug, Subcommand)]
+enum CategoryAction {
+    /// List the categories: sensitive or not, encrypted or not
+    List {
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+    /// Encrypt every file of a sensitive category; the first time, shows the recovery phrase
+    Encrypt {
+        /// The category: location, home, health, private, or one you declared sensitive
+        name: String,
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+    /// Write the files of an encrypted category in clear again
+    Decrypt {
+        /// The category
+        name: String,
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+    /// Give the recovery phrase on this computer, to open the encrypted files here
+    Unlock {
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
 enum ProposalsAction {
     /// List the proposals waiting for you (all of them with --all)
     List {
@@ -494,6 +543,7 @@ enum ClientAction {
 }
 
 fn main() -> ExitCode {
+    keychain::provide_keys();
     let result = match Cli::parse().command {
         Command::Init {
             folder,
@@ -525,21 +575,15 @@ fn main() -> ExitCode {
         Command::Dav { action } => dav(action),
         Command::Sync { due, full, vault } => cmd::sync::run(due, full, vault),
         Command::Check { vault } => cmd::check::run(vault),
+        Command::Category { action } => category(action),
+        Command::Decrypt { all, to, vault } => cmd::category::decrypt_all(all, &to, vault),
         Command::Duplicates { vault } => cmd::duplicates::run(vault),
         Command::Settings {
             language,
             time_zone,
             vault,
         } => cmd::settings::run(language.as_deref(), time_zone.as_deref(), vault),
-        Command::Proposals { action } => match action {
-            ProposalsAction::List { all, vault } => cmd::proposals::list(all, vault),
-            ProposalsAction::Show { id, vault } => cmd::proposals::show(&id, vault),
-            ProposalsAction::Accept { id, vault } => cmd::proposals::accept(&id, vault),
-            ProposalsAction::Refuse { id, comment, vault } => {
-                cmd::proposals::refuse(&id, comment.as_deref(), vault)
-            }
-            ProposalsAction::Undo { id, vault } => cmd::proposals::undo(&id, vault),
-        },
+        Command::Proposals { action } => proposals(action),
         Command::Tasks { action } => match action {
             TasksAction::List { all, vault } => cmd::tasks::list(all, vault),
             TasksAction::Show { id, vault } => cmd::tasks::show(&id, vault),
@@ -592,6 +636,29 @@ fn main() -> ExitCode {
             eprintln!("{err}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// `ipse proposals`.
+fn proposals(action: ProposalsAction) -> ipse_core::Result<()> {
+    match action {
+        ProposalsAction::List { all, vault } => cmd::proposals::list(all, vault),
+        ProposalsAction::Show { id, vault } => cmd::proposals::show(&id, vault),
+        ProposalsAction::Accept { id, vault } => cmd::proposals::accept(&id, vault),
+        ProposalsAction::Refuse { id, comment, vault } => {
+            cmd::proposals::refuse(&id, comment.as_deref(), vault)
+        }
+        ProposalsAction::Undo { id, vault } => cmd::proposals::undo(&id, vault),
+    }
+}
+
+/// `ipse category`.
+fn category(action: CategoryAction) -> ipse_core::Result<()> {
+    match action {
+        CategoryAction::List { vault } => cmd::category::list(vault),
+        CategoryAction::Encrypt { name, vault } => cmd::category::encrypt(&name, vault),
+        CategoryAction::Decrypt { name, vault } => cmd::category::decrypt(&name, vault),
+        CategoryAction::Unlock { vault } => cmd::category::unlock(vault),
     }
 }
 

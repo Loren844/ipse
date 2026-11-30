@@ -2,6 +2,7 @@
 
 pub(crate) mod access;
 pub(crate) mod calendar;
+pub(crate) mod category;
 pub(crate) mod check;
 pub(crate) mod client;
 pub(crate) mod dav;
