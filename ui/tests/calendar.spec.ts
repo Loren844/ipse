@@ -44,7 +44,9 @@ test('the month: today marked, earlier and later months, a day opens its week', 
 	await page.getByRole('button', { name: 'Mois suivant' }).click();
 	const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 	await expect(page.getByRole('heading', { level: 2, name: monthTitle(next) })).toBeVisible();
-	await expect(page.locator('td[aria-current="date"]')).toHaveCount(0);
+	// Today is not among next month's days; it may still show among the days of the
+	// month before that start the grid, as on the 30th of November 2026.
+	await expect(page.locator('td[aria-current="date"]:not(.other)')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Mois précédent' }).click();
 	await page.getByRole('button', { name: 'Mois précédent' }).click();
 	const before = new Date(now.getFullYear(), now.getMonth() - 1, 1);
