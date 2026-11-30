@@ -35,6 +35,7 @@ Every vault file has one `category` (vault spec, section 2.2). Format version 1 
 | `health` | Health data and facts | health connectors | **yes** |
 | `private` | Anything the person wants hidden from every AI by default | chosen by the person | **yes** |
 
+- A sensitive category can also be **encrypted** at rest, by the person's choice (decision 0021; vault spec, section 2.2.1). Rights do not change: an AI allowed to read it reads it in clear through MCP, and rights are checked from the `category` left in clear, without the key. Encryption protects copies of the files, not what the person chose to share.
 - A category is a **label**, not a folder: it groups any number of files of any type. A `work` category can hold projects, colleagues, an employer and the events of a work trip.
 - A connector's manifest sets the default category of what it produces; the person may change the category of any file.
 - A file created as part of another (a sub-project linked with `part_of`, a room `located_in` a home) takes the category of its parent by default.

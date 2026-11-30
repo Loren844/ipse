@@ -95,3 +95,7 @@ harness = false
 [[bench]]
 name = "timeline"
 harness = false
+
+[[bench]]
+name = "seal"
+harness = false

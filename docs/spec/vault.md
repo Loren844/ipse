@@ -74,6 +74,30 @@ Every memory file starts with a YAML front matter block. These keys are common t
 
 Unknown keys **must** be preserved untouched when Ipse rewrites a file. People and plug-ins may add their own.
 
+### 2.2.1 Encrypted files
+
+A file of a category the person chose to encrypt (section 8, decision 0021) keeps its path and name, and is written as a short front matter in clear, one sentence, then the whole original file, front matter included, in one [age](https://age-encryption.org/v1) block, X25519, armoured:
+
+```markdown
+---
+id: 01jc…
+type: place
+category: home
+encrypted: age
+---
+This file is encrypted by Ipse (category Home). Open it in Ipse to read it.
+
+-----BEGIN AGE ENCRYPTED FILE-----
+…
+-----END AGE ENCRYPTED FILE-----
+```
+
+- Only `id`, `type`, `category` and `encrypted: age` stay in clear; the sentence is in the vault's language. The name of the file is not hidden.
+- Ipse decrypts in memory only, with the memory's key from the system keychain; nothing decrypted is written to disk. Without the key, the file is **locked**: reads fail with a message asking for the recovery phrase, and the rest of the memory works.
+- Every write of a memory file reads the vault's settings: a file whose category is encrypted is written encrypted, one that left it is written in clear. Writing the same content again changes nothing on disk.
+- A block that no longer decrypts (edited by hand) is reported by `ipse check`, and the file is left as it is; its last good version is in the history.
+- The standard `age` command opens the block with the key, which the recovery phrase gives back.
+
 ### 2.3 File names
 
 - The file stem is `to_file_stem(name)` (see `crates/ipse-core/src/slug.rs`). When nothing usable is left, the stem is the `id`.
@@ -321,10 +345,16 @@ format = 1                    # vault format version; Ipse refuses a higher vers
 language = "fr"               # language of section headings written by Ipse
 time_zone = "Europe/Paris"    # IANA name, used for dates and file paths
 
+encrypted = ["health"]        # categories whose files are encrypted (decision 0021); written by Ipse
+encrypted_journals = []       # journal sources whose records are encrypted with them; written by Ipse
+recipient = "age1…"           # the public half of the memory's key; written by Ipse
+
 [freshness]                   # state windows, any duration accepted by humantime: "21d", "15m"
 music = "21d"
 watching = "30d"
 ```
+
+`encrypted`, `encrypted_journals` and `recipient` are written by `ipse category encrypt` and `decrypt`, or by **Connected AIs**, as one change of the history by the person ("Encrypt Health", "Decrypt Health"). Only a sensitive category can be encrypted. The first time, Ipse makes the memory's key, shows its 24-word recovery phrase once, and asks three of its words back before it encrypts anything; the key goes to the system keychain (`memory-key:<recipient>`), on a server to its secrets file. A journal source is encrypted when every category it writes into is.
 
 The person changes `language` and `time_zone` with `ipse settings --language en --time-zone America/Toronto`, or in the interface's **Settings**: Ipse rewrites those two lines and keeps every other line, comments included, as one change of the history by the person ("Change the settings"). Files already written keep their section headings; Ipse reads them in every supported language. The interface's theme and language are not settings of the memory: they stay in the browser.
 
@@ -345,10 +375,11 @@ The vault is a git repository, invisible to the person: no git word appears in t
 - `ipse init` in a folder that already holds notes records them first, as the person's, then its own files as one change. A vault created before its history starts one, its files recorded as `ipse`.
 - The vault's `.gitignore` lists what is not memory: `journal/`, `.ipse/connectors/`, `.ipse/materialized.toml`, `.ipse/added-relations.toml`, `.ipse/sync.toml`, `.ipse/index/`, `.ipse/proposals/`, `.ipse/tasks/`, `.ipse/access/`, `.ipse/clients.toml`, `.ipse/interface.toml` (the hash of the interface's access code for `ipse serve`), `.ipse/guide.json` (the first steps and screen notes the person put away), `.ipse/write.lock` (held by whichever Ipse is changing the memory, so that two never write at once), and editors' scratch files (`.obsidian/workspace*`, `.trash/`, `.DS_Store`). Lines the person added are kept.
 - After each commit the git index is rewritten, so that a person who opens the folder with git sees a clean state.
-- "Undo" in the interface reverts one change by creating a new commit; history is never rewritten.
+- "Undo" in the interface reverts one change by creating a new commit; history is never rewritten, with one exception the person asks for: **forgetting the earlier versions of an encrypted category** (`ipse category forget-history <name>`, or **Connected AIs**). The versions in clear of its files are rewritten out of every commit, which keep their dates, authors and summaries; the git objects that held them, and git's logs of earlier states, are deleted. It cannot be undone, and Ipse never does it on its own. A history packed by `git gc` keeps them in its packs until `git gc --prune=now`.
 
 ## 10. Robustness
 
+- An encrypted file that this computer cannot open yet is **locked**, not broken: `ipse check` says to give the recovery phrase (`ipse category unlock`).
 - A file that cannot be parsed (broken YAML, missing required key) is **reported and skipped**: it stays searchable as plain text, Ipse never rewrites it, and the error says in plain words what to fix and on which line.
 - Ipse **must** write files atomically: write to a temporary file in the same folder, then rename.
 - Ipse **must** keep the person's formatting outside the parts it owns (front matter keys it manages, the `Facts` identifiers, the `States` tables, generated `Events` lists).

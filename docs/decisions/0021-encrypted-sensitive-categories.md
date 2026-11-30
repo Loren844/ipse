@@ -1,6 +1,6 @@
 # 0021 — Encrypting sensitive categories, by choice
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-29
 - **Refines:** 0009 (encryption: disk and keychain)
 - **Cites:** the rights spec (`docs/spec/rights.md`), the vault spec (`docs/spec/vault.md`), the threat model (`docs/guide/threat-model.md`), decision 0019 (home server)
@@ -17,7 +17,7 @@ Issue #278 asks for a middle way: encrypt only what is most sensitive, chosen by
 
 - **The person chooses, category by category**, on the categories of **Connected AIs** (**IA connectées**) or with `ipse category encrypt <name>` / `decrypt <name>`. It is offered for **sensitive** categories only: the four built in (`location`, `home`, `health`, `private`) and any the person declared sensitive. Nothing is encrypted by default.
 - **Every file of an encrypted category** is encrypted, whatever its type: entities, events, summaries, notes of the day. A file that moves into the category is encrypted at its next write; one that leaves it is written in clear.
-- **The raw journal** (`journal/`) of a source whose files all land in an encrypted category (the location history of Home Assistant or Google Timeline) is encrypted too, segment by segment. A source that writes into several categories keeps its journal in clear: the guide says so where the person turns encryption on.
+- **The raw journal** (`journal/`) of a source whose files all land in an encrypted category (the location history of Home Assistant or Google Timeline) is encrypted too, record by record: each line of a month is its record encrypted on its own (`age:` then base64), so that a month still grows one line at a time and is sealed as before. A source that writes into several categories keeps its journal in clear: the guide says so where the person turns encryption on.
 - **Not in scope:** encrypting the whole memory, the file names, or the categories that are not sensitive.
 
 ### The file's shape
@@ -71,8 +71,10 @@ Issue #278 asks for a middle way: encrypt only what is most sensitive, chosen by
 - New dependencies: the `age` crate and a word list for the recovery phrase (BIP-39's English list, public domain).
 - The vault spec (sections 2 and 9), the rights spec, the threat model and the guides are updated with the implementation.
 
-## Open questions for the owner
+## The owner's answers
 
-1. **Stub or hidden?** This proposal keeps files as `.md` with a stub Obsidian shows. The other way: rename them `*.md.age`, which Obsidian does not list at all.
-2. **The old history in clear:** offered to forget, never by itself (this proposal), or never offered (the guide explains how).
-3. **The raw journal of a location source:** encrypted with its category (this proposal), or left in clear for a first version.
+Settled on 2026-11-30.
+
+1. **Stub or hidden:** files stay `.md`, with the stub Obsidian shows.
+2. **The old history in clear:** offered to forget, as a separate and explicit step that cannot be undone; never done by itself.
+3. **The raw journal of a location source:** encrypted with its category.
