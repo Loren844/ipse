@@ -124,7 +124,11 @@ pub fn seal(
         .finish()
         .and_then(ArmoredWriter::finish)
         .map_err(|_| failed())?;
-    let block = String::from_utf8(armored).map_err(|_| failed())?;
+    // age ends armored lines with the platform's line ending: the same file on every
+    // computer, so a memory synced between Windows and macOS does not change.
+    let block = String::from_utf8(armored)
+        .map_err(|_| failed())?
+        .replace("\r\n", "\n");
 
     let mut out = String::with_capacity(block.len() + 300);
     out.push_str("---\n");
