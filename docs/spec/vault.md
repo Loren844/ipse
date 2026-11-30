@@ -78,7 +78,7 @@ Unknown keys **must** be preserved untouched when Ipse rewrites a file. People a
 
 A file of a category the person chose to encrypt (section 8, decision 0021) keeps its path and name, and is written as a short front matter in clear, one sentence, then the whole original file, front matter included, in one [age](https://age-encryption.org/v1) block, X25519, armoured:
 
-```markdown
+```text
 ---
 id: 01jc…
 type: place

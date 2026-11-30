@@ -525,36 +525,54 @@ impl History {
             return Ok((0, false));
         };
         if new_head != head {
-            let name = self
-                .repo
-                .head_name()
-                .ok()
-                .flatten()
-                .ok_or_else(|| failed("update"))?;
-            // Signed as Ipse, as its commits are: the computer may have no git identity.
-            let signature = gix::actor::Signature {
-                name: "Ipse".into(),
-                email: "ipse@localhost".into(),
-                time: gix::date::Time::now_local_or_utc(),
-            };
-            let mut time = gix::date::parse::TimeBuf::default();
-            let edit = gix::refs::transaction::RefEdit {
-                change: gix::refs::transaction::Change::Update {
-                    log: gix::refs::transaction::LogChange {
-                        message: "Forget earlier versions".into(),
-                        ..Default::default()
-                    },
-                    expected: gix::refs::transaction::PreviousValue::MustExistAndMatch(head.into()),
-                    new: new_head.into(),
-                },
-                name,
-                deref: false,
-            };
-            self.repo
-                .edit_references_as([edit], Some(signature.to_ref(&mut time)))
-                .map_err(|_| failed("update"))?;
+            self.move_head(head, new_head)?;
         }
+        let packed = self.delete_unreachable(new_head, removed, replaced)?;
+        Ok((forgotten, packed))
+    }
 
+    /// Points the current branch at `new` instead of `old`, signed as Ipse.
+    fn move_head(&self, old: ObjectId, new_head: ObjectId) -> Result<()> {
+        let head = old;
+        let name = self
+            .repo
+            .head_name()
+            .ok()
+            .flatten()
+            .ok_or_else(|| failed("update"))?;
+        // Signed as Ipse, as its commits are: the computer may have no git identity.
+        let signature = gix::actor::Signature {
+            name: "Ipse".into(),
+            email: "ipse@localhost".into(),
+            time: gix::date::Time::now_local_or_utc(),
+        };
+        let mut time = gix::date::parse::TimeBuf::default();
+        let edit = gix::refs::transaction::RefEdit {
+            change: gix::refs::transaction::Change::Update {
+                log: gix::refs::transaction::LogChange {
+                    message: "Forget earlier versions".into(),
+                    ..Default::default()
+                },
+                expected: gix::refs::transaction::PreviousValue::MustExistAndMatch(head.into()),
+                new: new_head.into(),
+            },
+            name,
+            deref: false,
+        };
+        self.repo
+            .edit_references_as([edit], Some(signature.to_ref(&mut time)))
+            .map_err(|_| failed("update"))?;
+        Ok(())
+    }
+
+    /// Deletes what `replaced` and `removed` held that the history from `new_head` no
+    /// longer reaches, with git's logs. Whether git packed the history.
+    fn delete_unreachable(
+        &self,
+        new_head: ObjectId,
+        removed: BTreeSet<ObjectId>,
+        replaced: Vec<ObjectId>,
+    ) -> Result<bool> {
         // What the new history still reaches stays; the rest of what was replaced goes.
         let mut reachable: BTreeSet<ObjectId> = BTreeSet::new();
         let mut next = Some(new_head);
@@ -591,14 +609,13 @@ impl History {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(_) => return Err(failed("update")),
         }
-        let packed = std::fs::read_dir(objects.join("pack"))
-            .map(|entries| {
+        Ok(
+            std::fs::read_dir(objects.join("pack")).is_ok_and(|entries| {
                 entries
                     .flatten()
                     .any(|e| e.path().extension().is_some_and(|x| x == "pack"))
-            })
-            .unwrap_or(false);
-        Ok((forgotten, packed))
+            }),
+        )
     }
 
     /// The id of the blob at `path` in `tree`, if it holds one.

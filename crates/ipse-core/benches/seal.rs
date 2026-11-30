@@ -6,8 +6,8 @@ use std::hint::black_box;
 use std::path::Path;
 
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
-use ipse_core::search::SearchIndex;
 use ipse_core::seal::{self, Key};
+use ipse_core::search::SearchIndex;
 use ipse_core::vault::{Language, Settings, Vault};
 
 const FILES: usize = 10_000;

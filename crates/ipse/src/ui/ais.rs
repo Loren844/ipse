@@ -52,6 +52,10 @@ pub(crate) struct AiView {
     derive(ts_rs::TS),
     ts(export, export_to = "../../../ui/src/lib/types/")
 )]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts the screen shows, sent as JSON"
+)]
 pub(crate) struct CategoryView {
     /// Its name in files: `people`, `etudes`.
     name: String,
