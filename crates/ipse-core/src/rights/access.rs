@@ -16,7 +16,7 @@ use serde::Serialize;
 
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, ToSpan, Zoned};
+use jiff::{Timestamp, ToSpan, ZonedDateTime};
 
 use super::Categories;
 use super::clients::{Client, Clients};
@@ -412,7 +412,7 @@ impl<'g> Access<'g> {
     ///
     /// [`Error::Io`] when the log cannot be written.
     pub fn log(&self, tool: &str, results: usize) -> Result<()> {
-        let now = Timestamp::now().to_zoned(self.time_zone().clone());
+        let now = Timestamp::now().to_zoned_datetime(self.time_zone().clone());
         self.gateway
             .log
             .record(&now, &self.client.id, tool, &self.read.borrow(), results)
@@ -582,7 +582,7 @@ impl<'g> Access<'g> {
     /// it was last seen. Recent and past states are never returned here.
     #[must_use]
     pub fn now(&self, topics: &[String]) -> States {
-        let now = Timestamp::now().to_zoned(self.time_zone().clone());
+        let now = Timestamp::now().to_zoned_datetime(self.time_zone().clone());
         let years = [now.year() - 1, now.year()];
         let mut states = Vec::new();
         for topic in self.topics(topics) {
@@ -671,7 +671,7 @@ impl<'g> Access<'g> {
         let (Some(from_at), Some(to_at)) = (instant(from, tz, false), instant(to, tz, true)) else {
             return States::default();
         };
-        let now = Timestamp::now().to_zoned(tz.clone());
+        let now = Timestamp::now().to_zoned_datetime(tz.clone());
         let window = self.window(&topic);
         let first = from.date().year();
         let last = to.date().year();
@@ -980,7 +980,7 @@ fn day_start(day: Date, tz: &TimeZone, next: bool) -> Option<Timestamp> {
     } else {
         day
     };
-    let zoned: Zoned = day.to_zoned(tz.clone()).ok()?;
+    let zoned: ZonedDateTime = day.to_zoned_datetime(tz.clone()).ok()?;
     Some(zoned.timestamp())
 }
 

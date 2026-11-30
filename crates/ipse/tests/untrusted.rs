@@ -101,7 +101,7 @@ fn exports(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf, String) {
         ),
     )
     .unwrap();
-    let yesterday = jiff::Zoned::now()
+    let yesterday = jiff::ZonedDateTime::now()
         .in_tz("Europe/Paris")
         .unwrap()
         .date()

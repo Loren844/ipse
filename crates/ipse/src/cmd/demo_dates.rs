@@ -12,7 +12,7 @@ use ipse_core::vault::{Vault, write_atomic};
 use ipse_core::{Error, Result};
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
-use jiff::{ToSpan, Zoned};
+use jiff::{ToSpan, ZonedDateTime};
 use serde_json::Value;
 
 /// Days back the decided proposals were made: from two weeks ago to two days ago.
@@ -41,20 +41,20 @@ impl Seed {
 }
 
 /// `day` at `hour`:`minute` in `zone`, or `None` for a time that does not exist.
-fn at(zone: &TimeZone, day: Date, hour: i64, minute: i64) -> Option<Zoned> {
+fn at(zone: &TimeZone, day: Date, hour: i64, minute: i64) -> Option<ZonedDateTime> {
     let hour = i8::try_from(hour).ok()?;
     let minute = i8::try_from(minute).ok()?;
     let time = jiff::civil::Time::new(hour, minute, 0, 0).ok()?;
-    day.to_datetime(time).to_zoned(zone.clone()).ok()
+    day.to_datetime(time).to_zoned_datetime(zone.clone()).ok()
 }
 
 /// `n` times between `days.1` and `days.0` days before `now`, each between 8:00 and
 /// 22:00 and before `now`, oldest first, no two the same minute.
-fn times(n: usize, days: (i64, i64), now: &Zoned, seed: &mut Seed) -> Vec<Zoned> {
+fn times(n: usize, days: (i64, i64), now: &ZonedDateTime, seed: &mut Seed) -> Vec<ZonedDateTime> {
     let zone = now.time_zone();
     let today = now.date();
     let latest = now.saturating_sub(15.minutes());
-    let mut out: Vec<Zoned> = Vec::with_capacity(n);
+    let mut out: Vec<ZonedDateTime> = Vec::with_capacity(n);
     for _ in 0..n {
         let mut back = days.0 + seed.below(days.1 - days.0 + 1);
         let (hour, minute) = (8 + seed.below(14), seed.below(60));
@@ -78,7 +78,7 @@ fn times(n: usize, days: (i64, i64), now: &Zoned, seed: &mut Seed) -> Vec<Zoned>
 }
 
 /// RFC 3339 with the offset, as Ipse writes times: `2026-11-14T21:05:00+01:00`.
-fn text(time: &Zoned) -> String {
+fn text(time: &ZonedDateTime) -> String {
     time.strftime("%Y-%m-%dT%H:%M:%S%:z").to_string()
 }
 
@@ -87,20 +87,21 @@ fn text(time: &Zoned) -> String {
 /// # Errors
 ///
 /// Errors reading or writing the proposals or the log of runs.
-pub(crate) fn spread(vault: &Vault, now: &Zoned) -> Result<()> {
+pub(crate) fn spread(vault: &Vault, now: &ZonedDateTime) -> Result<()> {
     let mut seed = Seed(0x2690_d3e0_5eed_0001);
     proposals(vault, now, &mut seed)?;
     runs(vault.root(), now, &mut seed)
 }
 
-fn proposals(vault: &Vault, now: &Zoned, seed: &mut Seed) -> Result<()> {
+fn proposals(vault: &Vault, now: &ZonedDateTime, seed: &mut Seed) -> Result<()> {
     // Oldest first, as their ids were made.
     let mut all = Proposals::new(vault).list()?;
     all.reverse();
     let (waiting, decided): (Vec<_>, Vec<_>) =
         all.into_iter().partition(|p| p.status == Status::Waiting);
     let latest = now.saturating_sub(10.minutes());
-    let mut dated: Vec<(&Proposal, Zoned)> = Vec::with_capacity(decided.len() + waiting.len());
+    let mut dated: Vec<(&Proposal, ZonedDateTime)> =
+        Vec::with_capacity(decided.len() + waiting.len());
     let decided_at = times(decided.len(), DECIDED_DAYS, now, seed);
     let waiting_at = times(waiting.len(), WAITING_DAYS, now, seed);
     for (proposal, created) in decided
@@ -161,7 +162,7 @@ fn summary_day(proposal: &Proposal) -> Option<Date> {
 }
 
 /// Sets when the proposal in `path` was made, and when it was decided.
-fn redate(path: &Path, created: &Zoned, decided: Option<&Zoned>) -> Result<()> {
+fn redate(path: &Path, created: &ZonedDateTime, decided: Option<&ZonedDateTime>) -> Result<()> {
     let mut proposal = read_json(path)?;
     proposal["created"] = Value::String(text(created));
     if let (Some(decided), Some(status)) = (decided, proposal.get_mut("status"))
@@ -174,7 +175,7 @@ fn redate(path: &Path, created: &Zoned, decided: Option<&Zoned>) -> Result<()> {
     write_atomic(path, out.as_bytes())
 }
 
-fn runs(root: &Path, now: &Zoned, seed: &mut Seed) -> Result<()> {
+fn runs(root: &Path, now: &ZonedDateTime, seed: &mut Seed) -> Result<()> {
     let path = root.join(CONNECTORS_DIR).join("runs.jsonl");
     let text_of = std::fs::read_to_string(&path).map_err(|source| Error::Io {
         action: "read",

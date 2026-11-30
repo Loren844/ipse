@@ -43,7 +43,7 @@ fn write_vault(root: &Path) -> String {
         );
         std::fs::write(people.join(format!("personne-numero-{i}.md")), text).unwrap();
     }
-    let today = jiff::Timestamp::now().to_zoned(tz).date();
+    let today = jiff::Timestamp::now().to_zoned_datetime(tz).date();
     for i in 0..EVENTS {
         let day = today
             .checked_add(jiff::ToSpan::days(i64::try_from(i % 400).unwrap() - 300))
@@ -172,7 +172,7 @@ fn main() {
     let token = write_vault(root);
     let mut gateway = Gateway::open(root).unwrap();
     let today = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date();
     let day = |n: i64| EventTime::Day(today.checked_add(jiff::ToSpan::days(n)).unwrap());
     let person = id('p', 42);

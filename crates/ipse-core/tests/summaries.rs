@@ -379,7 +379,7 @@ fn summary_tasks_are_for_an_ai_that_may_propose_summaries() {
     let dir = tempfile::tempdir().unwrap();
     let vault = vault(dir.path());
     // Yesterday, whatever the day the test runs: the AI's call plans with the real today.
-    let yesterday = jiff::Zoned::now()
+    let yesterday = jiff::ZonedDateTime::now()
         .with_time_zone(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date()
         .yesterday()

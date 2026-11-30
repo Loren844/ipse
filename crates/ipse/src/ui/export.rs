@@ -89,7 +89,7 @@ pub(super) fn prepare(state: &State) -> Result<ExportView> {
     forget_stale();
     let path = std::env::temp_dir().join(format!("{PREFIX}{token}.zip"));
     let written = export::write(&root, &path)?;
-    let name = format!("Ipse {}.zip", jiff::Zoned::now().date());
+    let name = format!("Ipse {}.zip", jiff::ZonedDateTime::now().date());
     let view = ExportView {
         file: name.clone(),
         bytes: written.bytes,

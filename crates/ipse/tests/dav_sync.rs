@@ -290,7 +290,7 @@ fn answer(store: &mut Store, method: &str, path: &str, body: &str) -> (u16, Stri
 /// An all-day event `days` from today.
 fn event(uid: &str, title: &str, days: i64) -> String {
     let day = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .date()
         .checked_add(days.days())
         .unwrap();

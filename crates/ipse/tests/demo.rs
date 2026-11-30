@@ -99,7 +99,7 @@ fn a_demo_memory_full_of_invented_people_and_events() {
     assert!(
         events.iter().any(|p| {
             let start = p.file_name().unwrap().to_string_lossy()[..10].to_owned();
-            start > jiff::Zoned::now().date().to_string()
+            start > jiff::ZonedDateTime::now().date().to_string()
         }),
         "events ahead, for the home screen"
     );
@@ -232,7 +232,7 @@ fn spread_over_the_last_days(all: &[Proposal]) {
 }
 
 fn music_and_places(root: &Path, events: &[PathBuf]) {
-    let year = jiff::Zoned::now().date().year();
+    let year = jiff::ZonedDateTime::now().date().year();
     let music = std::fs::read_to_string(root.join(format!("states/music/{year}.md"))).unwrap();
     // The music of the moment has its files (issue #170).
     assert!(music.contains("| [[les-ondes-basses]] |"), "{music}");

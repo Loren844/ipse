@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use jiff::civil::{Date, DateTime, Time};
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 
 use super::ics::{Definition, Observance, Stamp};
 
@@ -20,7 +20,7 @@ pub(crate) enum When {
     /// A whole day.
     Day(Date),
     /// A moment, in the event's time zone.
-    At(Zoned),
+    At(ZonedDateTime),
 }
 
 impl When {
@@ -62,7 +62,7 @@ impl Key {
     pub(crate) fn date(&self) -> Date {
         match self {
             Self::Day(date) => *date,
-            Self::At(ts) => ts.to_zoned(TimeZone::UTC).date(),
+            Self::At(ts) => ts.to_zoned_datetime(TimeZone::UTC).date(),
         }
     }
 }
@@ -133,10 +133,13 @@ impl Zones {
         }
         let (datetime, utc) = parse_datetime(value)?;
         if utc {
-            let ts = datetime.to_zoned(TimeZone::UTC).ok()?.timestamp();
-            return Some(When::At(ts.to_zoned(self.fallback.clone())));
+            let ts = datetime.to_zoned_datetime(TimeZone::UTC).ok()?.timestamp();
+            return Some(When::At(ts.to_zoned_datetime(self.fallback.clone())));
         }
-        datetime.to_zoned(self.zone_of(stamp)).ok().map(When::At)
+        datetime
+            .to_zoned_datetime(self.zone_of(stamp))
+            .ok()
+            .map(When::At)
     }
 }
 
@@ -423,7 +426,7 @@ mod tests {
         .unwrap();
         let noon = Date::new(2026, 6, 1).unwrap().to_datetime(Time::midnight());
         assert_eq!(
-            noon.to_zoned(fixed).unwrap().offset().seconds(),
+            noon.to_zoned_datetime(fixed).unwrap().offset().seconds(),
             5 * 3600 + 1800
         );
     }

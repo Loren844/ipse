@@ -165,7 +165,7 @@ fn with_offsets(keys: &mut std::collections::BTreeMap<String, Value>, zone: &jif
         if let Some(zoned) = local
             .then(|| text.parse::<jiff::civil::DateTime>().ok())
             .flatten()
-            .and_then(|t| t.to_zoned(zone.clone()).ok())
+            .and_then(|t| t.to_zoned_datetime(zone.clone()).ok())
         {
             *text = zoned.strftime("%Y-%m-%dT%H:%M:%S%:z").to_string();
         }

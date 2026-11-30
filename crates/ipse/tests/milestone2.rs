@@ -106,7 +106,7 @@ fn task_of(tasks: &Value, kind: &str) -> String {
 
 /// A calendar export with a dinner yesterday, in the vault's time zone.
 fn calendar(dir: &Path) -> (std::path::PathBuf, String) {
-    let yesterday = jiff::Zoned::now()
+    let yesterday = jiff::ZonedDateTime::now()
         .in_tz("Europe/Paris")
         .unwrap()
         .date()

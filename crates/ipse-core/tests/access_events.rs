@@ -87,7 +87,7 @@ fn fixture() -> Fixture {
     .unwrap();
     let marie = person(&root, "people", "Marie Dupont");
     let lea = person(&root, "health", "Léa Secret");
-    let today = jiff::Timestamp::now().to_zoned(tz()).date();
+    let today = jiff::Timestamp::now().to_zoned_datetime(tz()).date();
     let day = |n: i64| today.checked_add(n.days()).unwrap();
 
     event(

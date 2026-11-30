@@ -98,7 +98,7 @@ fn fixture() -> Fixture {
     person(&root, "people", "Paul Durand", &["Joue du piano."], &[]);
     person(&root, "health", "Léa Secret", &["Suivie à l'hôpital."], &[]);
     let tomorrow = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date()
         .tomorrow()
         .unwrap();
@@ -397,7 +397,7 @@ async fn the_agenda_and_what_is_going_on_now() {
     let f = fixture();
     let ai = connect(&f.root, Some(&f.allowed)).await;
     let today = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date();
     let week = json!({ "from": today.to_string(), "to": today.checked_add(jiff::ToSpan::days(7)).unwrap().to_string() });
 
@@ -583,7 +583,7 @@ fn over_http_each_tool_with_an_allowed_and_a_denied_category() {
     assert_eq!(tools, 10);
 
     let today = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date();
     let week = json!({
         "from": today.to_string(),
@@ -885,7 +885,7 @@ async fn a_summary_the_person_accepts_in_advance_is_accepted_at_once() {
     let f = fixture();
     // A dinner yesterday: a day to summarize.
     let yesterday = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date()
         .yesterday()
         .unwrap();
@@ -960,7 +960,7 @@ async fn a_reminder_is_written_told_by_now_then_done() {
     // done; with "New files" on, without waiting for the person.
     let f = fixture();
     let today = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date();
     let mut clients = Clients::load(&f.root).unwrap();
     clients
@@ -1229,7 +1229,7 @@ async fn ready_made_prompts_on_the_demo_memory() {
     );
 
     let today = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date()
         .to_string();
     let week = ai

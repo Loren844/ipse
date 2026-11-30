@@ -6,7 +6,7 @@
 
 pub use jiff::civil::Date;
 pub use jiff::tz::TimeZone;
-pub use jiff::{SignedDuration, Timestamp, Zoned};
+pub use jiff::{SignedDuration, Timestamp, ZonedDateTime};
 
 /// The current instant, in UTC.
 #[must_use]
@@ -21,7 +21,7 @@ mod tests {
     #[test]
     fn rfc3339_round_trip_keeps_the_offset() {
         let text = "2026-11-12T19:30:00+01:00[Europe/Paris]";
-        let zoned: Zoned = text.parse().unwrap();
+        let zoned: ZonedDateTime = text.parse().unwrap();
         assert_eq!(zoned.to_string(), text);
         assert_eq!(
             zoned.timestamp().to_string(),

@@ -1032,7 +1032,7 @@ pub(crate) fn fill(vault: &Vault) -> Result<Made> {
         &FR
     };
     let today = jiff::Timestamp::now()
-        .to_zoned(settings.time_zone().clone())
+        .to_zoned_datetime(settings.time_zone().clone())
         .date();
     let mut seed = Seed(0x1b5e_2026_0d3e_0001);
     let people = people(words, &mut seed);
@@ -1060,7 +1060,7 @@ pub(crate) fn fill(vault: &Vault) -> Result<Made> {
 
     claude(vault, words, &people, today)?;
     location(vault, words, today)?;
-    let now = jiff::Timestamp::now().to_zoned(settings.time_zone().clone());
+    let now = jiff::Timestamp::now().to_zoned_datetime(settings.time_zone().clone());
     super::demo_dates::spread(vault, &now)?;
     let count = |folder: &str| walk(&vault.root().join(folder));
     Ok(Made {
@@ -1082,7 +1082,7 @@ fn location(vault: &Vault, words: &Words, today: Date) -> Result<()> {
     let zone = vault.settings().time_zone().clone();
     let at = |day: Date, hour: i8, minute: i8| {
         day.at(hour, minute, 0, 0)
-            .to_zoned(zone.clone())
+            .to_zoned_datetime(zone.clone())
             .map(|z| z.timestamp())
             .ok()
     };

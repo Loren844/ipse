@@ -1158,7 +1158,7 @@ pub fn timestamp_of(time: &EventTime) -> jiff::Timestamp {
 fn sort_key(time: &EventTime) -> jiff::Timestamp {
     match time {
         EventTime::Day(day) => day
-            .to_zoned(jiff::tz::TimeZone::UTC)
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC)
             .map_or(jiff::Timestamp::MIN, |z| z.timestamp()),
         EventTime::At(at) => at.timestamp(),
     }

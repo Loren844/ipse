@@ -107,7 +107,7 @@ impl Server {
 /// An all-day event `days` from today, in iCalendar.
 fn event(uid: &str, title: &str, days: i64) -> String {
     let day = Timestamp::now()
-        .to_zoned(ipse_core::time::TimeZone::UTC)
+        .to_zoned_datetime(ipse_core::time::TimeZone::UTC)
         .date()
         .checked_add(days.days())
         .unwrap();

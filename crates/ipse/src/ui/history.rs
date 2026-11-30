@@ -333,7 +333,7 @@ fn ai_names(gateway: &Gateway) -> Vec<(String, String)> {
 ///
 /// Errors reading the access log.
 pub(crate) fn accesses(gateway: &mut Gateway) -> Result<AccessesView> {
-    let today = jiff::Zoned::now()
+    let today = jiff::ZonedDateTime::now()
         .with_time_zone(gateway.settings().time_zone().clone())
         .date();
     let from = today

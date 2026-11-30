@@ -33,7 +33,7 @@ fn vault(dir: &std::path::Path) -> Vault {
 
 fn today() -> String {
     jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
+        .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date()
         .to_string()
 }

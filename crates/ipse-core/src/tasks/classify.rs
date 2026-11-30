@@ -98,12 +98,12 @@ pub(super) fn plan(tasks: &Tasks<'_>, index: &SearchIndex, today: Date) -> Resul
 fn distance(start: &EventTime, today: Date) -> i64 {
     let noon = today
         .at(12, 0, 0, 0)
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .map_or(0, |z| z.timestamp().as_second());
     let at = match start {
         EventTime::Day(day) => day
             .at(12, 0, 0, 0)
-            .to_zoned(jiff::tz::TimeZone::UTC)
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC)
             .map_or(0, |z| z.timestamp().as_second()),
         EventTime::At(at) => at.timestamp().as_second(),
     };

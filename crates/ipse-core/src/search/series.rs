@@ -59,7 +59,9 @@ impl SearchIndex {
             let at = match &span.start {
                 EventTime::Day(_) => None,
                 EventTime::At(at) => {
-                    let local = at.timestamp().to_zoned(TimeZone::fixed(at.offset()));
+                    let local = at
+                        .timestamp()
+                        .to_zoned_datetime(TimeZone::fixed(at.offset()));
                     Some((
                         local.weekday(),
                         format!("{:02}:{:02}", local.hour(), local.minute()),
