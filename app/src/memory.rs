@@ -15,6 +15,13 @@ use crate::server;
 pub(crate) struct Remembered {
     /// The memory's folder.
     pub(crate) folder: Option<PathBuf>,
+    /// The address of the server last opened (issue #317), its access code being in
+    /// the system keychain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) server: Option<String>,
+    /// The memory on that server is the one opened last, rather than the folder.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) on_server: bool,
 }
 
 impl Remembered {
@@ -126,13 +133,28 @@ mod tests {
         let settings = dir.path().join("settings");
         Remembered {
             folder: Some(PathBuf::from("/somewhere/Ipse")),
+            ..Remembered::default()
         }
         .write(&settings)
         .unwrap();
-        assert_eq!(
-            Remembered::read(&settings).folder,
-            Some(PathBuf::from("/somewhere/Ipse"))
-        );
+        let read = Remembered::read(&settings);
+        assert_eq!(read.folder, Some(PathBuf::from("/somewhere/Ipse")));
+        assert!(read.server.is_none() && !read.on_server);
+        Remembered {
+            folder: Some(PathBuf::from("/somewhere/Ipse")),
+            server: Some("http://nas.local:7420/".to_owned()),
+            on_server: true,
+        }
+        .write(&settings)
+        .unwrap();
+        let read = Remembered::read(&settings);
+        assert_eq!(read.server.as_deref(), Some("http://nas.local:7420/"));
+        assert!(read.on_server);
+        // What earlier versions wrote.
+        std::fs::write(settings.join("memory.json"), r#"{"folder": "/a"}"#).unwrap();
+        let read = Remembered::read(&settings);
+        assert_eq!(read.folder, Some(PathBuf::from("/a")));
+        assert!(read.server.is_none() && !read.on_server);
         std::fs::write(settings.join("memory.json"), "not json").unwrap();
         assert!(Remembered::read(&settings).folder.is_none());
     }

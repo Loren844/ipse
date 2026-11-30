@@ -56,6 +56,12 @@ docker compose exec ipse ipse access-code
 
 It is shown once. Open `http://<your server>:7420/`, enter it, and you are in your memory. The session lasts 30 days, or until Ipse restarts. Running `ipse access-code` again replaces the code and closes every session opened with the old one: do it if the code leaked.
 
+### In the desktop app
+
+The desktop app opens it too. On its first screen, choose **Ouvrir une mémoire sur un serveur** (**Open a memory on a server**), and give the server's address (`http://nas.local:7420`, or `https://ipse.example.org` behind your proxy) and the access code. The app keeps the address in its settings and the code in your computer's keychain, never in a file, and logs in by itself at each start. If you replace the code with `ipse access-code`, the app is refused and asks for the new one.
+
+The window shows the server's interface. Its side bar says where the memory is, and an `http://` address is named as such: what you read and the code cross the network in the clear. The server syncs your sources itself, so the app's **Sync now** is off while that memory is open, and **Connected AIs** gives the server's `/mcp` address instead of writing an app's settings on your computer. To go back to a memory on this computer, or to another server, use **Open or create another memory** in the menu under your name.
+
 ## 4. Connect an AI app from another machine
 
 In the interface, **IA connectées** (**Connected AIs**) adds an AI and shows its code, or:

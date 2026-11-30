@@ -31,6 +31,11 @@
 					<span class="path" id="last-folder"></span>
 				</div>
 
+				<div class="last" id="last-server" hidden>
+					<button type="button" class="button" id="reopen-server" data-words="reopenServer">Rouvrir la mémoire du serveur</button>
+					<span class="path" id="last-server-address"></span>
+				</div>
+
 				<ul class="ways" aria-label="Choix">
 					<li>
 						<button type="button" class="way" data-way="create" aria-expanded="false" aria-controls="create">
@@ -94,6 +99,29 @@
 							<span class="way-hint" data-words="openHint">Un dossier déjà créé par Ipse, sur cet ordinateur ou synchronisé depuis un autre.</span>
 						</button>
 						<p class="error" id="open-error" role="alert" hidden></p>
+					</li>
+					<li>
+						<button type="button" class="way" data-way="server" aria-expanded="false" aria-controls="server">
+							<span class="way-title" data-words="server">Ouvrir une mémoire sur un serveur</span>
+							<span class="way-hint" data-words="serverHint">Ipse tourne sur votre NAS ou votre serveur avec ipse serve : ouvrez-la ici, depuis cet ordinateur.</span>
+						</button>
+						<form id="server" class="panel" hidden>
+							<div class="field">
+								<label for="address" data-words="address">Adresse du serveur</label>
+								<input id="address" type="text" inputmode="url" required spellcheck="false" autocomplete="url" placeholder="http://nas.local:7420" aria-describedby="address-hint" />
+								<p class="hint" id="address-hint" data-words="addressHint">Celle que vous ouvrez dans le navigateur, comme http://nas.local:7420 ou https://ipse.example.org.</p>
+								<p class="hint warn" id="plain-hint" data-words="plainHint" hidden>Adresse en http : le code et votre mémoire passent en clair sur le réseau. Gardez-la pour un réseau de confiance, ou passez par https.</p>
+							</div>
+							<div class="field">
+								<label for="code" data-words="code">Code d’accès</label>
+								<input id="code" type="password" autocomplete="off" spellcheck="false" aria-describedby="code-hint" />
+								<p class="hint" id="code-hint" data-words="codeHint">Il vient de ipse access-code, sur le serveur. Ipse le garde dans le trousseau de cet ordinateur.</p>
+							</div>
+							<p class="error" role="alert" hidden></p>
+							<div class="actions">
+								<button type="submit" class="button primary" data-words="serverGo">Ouvrir la mémoire</button>
+							</div>
+						</form>
 					</li>
 				</ul>
 			</section>

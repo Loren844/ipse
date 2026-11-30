@@ -46,6 +46,10 @@ pub(crate) struct AppInfo {
     pub(crate) failing: usize,
     /// The screens whose first-time note the person read (issue #172).
     pub(crate) seen: Vec<String>,
+    /// Served by `ipse serve`, from a server that may be another machine than the
+    /// person's (decision 0019): what writes on the person's computer is not offered,
+    /// and the desktop app says where the memory is (issue #317).
+    pub(crate) served: bool,
 }
 
 /// A link to another file, or a name as written.
@@ -343,7 +347,7 @@ pub(crate) struct HomeView {
 /// # Errors
 ///
 /// Errors reading the vault or its proposals.
-pub(crate) fn app(gateway: &mut Gateway) -> Result<AppInfo> {
+pub(crate) fn app(gateway: &mut Gateway, served: bool) -> Result<AppInfo> {
     let settings = gateway.settings();
     let language = settings.language().code().to_owned();
     let time_zone = settings.time_zone_name().to_owned();
@@ -362,6 +366,7 @@ pub(crate) fn app(gateway: &mut Gateway) -> Result<AppInfo> {
         waiting,
         failing,
         seen: super::guide::seen(gateway.vault().root()),
+        served,
     })
 }
 

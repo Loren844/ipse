@@ -32,4 +32,10 @@ failing: number,
 /**
  * The screens whose first-time note the person read (issue #172).
  */
-seen: Array<string>, };
+seen: Array<string>, 
+/**
+ * Served by `ipse serve`, from a server that may be another machine than the
+ * person's (decision 0019): what writes on the person's computer is not offered,
+ * and the desktop app says where the memory is (issue #317).
+ */
+served: boolean, };

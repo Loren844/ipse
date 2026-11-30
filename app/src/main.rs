@@ -8,6 +8,9 @@
 //!   app closes its input, so the server never outlives the app.
 //! - `ipse init` creates a memory from the app's first screen (`welcome/`).
 //!
+//! A memory on another machine, served by `ipse serve` (decision 0019), opens too: the
+//! window then shows that server's own interface ([`remote`], issue #317).
+//!
 //! Running the command rather than linking the core keeps one way in: connectors,
 //! imports and the AI apps' configuration all start that same `ipse` program.
 
@@ -18,6 +21,7 @@ mod download;
 mod memory;
 mod navigation;
 mod prefs;
+mod remote;
 mod server;
 mod tray;
 mod updates;
@@ -34,6 +38,7 @@ use tauri::{Manager as _, RunEvent, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 
 use crate::navigation::Go;
+use crate::remote::{OnPage, Remote};
 use crate::server::Server;
 
 /// What the app keeps while it runs.
@@ -42,14 +47,21 @@ pub(crate) struct State {
     pub(crate) server: Mutex<Option<Server>>,
     /// The port of that server, read on every navigation of the window.
     pub(crate) port: Arc<Mutex<Option<u16>>>,
+    /// The memory open on another machine, if any (issue #317), read on every
+    /// navigation of the window.
+    pub(crate) remote: Arc<Mutex<Option<Remote>>>,
+    /// Why the memory on a server closed, for the first screen to say: its code was
+    /// refused.
+    pub(crate) problem: Mutex<Option<String>>,
     /// Ipse's icon is in the menu bar or the tray: closing the window keeps the app
     /// running there.
     pub(crate) tray: AtomicBool,
 }
 
 impl State {
-    /// Stops the server, if one runs.
+    /// Stops the server, if one runs, and closes the memory on a server, if one is open.
     pub(crate) fn stop(&self) {
+        *self.remote.lock().unwrap_or_else(PoisonError::into_inner) = None;
         let server = self
             .server
             .lock()
@@ -81,6 +93,7 @@ document.addEventListener('keydown', (event) => {
 
 fn main() {
     let port: Arc<Mutex<Option<u16>>> = Arc::default();
+    let remote: Arc<Mutex<Option<Remote>>> = Arc::default();
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::show(app);
@@ -99,12 +112,15 @@ fn main() {
         .manage(State {
             server: Mutex::new(None),
             port: Arc::clone(&port),
+            remote: Arc::clone(&remote),
+            problem: Mutex::new(None),
             tray: AtomicBool::new(false),
         })
         .invoke_handler(tauri::generate_handler![
             commands::start,
             commands::create,
             commands::open,
+            commands::open_server,
         ]);
     #[cfg(target_os = "macos")]
     let builder = builder
@@ -126,25 +142,17 @@ fn main() {
                 .ok_or("the app's window is not configured")?;
             let handle = app.handle().clone();
             let ports = Arc::clone(&port);
+            let remotes = Arc::clone(&remote);
+            let loaded = Arc::clone(&remote);
             let window = WebviewWindowBuilder::from_config(app.handle(), &config)?
                 .initialization_script(
                     IN_THE_WINDOW.replace("__VERSION__", env!("CARGO_PKG_VERSION")),
                 )
-                .on_navigation(move |url| {
-                    let port = *ports.lock().unwrap_or_else(PoisonError::into_inner);
-                    match navigation::decide(url, port) {
-                        Go::Allow => true,
-                        Go::Refuse => false,
-                        go => {
-                            navigation::act(&handle, go);
-                            false
-                        }
-                    }
-                })
+                .on_navigation(move |url| navigated(&handle, url, &ports, &remotes))
                 .on_download(|webview, event| download::handle(&webview, event))
-                .on_page_load(|window, payload| {
+                .on_page_load(move |window, payload| {
                     if payload.event() == PageLoadEvent::Finished {
-                        prefs::tell(window.app_handle());
+                        loaded_page(&window, payload.url(), &loaded);
                     }
                 })
                 .build()?;
@@ -180,6 +188,48 @@ fn main() {
         RunEvent::Reopen { .. } => tray::show(handle),
         _ => {}
     });
+}
+
+/// Whether the window may go to `url` ([`navigation::decide`]); the app does what it
+/// answers itself.
+fn navigated(
+    app: &tauri::AppHandle,
+    url: &tauri::Url,
+    port: &Mutex<Option<u16>>,
+    remote: &Mutex<Option<Remote>>,
+) -> bool {
+    let port = *port.lock().unwrap_or_else(PoisonError::into_inner);
+    let origin = remote
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_ref()
+        .map(|remote| remote.origin.clone());
+    match navigation::decide(url, port, origin.as_ref()) {
+        Go::Allow => true,
+        Go::Refuse => false,
+        go => {
+            navigation::act(app, go);
+            false
+        }
+    }
+}
+
+/// What the app does once a page has loaded in its window: on the login page of the
+/// server open, it logs in; on every page, it gives the app's settings.
+fn loaded_page(window: &tauri::WebviewWindow, url: &tauri::Url, remote: &Mutex<Option<Remote>>) {
+    #[cfg(feature = "remote-test")]
+    println!("page {}", url.path());
+    let remote = remote
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    if let Some(remote) = remote
+        && remote::on_page(url, &remote.origin) == OnPage::LogIn
+    {
+        // Only the server's own login page gets the code.
+        let _ = window.eval(remote::log_in_script(&remote.code));
+    }
+    prefs::tell(window.app_handle());
 }
 
 /// The address of the app's own first screen, where a memory is chosen; with

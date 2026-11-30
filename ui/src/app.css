@@ -267,6 +267,23 @@ dialog.more .nav-group {
 	gap: 1rem;
 }
 
+/* The rail says where a memory on a server is, in the app (issue #317). */
+.where {
+	margin: 0;
+	padding: 0 0.4rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: var(--step--1);
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
+.where a {
+	color: inherit;
+}
+
 .owner {
 	margin: 0;
 	display: flex;
