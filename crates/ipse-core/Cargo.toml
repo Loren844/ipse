@@ -9,6 +9,10 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+age = { workspace = true }
+base64 = { workspace = true }
+bip39 = { workspace = true }
+bech32 = { workspace = true }
 blake3 = { workspace = true }
 ipse-protocol = { workspace = true }
 getrandom = { workspace = true }

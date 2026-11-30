@@ -23,6 +23,7 @@ mod yaml;
 
 pub use atomic::{sync_files, write_atomic, write_atomic_unsynced};
 pub use body::{Body, Fact, FactId, Relation, RelationKind, Section};
+pub(crate) use check::memory_files;
 pub use check::{CopiedFile, Problem, Report, check, copies, copies_among};
 pub use event::{EventFields, EventKind, EventStatus, EventTime};
 pub use fields::{

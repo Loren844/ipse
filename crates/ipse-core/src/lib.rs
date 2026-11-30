@@ -15,6 +15,7 @@ pub mod notes;
 pub mod proposals;
 pub mod reminders;
 pub mod rights;
+pub mod seal;
 pub mod search;
 pub mod slug;
 pub mod summaries;

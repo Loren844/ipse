@@ -158,7 +158,8 @@ impl MemoryFile {
     /// # Errors
     ///
     /// [`Error::Io`] when the file cannot be read; [`Error::Invalid`] when it is not
-    /// UTF-8 or does not follow the format (see [`MemoryFile::parse`]).
+    /// UTF-8 or does not follow the format (see [`MemoryFile::parse`]); errors of
+    /// [`crate::seal::open`] for a file of an encrypted category.
     pub fn read(path: impl Into<PathBuf>) -> Result<Self> {
         let path = path.into();
         let bytes = std::fs::read(&path).map_err(|source| Error::Io {
@@ -167,6 +168,7 @@ impl MemoryFile {
             source,
         })?;
         let text = String::from_utf8(bytes).map_err(|_| invalid(&path, None, NOT_UTF8))?;
+        let text = crate::seal::open(&path, &text)?;
         Self::parse(path, &text)
     }
 
@@ -420,11 +422,21 @@ impl MemoryFile {
         let with_ids = super::body::with_fact_ids(&self.body);
         let body = with_ids.as_deref().unwrap_or(&self.body);
         let text = self.render_with(body)?;
+        let sealing = crate::seal::sealing(&self.path)?;
+        let common = &self.keys.common;
+        let to = sealing
+            .as_deref()
+            .and_then(|s| s.to(common.category.as_str()));
         match std::fs::read(&self.path) {
             Ok(bytes) => {
                 let current = String::from_utf8_lossy(&bytes);
                 let current = current.strip_prefix('\u{feff}').unwrap_or(&current);
-                if current == text || current.replace("\r\n", "\n") == text {
+                // An encrypted file is compared by what it holds; one that cannot be
+                // opened is left untouched.
+                let was_sealed = crate::seal::is_sealed(current);
+                let current = crate::seal::open(&self.path, current)?;
+                let same = *current == text || current.replace("\r\n", "\n") == text;
+                if same && was_sealed == to.is_some() {
                     return Ok(false);
                 }
             }
@@ -446,6 +458,14 @@ impl MemoryFile {
                 "Ipse prepared a version of this file that does not read back the same; nothing was written",
             ));
         }
+        let text = match (sealing.as_deref(), to) {
+            (Some(sealing), Some(to)) => {
+                let file_type = common.file_type.to_string();
+                let clear = [common.id.as_str(), &file_type, common.category.as_str()];
+                sealing.seal(&text, clear, to)?
+            }
+            _ => text,
+        };
         if sync {
             write_atomic(&self.path, text.as_bytes())?;
         } else {

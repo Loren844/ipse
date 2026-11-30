@@ -96,7 +96,7 @@ pub fn copies_among(root: &Path, groups: Vec<Vec<PathBuf>>) -> Vec<CopiedFile> {
 }
 
 /// The `.md` files of the vault's folders, sorted.
-fn memory_files(root: &Path) -> Result<Vec<PathBuf>> {
+pub(crate) fn memory_files(root: &Path) -> Result<Vec<PathBuf>> {
     let mut folders: Vec<PathBuf> = FileType::ALL
         .into_iter()
         .map(|t| root.join(t.folder()))
