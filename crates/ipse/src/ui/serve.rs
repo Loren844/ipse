@@ -115,6 +115,7 @@ pub(crate) fn run(
             serving: Some(root.clone()),
             public_url,
             grants: Mutex::new(Vec::new()),
+            pending_key: Mutex::new(None),
         });
         let mcp = Mcp {
             // Any `Host`, as for the interface; no browser.

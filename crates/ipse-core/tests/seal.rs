@@ -330,3 +330,54 @@ fn the_search_index_keeps_encrypted_files_in_a_sealed_file() {
     index.update(dir.path()).unwrap();
     assert_eq!(index.search("martin", 10, |_| true).len(), 1);
 }
+
+#[test]
+fn forgetting_the_history_of_a_category_removes_its_versions_in_clear() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut vault = init(dir.path());
+    person(dir.path(), "dr-martin", 1, "Dr Martin", "health");
+    person(dir.path(), "marie", 2, "Marie", "people");
+    // Recorded as the person's, in clear.
+    vault.history().unwrap();
+    let key = Key::generate();
+    seal::encrypt(&mut vault, "health", &key, &none).unwrap();
+
+    let history = History::open(dir.path()).unwrap();
+    let before = history.entries(10).unwrap();
+    assert_eq!(before[1].files, ["people/dr-martin.md", "people/marie.md"]);
+    let clear = history
+        .read_at(&before[1].id, "people/dr-martin.md")
+        .unwrap()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&clear).contains("Martin"));
+    let clear_id =
+        gix::objs::compute_hash(gix::hash::Kind::Sha1, gix::objs::Kind::Blob, &clear).unwrap();
+    let hex = clear_id.to_hex().to_string();
+    let loose = dir
+        .path()
+        .join(".git/objects")
+        .join(&hex[..2])
+        .join(&hex[2..]);
+    assert!(loose.exists());
+
+    let err = seal::forget_history(&vault, "people").unwrap_err();
+    assert!(err.to_string().contains("not encrypted"));
+    let forgotten = seal::forget_history(&vault, "health").unwrap();
+    assert_eq!(forgotten.versions, 1);
+    assert!(!forgotten.packed);
+
+    let history = History::open(dir.path()).unwrap();
+    let after = history.entries(10).unwrap();
+    assert_eq!(after.len(), before.len(), "every change is kept");
+    let summaries = |e: &[ipse_core::vault::history::Entry]| {
+        e.iter().map(|e| e.summary.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(summaries(&after), summaries(&before));
+    assert_eq!(after[1].files, ["people/marie.md"]);
+    assert_eq!(after[0].files, [".ipse/vault.toml", "people/dr-martin.md"]);
+    // The version in clear is no longer in .git.
+    assert!(!loose.exists(), "a version in clear is left in .git");
+    assert!(!dir.path().join(".git/logs").exists());
+    // The memory still reads, and Ipse records the next change as usual.
+    assert!(Vault::open(dir.path()).unwrap().history().is_ok());
+}

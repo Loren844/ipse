@@ -37,6 +37,7 @@ mod api;
 mod around;
 mod background;
 mod edit;
+mod encryption;
 mod graph;
 pub(crate) mod guide;
 mod history;
@@ -116,6 +117,9 @@ struct State {
     public_url: Option<String>,
     /// Approvals of AI apps waiting for their code to be exchanged (issue #270).
     grants: Mutex<Vec<oauth::Grant>>,
+    /// A new key whose recovery phrase is shown, until three of its words come back
+    /// (decision 0021).
+    pending_key: Mutex<Option<ipse_core::seal::Key>>,
 }
 
 /// How `ipse ui` hands the interface over.
@@ -185,6 +189,7 @@ pub(crate) fn run(vault: Option<PathBuf>, start: Start) -> Result<()> {
             serving: None,
             public_url: None,
             grants: Mutex::new(Vec::new()),
+            pending_key: Mutex::new(None),
         });
         let login = format!("http://127.0.0.1:{port}/login?code={code}");
         // Written without panicking: the terminal may be gone while the server runs on.
@@ -735,7 +740,14 @@ fn api_answer(request: &Request<Bytes>, path: &str, state: &State) -> Response<B
     } else {
         let mut gateway = state.gateway.lock().unwrap_or_else(PoisonError::into_inner);
         let gateway = &mut *gateway;
-        if method == Method::GET {
+        if method == Method::POST
+            && let Some(action) = path.strip_prefix("encryption/")
+        {
+            if !json_request(request) {
+                return refused(StatusCode::UNSUPPORTED_MEDIA_TYPE);
+            }
+            encryption::change(gateway, &state.pending_key, action, request.body())
+        } else if method == Method::GET {
             read(gateway, path, query, state.serving.is_some())
         } else if method == Method::POST
             && (path.starts_with("proposals/")

@@ -64,6 +64,8 @@ pub(crate) struct CategoryView {
     custom: bool,
     /// The person declared it without saying whether it is sensitive: it is.
     implicit: bool,
+    /// Its files are encrypted (decision 0021).
+    encrypted: bool,
 }
 
 /// The screen.
@@ -81,6 +83,8 @@ pub(crate) struct AisView {
     /// Whether the memory's disk is encrypted: said when a sensitive category is
     /// opened to an AI for the first time, if it is not (issue #262).
     disk: super::settings::DiskView,
+    /// Whether this computer can open the encrypted categories.
+    key: super::encryption::KeyState,
 }
 
 /// An AI app whose MCP configuration Ipse writes itself (issue #105).
@@ -232,6 +236,7 @@ pub(crate) fn view(gateway: &mut Gateway) -> Result<AisView> {
                 sensitive: sensitive.contains(&name),
                 custom: custom.is_some(),
                 implicit: custom.is_some_and(|c| !c.said),
+                encrypted: settings.encrypted().iter().any(|c| c == name),
             }
         })
         .collect();
@@ -240,6 +245,7 @@ pub(crate) fn view(gateway: &mut Gateway) -> Result<AisView> {
         categories,
         apps: apps(),
         disk: super::settings::disk(gateway),
+        key: super::encryption::key_state(gateway),
     })
 }
 

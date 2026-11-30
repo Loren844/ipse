@@ -201,3 +201,45 @@ fn switch(
         sources,
     })
 }
+
+/// What forgetting a category's earlier versions did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Forgotten {
+    /// Versions in clear rewritten out of the history.
+    pub versions: usize,
+    /// Git had packed the history: `git gc --prune=now` deletes them from its packs.
+    pub packed: bool,
+}
+
+/// Rewrites out of the history every version in clear of the files of `category`, an
+/// encrypted category: what git kept from before it was encrypted. The changes keep
+/// their dates and summaries. This cannot be undone, and is never done on its own:
+/// the person asks for it (decision 0021).
+///
+/// # Errors
+///
+/// [`Error::Refused`] when the category is not encrypted; [`Error::Io`] when the
+/// vault's folders cannot be read; [`Error::History`] when the history cannot be
+/// rewritten.
+pub fn forget_history(vault: &Vault, category: &str) -> Result<Forgotten> {
+    if !vault.settings().encrypted().iter().any(|c| c == category) {
+        return Err(Error::Refused(format!(
+            "The category `{category}` is not encrypted: encrypt it before forgetting its earlier versions."
+        )));
+    }
+    let root = vault.root();
+    let mut paths = std::collections::BTreeSet::new();
+    for path in memory_files(root)? {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        if super::Stub::find(&text).is_some_and(|s| s.category == category)
+            && let Ok(relative) = path.strip_prefix(root)
+        {
+            paths.insert(relative.to_string_lossy().replace('\\', "/"));
+        }
+    }
+    let history = vault.history()?;
+    let (versions, packed) = history.forget(&paths, |bytes| {
+        std::str::from_utf8(bytes).is_ok_and(super::is_sealed)
+    })?;
+    Ok(Forgotten { versions, packed })
+}

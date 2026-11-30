@@ -410,6 +410,14 @@ enum CategoryAction {
         #[arg(long)]
         vault: Option<PathBuf>,
     },
+    /// Rewrite the history without the versions in clear of an encrypted category's files; cannot be undone
+    ForgetHistory {
+        /// The category
+        name: String,
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
     /// Give the recovery phrase on this computer, to open the encrypted files here
     Unlock {
         /// Folder of the memory (default: the current folder)
@@ -658,6 +666,7 @@ fn category(action: CategoryAction) -> ipse_core::Result<()> {
         CategoryAction::List { vault } => cmd::category::list(vault),
         CategoryAction::Encrypt { name, vault } => cmd::category::encrypt(&name, vault),
         CategoryAction::Decrypt { name, vault } => cmd::category::decrypt(&name, vault),
+        CategoryAction::ForgetHistory { name, vault } => cmd::category::forget(&name, vault),
         CategoryAction::Unlock { vault } => cmd::category::unlock(vault),
     }
 }

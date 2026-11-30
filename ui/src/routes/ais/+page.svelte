@@ -6,6 +6,8 @@
 	import { app } from '#lib/app.svelte.ts';
 	import Confirm, { type Question } from '#lib/Confirm.svelte';
 	import Connect from '#lib/Connect.svelte';
+	import Encrypt from '#lib/Encrypt.svelte';
+	import Unlock from '#lib/Unlock.svelte';
 	import { capitalize } from '#lib/format.ts';
 	import { i18n } from '#lib/i18n.svelte.ts';
 	import Notice from '#lib/Notice.svelte';
@@ -130,6 +132,30 @@
 		}
 	}
 
+	let encrypting: CategoryView | null = $state(null);
+
+	function encrypted(next: AisView) {
+		const category = encrypting;
+		encrypting = null;
+		show(next);
+		if (category) outcome = { tone: 'done', text: i18n.t.encryptedDone(name(category)) };
+		app.refresh();
+	}
+
+	async function decrypt(category: CategoryView) {
+		const yes = await ask(i18n.t.decryptTitle(name(category)), i18n.t.decryptBody, i18n.t.decryptAction, i18n.t.cancelForm);
+		if (!yes) return;
+		const next = await run(() => api.decryptCategory(category.name), () => i18n.t.decryptedDone(name(category)));
+		if (next) show(next);
+	}
+
+	async function forget(category: CategoryView) {
+		const yes = await ask(i18n.t.forgetTitle(name(category)), i18n.t.forgetBody, i18n.t.forgetConfirm, i18n.t.cancelForm);
+		if (!yes) return;
+		const next = await run(() => api.forgetHistory(category.name), () => i18n.t.forgottenDone(name(category)));
+		if (next) show(next);
+	}
+
 	function readers(view: AisView, category: CategoryView): string {
 		const names = view.ais.filter((a) => a.read.includes(category.name)).map((a) => a.name);
 		if (!names.length) return i18n.t.readByNone;
@@ -197,11 +223,32 @@
 						<span class="tags">
 							{#if category.custom}<span class="badge">{i18n.t.yourCategory}</span>{/if}
 							{#if category.sensitive}<span class="lock">{category.implicit ? i18n.t.sensitiveImplicit : i18n.t.sensitiveTag}</span>{/if}
+							{#if category.encrypted}<span class="badge" data-testid="encrypted-{category.name}">{i18n.t.encryptedTag}</span>{/if}
 						</span>
 						<span class="readers">{readers(view, category)}</span>
+						<span class="category-actions">
+							{#if category.encrypted && view.key !== 'missing'}
+								<button type="button" class="button small" disabled={busy} onclick={() => decrypt(category)}>{i18n.t.decryptAction}</button>
+								<button type="button" class="button small" disabled={busy} onclick={() => forget(category)}>{i18n.t.forgetAction}</button>
+							{:else if category.sensitive && !category.encrypted && view.key !== 'missing'}
+								<button type="button" class="button small" disabled={busy} onclick={() => (encrypting = category)}>{i18n.t.encryptAction}</button>
+							{/if}
+						</span>
 					</li>
 				{/each}
 			</ul>
+			<p class="quiet">{i18n.t.encryptionLead}</p>
+			{#if view.key === 'missing'}
+				<Unlock
+					onunlocked={(next) => {
+						show(next);
+						outcome = { tone: 'done', text: i18n.t.unlockedDone };
+					}}
+				/>
+			{/if}
+			{#if encrypting}
+				<Encrypt category={encrypting.name} label={name(encrypting)} key={view.key} ondone={encrypted} oncancel={() => (encrypting = null)} />
+			{/if}
 
 			<form class="form add-category" onsubmit={addCategory}>
 				<h3>{i18n.t.addCategory}</h3>

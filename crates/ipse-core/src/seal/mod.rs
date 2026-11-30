@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::SystemTime;
 
-pub use category::{Switched, decrypt, encrypt};
+pub use category::{Forgotten, Switched, decrypt, encrypt, forget_history};
 pub use copy::{Copied, decrypted_copy};
 pub(crate) use key::recipient as recipient_of;
 pub use key::{Key, PHRASE_WORDS, is_recipient};

@@ -10,6 +10,7 @@
 	import { icons } from '#lib/icons.ts';
 	import OwnerMenu from '#lib/OwnerMenu.svelte';
 	import UpdateBanner from '#lib/UpdateBanner.svelte';
+	import Unlock from '#lib/Unlock.svelte';
 	import Mark from '#lib/Mark.svelte';
 	import { initials } from '#lib/format.ts';
 	import { api, type SearchView } from '#lib/api.ts';
@@ -272,6 +273,7 @@
 		</header>
 		<main id="content" tabindex="-1">
 			{#if inApp}<UpdateBanner />{/if}
+			{#if info.locked && page.url.pathname !== '/ais'}<Unlock />{/if}
 			{@render children()}
 		</main>
 		<nav class="tabbar" aria-label={i18n.t.navLabel}>

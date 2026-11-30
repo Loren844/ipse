@@ -38,4 +38,9 @@ seen: Array<string>,
  * person's (decision 0019): what writes on the person's computer is not offered,
  * and the desktop app says where the memory is (issue #317).
  */
-served: boolean, };
+served: boolean, 
+/**
+ * The memory has encrypted categories and this computer does not have their key:
+ * the first screen asks for the recovery phrase (decision 0021).
+ */
+locked: boolean, };

@@ -159,6 +159,34 @@ pub(crate) fn decrypt(name: &str, vault: Option<PathBuf>) -> Result<()> {
     Ok(())
 }
 
+/// `ipse category forget-history <name>`, once the person typed `forget`.
+pub(crate) fn forget(name: &str, vault: Option<PathBuf>) -> Result<()> {
+    let vault = open(vault)?;
+    let label = category_label(name, Language::En);
+    println!(
+        "This rewrites the history of this memory without the versions in clear of the files of {label}. It cannot be undone. Type forget to go on:"
+    );
+    if read_line()? != "forget" {
+        println!("Nothing was changed.");
+        return Ok(());
+    }
+    let forgotten = seal::forget_history(&vault, name)?;
+    println!(
+        "{} in clear of {label} forgotten.",
+        if forgotten.versions == 1 {
+            "1 earlier version".to_owned()
+        } else {
+            format!("{} earlier versions", forgotten.versions)
+        }
+    );
+    if forgotten.packed {
+        println!(
+            "Git had packed this history: run `git gc --prune=now` in the memory's folder to delete them from its packs too."
+        );
+    }
+    Ok(())
+}
+
 /// `ipse category unlock`.
 pub(crate) fn unlock(vault: Option<PathBuf>) -> Result<()> {
     let vault = open(vault)?;

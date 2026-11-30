@@ -24,4 +24,8 @@ custom: boolean,
 /**
  * The person declared it without saying whether it is sensitive: it is.
  */
-implicit: boolean, };
+implicit: boolean, 
+/**
+ * Its files are encrypted (decision 0021).
+ */
+encrypted: boolean, };
