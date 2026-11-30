@@ -299,3 +299,34 @@ fn the_journal_of_a_location_source_is_encrypted_record_by_record() {
     let read: Vec<_> = journal.read("timeline", None).unwrap().collect();
     assert_eq!(read.len(), 2);
 }
+
+#[test]
+fn the_search_index_keeps_encrypted_files_in_a_sealed_file() {
+    use ipse_core::search::{INDEX_FILE, SEALED_INDEX_FILE, SearchIndex};
+    let dir = tempfile::tempdir().unwrap();
+    let mut vault = init(dir.path());
+    person(dir.path(), "dr-martin", 1, "Dr Martin", "health");
+    person(dir.path(), "marie", 2, "Marie", "people");
+    let key = Key::generate();
+    seal::encrypt(&mut vault, "health", &key, &none).unwrap();
+
+    let index = SearchIndex::load(dir.path()).unwrap();
+    assert_eq!(index.search("martin", 10, |_| true).len(), 1);
+    let clear = std::fs::read(dir.path().join(INDEX_FILE)).unwrap();
+    let sealed = std::fs::read(dir.path().join(SEALED_INDEX_FILE)).unwrap();
+    let has = |bytes: &[u8], word: &[u8]| bytes.windows(word.len()).any(|w| w == word);
+    assert!(has(&clear, b"Marie"));
+    assert!(!has(&clear, b"Martin") && !has(&sealed, b"Martin"));
+
+    // Without the key: not found, and everything else is.
+    seal::lock(dir.path());
+    let mut index = SearchIndex::load(dir.path()).unwrap();
+    assert!(index.search("martin", 10, |_| true).is_empty());
+    assert_eq!(index.search("marie", 10, |_| true).len(), 1);
+
+    // The key given, the next update reads the locked files.
+    seal::unlock(dir.path(), key);
+    assert!(index.changed(dir.path()).unwrap());
+    index.update(dir.path()).unwrap();
+    assert_eq!(index.search("martin", 10, |_| true).len(), 1);
+}

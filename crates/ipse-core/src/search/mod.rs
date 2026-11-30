@@ -53,6 +53,10 @@ pub const MAX_LIMIT: usize = 50;
 /// The saved index, relative to the vault's folder.
 pub const INDEX_FILE: &str = ".ipse/index/search.bin";
 
+/// The saved index of the files of encrypted categories, encrypted with the memory's
+/// key (decision 0021), relative to the vault's folder.
+pub const SEALED_INDEX_FILE: &str = ".ipse/index/sealed.bin";
+
 /// The summaries' folder, and the periods with one folder per year inside it.
 const SUMMARIES: &str = "summaries";
 const SUMMARY_PERIODS: [&str; 3] = ["day", "week", "month"];
@@ -240,6 +244,9 @@ pub struct SearchIndex {
     skipped: u64,
     files: Fingerprint,
     folders: u64,
+    /// [`crate::seal::generation`] when the files were last read: a key given since may
+    /// open files skipped as locked.
+    generation: u64,
 }
 
 /// The saved index.
@@ -428,15 +435,18 @@ impl SearchIndex {
         let mut fingerprint = Fingerprint::default();
         let mut seen = vec![false; self.slots.len()];
         let mut to_read: Vec<(String, PathBuf, Stamp)> = Vec::new();
+        // A key given since the last read may open files skipped then.
+        let generation = crate::seal::generation();
+        let same_keys = generation == self.generation;
         searchable_files(root, |folder, entry| {
             let stamp = Stamp::of(entry);
             fingerprint.add(folder, entry, stamp);
             let path = format!("{folder}/{}", entry.file_name().to_string_lossy());
             match self.by_path.get(&path) {
                 Some(&slot)
-                    if self.slots[slot]
-                        .as_ref()
-                        .is_some_and(|s| s.stamp == stamp && !s.racy) =>
+                    if self.slots[slot].as_ref().is_some_and(|s| {
+                        s.stamp == stamp && !s.racy && (same_keys || s.document.is_some())
+                    }) =>
                 {
                     seen[slot] = true;
                 }
@@ -461,6 +471,7 @@ impl SearchIndex {
         }
         self.files = fingerprint;
         self.folders = folders;
+        self.generation = generation;
         if self.removed > 64 && self.removed > self.slots.len() / 2 {
             self.compact();
         }
@@ -473,24 +484,67 @@ impl SearchIndex {
     ///
     /// [`Error::Io`] when the file cannot be written.
     pub fn save(&self, root: &Path) -> Result<()> {
-        let saved = Saved {
-            format: INDEX_FORMAT,
-            language: self.language.to_string(),
-            files: self
-                .slots
-                .iter()
-                .flatten()
-                .map(|s| SavedFile {
-                    path: s.path.clone(),
-                    stamp: s.stamp,
-                    racy: s.racy,
-                    document: s.document.as_ref().map(Document::to_stored),
-                })
-                .collect(),
+        // The files of encrypted categories go to their own file, encrypted; files that
+        // could not be read are left out, to be read again next time.
+        let sealing = crate::seal::sealing_in(root).ok().flatten();
+        let to_of = |d: &Document| {
+            sealing
+                .as_deref()
+                .and_then(|s| s.to(d.category.as_str()))
+                .map(str::to_owned)
         };
-        let bytes = postcard::to_stdvec(&saved)
-            .map_err(|_| Error::Refused("The search index could not be saved.".to_owned()))?;
-        write_atomic_unsynced(&root.join(INDEX_FILE), &bytes)
+        let saved_file = |s: &Slot| SavedFile {
+            path: s.path.clone(),
+            stamp: s.stamp,
+            racy: s.racy,
+            document: s.document.as_ref().map(Document::to_stored),
+        };
+        let mut clear = Vec::with_capacity(self.slots.len());
+        let mut sealed = Vec::new();
+        let mut sealed_to = None;
+        for slot in self.slots.iter().flatten() {
+            let Some(document) = &slot.document else {
+                continue;
+            };
+            match to_of(document) {
+                Some(to) => {
+                    sealed.push(saved_file(slot));
+                    sealed_to = Some(to);
+                }
+                None => clear.push(saved_file(slot)),
+            }
+        }
+        let encode = |files: Vec<SavedFile>| {
+            postcard::to_stdvec(&Saved {
+                format: INDEX_FORMAT,
+                language: self.language.to_string(),
+                files,
+            })
+            .map_err(|_| Error::Refused("The search index could not be saved.".to_owned()))
+        };
+        let sealed_path = root.join(SEALED_INDEX_FILE);
+        match sealed_to {
+            Some(to) => {
+                let bytes = crate::seal::seal_bytes(&encode(sealed)?, &to)?;
+                write_atomic_unsynced(&sealed_path, &bytes)?;
+            }
+            // Kept while a category is encrypted: its files may only be locked here.
+            None if sealing
+                .as_deref()
+                .is_some_and(crate::seal::Sealing::encrypts) => {}
+            None => match std::fs::remove_file(&sealed_path) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(source) => {
+                    return Err(Error::Io {
+                        action: "remove",
+                        path: sealed_path,
+                        source,
+                    });
+                }
+            },
+        }
+        write_atomic_unsynced(&root.join(INDEX_FILE), &encode(clear)?)
     }
 
     /// The saved index, if there is one of this version and language.
@@ -500,12 +554,22 @@ impl SearchIndex {
         if saved.format != INDEX_FORMAT || saved.language != language.to_string() {
             return None;
         }
+        // The files of encrypted categories, when the key is there; read again
+        // otherwise, and skipped as locked.
+        let sealed: Vec<SavedFile> = std::fs::read(root.join(SEALED_INDEX_FILE))
+            .ok()
+            .and_then(|bytes| crate::seal::open_bytes(&bytes, &crate::seal::key(root)?))
+            .and_then(|bytes| postcard::from_bytes::<Saved>(&bytes).ok())
+            .filter(|s| s.format == INDEX_FORMAT && s.language == language.to_string())
+            .map(|s| s.files)
+            .unwrap_or_default();
         let mut index = Self {
             language,
+            generation: crate::seal::generation(),
             ..Self::default()
         };
-        index.slots.reserve(saved.files.len());
-        for file in saved.files {
+        index.slots.reserve(saved.files.len() + sealed.len());
+        for file in saved.files.into_iter().chain(sealed) {
             let document = match file.document {
                 None => None,
                 Some(stored) => Some(Document::from_stored(stored, language)?),
@@ -600,6 +664,7 @@ impl SearchIndex {
             language: self.language,
             files: self.files,
             folders: self.folders,
+            generation: self.generation,
             ..Self::default()
         };
         fresh.slots.reserve(slots.len() - self.removed);
@@ -662,7 +727,9 @@ impl SearchIndex {
         searchable_files(root, |folder, entry| {
             now.add(folder, entry, Stamp::of(entry));
         })?;
-        Ok(now != self.files || self.slots.iter().flatten().any(|s| s.racy))
+        Ok(now != self.files
+            || self.slots.iter().flatten().any(|s| s.racy)
+            || (self.skipped > 0 && self.generation != crate::seal::generation()))
     }
 
     /// How many files are searchable.

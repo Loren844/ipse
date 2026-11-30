@@ -165,6 +165,11 @@ impl Sealing {
             .filter(|_| self.encrypted.iter().any(|c| c == category))
     }
 
+    /// True when a category is encrypted.
+    pub(crate) fn encrypts(&self) -> bool {
+        !self.encrypted.is_empty()
+    }
+
     /// The public key to encrypt the journal's records of `source` to, when they are.
     pub(crate) fn journal_to(&self, source: &str) -> Option<&str> {
         self.recipient
@@ -283,6 +288,23 @@ pub fn open<'t>(path: &Path, text: &'t str) -> Result<std::borrow::Cow<'t, str>>
                 "{problem}. Ipse leaves it as it is; its last good version is in the history."
             ),
         })
+}
+
+/// `bytes` encrypted to `to` (`age1…`), in age's binary form: for Ipse's own files
+/// beside the memory, like the sealed part of the search index.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `to` is not a public key or encryption fails.
+pub(crate) fn seal_bytes(bytes: &[u8], to: &str) -> Result<Vec<u8>> {
+    let recipient = recipient_of(to)?;
+    age::encrypt(&recipient, bytes)
+        .map_err(|_| Error::Refused("Ipse could not encrypt its index.".to_owned()))
+}
+
+/// What [`seal_bytes`] encrypted, decrypted with `key`; `None` when it does not open.
+pub(crate) fn open_bytes(bytes: &[u8], key: &Key) -> Option<Vec<u8>> {
+    age::decrypt(key.identity(), bytes).ok()
 }
 
 /// True when `text` is an encrypted memory file.
