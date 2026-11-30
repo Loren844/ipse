@@ -274,11 +274,26 @@ fn apps() -> Vec<AppView> {
 ///
 /// [`Error::Refused`] with the reason in plain words: the body cannot be read, a name
 /// is empty or too long, an AI or a category is unknown, an AI would propose in a
-/// category it does not read; errors writing the files.
-pub(crate) fn change(gateway: &mut Gateway, path: &str, body: &[u8]) -> Result<Option<Vec<u8>>> {
+/// category it does not read, an app to set up asked of `ipse serve` (`served`), whose
+/// files are not the person's computer (issue #317); errors writing the files.
+pub(crate) fn change(
+    gateway: &mut Gateway,
+    path: &str,
+    body: &[u8],
+    served: bool,
+) -> Result<Option<Vec<u8>>> {
     let root = gateway.vault().root().to_owned();
     if path == "ais" {
-        return connect(gateway, &read_body(body)?).map(|v| Some(to_json(&v)));
+        let body: ConnectBody = read_body(body)?;
+        if served && body.install.is_some() {
+            // The server's files are not the person's computer (issue #317).
+            return Err(Error::Refused(
+                "On a server, Ipse cannot set up an AI app on your computer: point the app \
+                 at this server's /mcp address with its access code."
+                    .to_owned(),
+            ));
+        }
+        return connect(gateway, &body).map(|v| Some(to_json(&v)));
     }
     if path == "categories" {
         let body: CategoryBody = read_body(body)?;

@@ -353,6 +353,16 @@ const fr = {
 	inTheBackground: 'En arrière-plan',
 	inTheBackgroundHint:
 		'Quand vous fermez la fenêtre, Ipse reste ouvert depuis son icône, près de l’horloge : vos sources suivies se synchronisent seules. Pour le quitter, choisissez Quitter Ipse dans le menu de son icône.',
+	onServerHint:
+		'Cette mémoire est sur un serveur : c’est lui qui synchronise vos sources, même quand Ipse est fermé ici. Les notifications ne viennent que d’une mémoire sur cet ordinateur.',
+	onServer: (host: string) => `Sur ${host}`,
+	onServerTitle: 'Où elle est',
+	onServerWhere: (host: string) => `Sur un autre appareil, ${host}. Vous voyez ici l’interface de ce serveur.`,
+	plainHttp: 'Connexion en http, non chiffrée : ce que vous lisez et le code d’accès passent en clair sur le réseau. Gardez-la pour un réseau de confiance, ou passez par https.',
+	plainBadge: 'http, non chiffré',
+	serverSteps:
+		'Cette mémoire est sur un serveur : Ipse ne peut pas régler l’application à votre place. Dans l’application, ajoutez un serveur MCP « Streamable HTTP » à cette adresse, avec un en-tête Authorization :',
+	claudeCodeServer: 'Dans un terminal, sur l’ordinateur où tourne Claude Code :',
 	notifications: 'Me prévenir',
 	notificationsHint: 'Une notification quand votre IA propose quelque chose à revoir, ou quand une source n’arrive plus à se synchroniser.',
 	startWithComputer: 'Ouvrir Ipse au démarrage de l’ordinateur',
@@ -1473,6 +1483,16 @@ const en = {
 	inTheBackground: 'In the background',
 	inTheBackgroundHint:
 		'When you close the window, Ipse keeps running from its icon, near the clock: the sources you follow sync on their own. To quit it, choose Quit Ipse in its icon’s menu.',
+	onServerHint:
+		'This memory is on a server: it syncs your sources itself, even while Ipse is closed here. Notifications come from a memory on this computer only.',
+	onServer: (host: string) => `On ${host}`,
+	onServerTitle: 'Where it is',
+	onServerWhere: (host: string) => `On another machine, ${host}. You see that server’s interface here.`,
+	plainHttp: 'Plain http connection, not encrypted: what you read and the access code cross the network in the clear. Keep it for a network you trust, or go through https.',
+	plainBadge: 'http, not encrypted',
+	serverSteps:
+		'This memory is on a server: Ipse cannot set up the app for you. In the app, add a “Streamable HTTP” MCP server at this address, with an Authorization header:',
+	claudeCodeServer: 'In a terminal, on the computer Claude Code runs on:',
 	notifications: 'Let me know',
 	notificationsHint: 'A notification when your AI proposes something to review, or when a source can no longer sync.',
 	startWithComputer: 'Open Ipse when the computer starts',

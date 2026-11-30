@@ -23,6 +23,18 @@ const QUIT: &str = "tray-quit";
 /// macOS tints for its menu bar (drawn from `icons/tray-template.svg`).
 const MENU_BAR_ICON: &[u8] = include_bytes!("../icons/tray-template.png");
 
+/// The menu's Sync now, turned off while the memory open is on a server, which syncs
+/// its sources itself (issue #317).
+struct SyncItem<R: Runtime>(MenuItem<R>);
+
+/// Says whether the memory open is on this computer (`local`), or on a server: Sync
+/// now works on this computer's only.
+pub(crate) fn local<R: Runtime>(app: &AppHandle<R>, local: bool) {
+    if let Some(item) = app.try_state::<SyncItem<R>>() {
+        let _ = item.0.set_enabled(local);
+    }
+}
+
 /// Puts the icon in the menu bar or the tray.
 ///
 /// # Errors
@@ -30,12 +42,13 @@ const MENU_BAR_ICON: &[u8] = include_bytes!("../icons/tray-template.png");
 /// When the system has no place for it (a Linux desktop without a tray): the window
 /// then quits the app when closed, as before.
 pub(crate) fn build<R: Runtime>(app: &AppHandle<R>, words: &Words) -> tauri::Result<TrayIcon<R>> {
+    let sync = MenuItem::with_id(app, SYNC, words.tray_sync, true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
             &MenuItem::with_id(app, OPEN, words.tray_open, true, None::<&str>)?,
             &MenuItem::with_id(app, NOTE, words.tray_note, true, None::<&str>)?,
-            &MenuItem::with_id(app, SYNC, words.tray_sync, true, None::<&str>)?,
+            &sync,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, QUIT, words.tray_quit, true, None::<&str>)?,
         ],
@@ -66,6 +79,7 @@ pub(crate) fn build<R: Runtime>(app: &AppHandle<R>, words: &Words) -> tauri::Res
     } else if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
+    app.manage(SyncItem(sync));
     tray.build(app)
 }
 
@@ -75,12 +89,17 @@ fn chosen<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     match event.id().as_ref() {
         OPEN => show(app),
         NOTE => {
-            let open = app
-                .state::<State>()
+            let state = app.state::<State>();
+            let open = state
                 .server
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .is_some();
+                .is_some()
+                || state
+                    .remote
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .is_some();
             show(app);
             // No memory open (the first screen): the window alone.
             if open && let Some(window) = app.get_webview_window("main") {
@@ -93,7 +112,8 @@ fn chosen<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
                 .server
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            // No memory open (the first screen): nothing to sync.
+            // No memory open (the first screen), or one on a server, which syncs
+            // itself: nothing to sync here.
             if let Some(server) = server.as_mut() {
                 let _ = server.sync_now();
             }

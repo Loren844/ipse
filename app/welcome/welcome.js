@@ -22,6 +22,15 @@ const words = {
 		demoGo: 'Créer la mémoire inventée',
 		open: 'Ouvrir une mémoire existante',
 		openHint: 'Un dossier déjà créé par Ipse, sur cet ordinateur ou synchronisé depuis un autre.',
+		reopenServer: 'Rouvrir la mémoire du serveur',
+		server: 'Ouvrir une mémoire sur un serveur',
+		serverHint: 'Ipse tourne sur votre NAS ou votre serveur avec ipse serve : ouvrez-la ici, depuis cet ordinateur.',
+		address: 'Adresse du serveur',
+		addressHint: 'Celle que vous ouvrez dans le navigateur, comme http://nas.local:7420 ou https://ipse.example.org.',
+		plainHint: 'Adresse en http : le code et votre mémoire passent en clair sur le réseau. Gardez-la pour un réseau de confiance, ou passez par https.',
+		code: 'Code d’accès',
+		codeHint: 'Il vient de ipse access-code, sur le serveur. Ipse le garde dans le trousseau de cet ordinateur.',
+		serverGo: 'Ouvrir la mémoire',
 		creating: 'Création…',
 		opening2: 'Ouverture…',
 		ways: 'Choix',
@@ -46,6 +55,15 @@ const words = {
 		demoGo: 'Create the invented memory',
 		open: 'Open an existing memory',
 		openHint: 'A folder Ipse already made, on this computer or synced from another.',
+		reopenServer: 'Open the server’s memory again',
+		server: 'Open a memory on a server',
+		serverHint: 'Ipse runs on your NAS or server with ipse serve: open it here, from this computer.',
+		address: 'Server address',
+		addressHint: 'The one you open in a browser, like http://nas.local:7420 or https://ipse.example.org.',
+		plainHint: 'An http address: the code and your memory cross the network in the clear. Keep it for a network you trust, or go through https.',
+		code: 'Access code',
+		codeHint: 'It comes from ipse access-code, on the server. Ipse keeps it in this computer’s keychain.',
+		serverGo: 'Open the memory',
 		creating: 'Creating…',
 		opening2: 'Opening…',
 		ways: 'Choices',
@@ -113,6 +131,12 @@ function fillZones() {
 	return here;
 }
 
+/** Whether `address` would be reached over plain HTTP: `http://`, or no scheme. */
+function plain(address) {
+	const text = address.trim().toLowerCase();
+	return text !== '' && !text.startsWith('https://');
+}
+
 /** Opens one way in and closes the others. */
 function choose(way) {
 	for (const button of document.querySelectorAll('.way[aria-controls]')) {
@@ -159,6 +183,30 @@ async function start() {
 	for (const button of document.querySelectorAll('.way[aria-controls]')) {
 		button.addEventListener('click', () => choose(button.dataset.way));
 	}
+	// A memory on a server (issue #317).
+	const address = $('address');
+	const showPlain = () => ($('plain-hint').hidden = !plain(address.value));
+	address.addEventListener('input', showPlain);
+	if (answer.server) {
+		address.value = answer.server;
+		showPlain();
+		if (answer.server_kept) {
+			$('last-server').hidden = false;
+			$('last-server-address').textContent = answer.server;
+			$('reopen-server').addEventListener('click', (event) =>
+				busy(event.currentTarget, t.opening2, $('problem'), () =>
+					tauri.core.invoke('open_server', { address: answer.server, code: null })
+				)
+			);
+		}
+	}
+	$('server').addEventListener('submit', (event) => {
+		event.preventDefault();
+		const form = event.currentTarget;
+		busy(form.querySelector('[type=submit]'), t.opening2, form.querySelector('.error'), () =>
+			tauri.core.invoke('open_server', { address: address.value.trim(), code: $('code').value || null })
+		);
+	});
 	for (const button of document.querySelectorAll('[data-pick]')) {
 		button.addEventListener('click', () => pickFolder($(button.dataset.pick)));
 	}
@@ -201,6 +249,12 @@ async function start() {
 
 	$('opening').hidden = true;
 	$('choose').hidden = false;
+	// The server's code was refused or is missing, or the server does not answer: its
+	// form, open, says it.
+	if (answer.ask_server) {
+		choose('server');
+		$('code').focus();
+	}
 }
 
 start();

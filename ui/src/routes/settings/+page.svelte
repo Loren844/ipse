@@ -26,6 +26,8 @@
 	let outcome: { tone: 'done' | 'warn'; text: string } | null = $state(null);
 
 	const ready = $derived(settings.state.kind === 'ready' ? settings.state.value : null);
+	/** Served by `ipse serve`: in the app, a memory on another machine (issue #317). */
+	const served = $derived(app.state.kind === 'ready' && app.state.info.served);
 	const changed = $derived(!!ready && (language !== ready.language || timeZone !== ready.time_zone));
 	const locale = $derived(i18n.language === 'fr' ? 'fr-FR' : 'en-GB');
 	/** This computer's zone first, then the memory's, in the interface's language. */
@@ -100,7 +102,7 @@
 	{#if inApp}
 		<section aria-labelledby="background">
 			<h2 id="background">{i18n.t.inTheBackground}</h2>
-			<p class="quiet">{i18n.t.inTheBackgroundHint}</p>
+			<p class="quiet">{served ? i18n.t.onServerHint : i18n.t.inTheBackgroundHint}</p>
 			<label class="check">
 				<input
 					type="checkbox"
@@ -164,6 +166,15 @@
 				{#if outcome}<Notice tone={outcome.tone}>{outcome.text}</Notice>{/if}
 			</div>
 
+			{#if inApp && served}
+				<div class="setting" data-testid="where">
+					<span class="label">{i18n.t.onServerTitle}</span>
+					<div>
+						<p>{i18n.t.onServerWhere(location.host)}</p>
+						{#if location.protocol === 'http:'}<p class="hint"><span class="badge warn">{i18n.t.plainBadge}</span> {i18n.t.plainHttp}</p>{/if}
+					</div>
+				</div>
+			{/if}
 			<div class="setting">
 				<span class="label">{i18n.t.memoryFolder}</span>
 				<Copy text={ready.folder} label={i18n.t.memoryFolder} />

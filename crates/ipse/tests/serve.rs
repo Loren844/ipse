@@ -598,3 +598,36 @@ fn an_ai_app_is_approved_over_oauth_then_disconnected() {
         Some(format!("{callback}?error=access_denied&state=s3").as_str())
     );
 }
+
+#[test]
+fn a_served_memory_sets_up_no_app_on_the_server() {
+    let server = start();
+    let code = access_code(&server.vault);
+    let session = login(&server, &code).1.unwrap();
+    let session = session.split(';').next().unwrap().to_owned();
+    let (status, _, body) = send(&server, "GET", "/api/app", &[("Cookie", &session)], "");
+    assert_eq!(status, 200, "{body}");
+    assert!(body.contains("\"served\":true"), "{body}");
+
+    // Writing an AI app's settings would write on the server, not on the person's
+    // computer (issue #317): refused; connecting the AI over /mcp stays possible.
+    let json = ("Content-Type", "application/json");
+    let (status, _, body) = send(
+        &server,
+        "POST",
+        "/api/ais",
+        &[json, ORIGIN, ("Cookie", &session)],
+        r#"{"name":"Claude","install":"claude-desktop","app":"claude-desktop"}"#,
+    );
+    assert_eq!(status, 409, "{body}");
+    assert!(body.contains("/mcp"), "{body}");
+    let (status, _, body) = send(
+        &server,
+        "POST",
+        "/api/ais",
+        &[json, ORIGIN, ("Cookie", &session)],
+        r#"{"name":"Claude","app":"claude-desktop"}"#,
+    );
+    assert_eq!(status, 200, "{body}");
+    assert!(body.contains("\"code\":\"ipse_"), "{body}");
+}

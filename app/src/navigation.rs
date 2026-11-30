@@ -1,10 +1,11 @@
 //! Where the window may go. It shows two things only: the app's own first screen and
-//! the memory's interface on `127.0.0.1`. A link to anything else opens in the
-//! person's browser, so the window never loads another site. A few addresses are
-//! answered by the app itself, on either origin: `/app/switch` (back to the first
+//! the memory's interface, on `127.0.0.1` or on the server the person opened (issue
+//! #317). A link to anything else opens in the person's browser, so the window never
+//! loads another site. A few addresses are answered by the app itself, on any of them: `/app/switch` (back to the first
 //! screen), `/app/quit`, `/app/settings?notifications=on&start=off&updates=on` (the
 //! app's own settings, from the interface's Settings), and `/app/update/install` and
-//! `/app/update/later` (the person's answer to a new version).
+//! `/app/update/later` (the person's answer to a new version), and
+//! `/app/server/refused` (the server refused the access code kept for it).
 
 use tauri::{AppHandle, Manager as _, Url};
 use tauri_plugin_opener::OpenerExt as _;
@@ -35,14 +36,18 @@ pub(crate) enum Go {
     Install,
     /// Not now: stop showing the update until the next check.
     Later,
+    /// The server refused the access code: forget it and ask for it again.
+    Refused,
     /// Open this address in the person's browser.
     Outside(Url),
 }
 
-/// Decides what a navigation to `url` does, `port` being the memory's server, if one
-/// runs.
-pub(crate) fn decide(url: &Url, port: Option<u16>) -> Go {
-    let ours = is_the_app(url) || is_the_server(url, port);
+/// Decides what a navigation to `url` does, `port` being the memory's server on this
+/// computer, if one runs, and `remote` the origin of the server open, if one is.
+pub(crate) fn decide(url: &Url, port: Option<u16>, remote: Option<&Url>) -> Go {
+    let ours = is_the_app(url)
+        || is_the_server(url, port)
+        || remote.is_some_and(|origin| crate::remote::is_on(url, origin));
     if ours {
         return match url.path() {
             "/app/switch" => Go::Switch,
@@ -54,6 +59,7 @@ pub(crate) fn decide(url: &Url, port: Option<u16>) -> Go {
             },
             "/app/update/install" => Go::Install,
             "/app/update/later" => Go::Later,
+            crate::remote::REFUSED => Go::Refused,
             _ => Go::Allow,
         };
     }
@@ -105,6 +111,7 @@ pub(crate) fn act(app: &AppHandle, go: Go) {
         } => crate::prefs::change(app, notifications, start, updates),
         Go::Install => crate::updates::install(app),
         Go::Later => crate::updates::later(app),
+        Go::Refused => crate::commands::refused(app),
         Go::Outside(url) => {
             let _ = app.opener().open_url(url.as_str(), None::<&str>);
         }
@@ -133,41 +140,52 @@ mod tests {
     #[test]
     fn the_app_and_its_server_stay_in_the_window() {
         assert_eq!(
-            decide(&url("tauri://localhost/index.html"), None),
+            decide(&url("tauri://localhost/index.html"), None, None),
             Go::Allow
         );
         assert_eq!(
-            decide(&url("http://tauri.localhost/index.html"), None),
+            decide(&url("http://tauri.localhost/index.html"), None, None),
             Go::Allow
         );
         assert_eq!(
-            decide(&url("http://127.0.0.1:4100/login?code=abc"), Some(4100)),
+            decide(
+                &url("http://127.0.0.1:4100/login?code=abc"),
+                Some(4100),
+                None
+            ),
             Go::Allow
         );
-        assert_eq!(decide(&url("about:blank"), None), Go::Allow);
+        assert_eq!(decide(&url("about:blank"), None, None), Go::Allow);
     }
 
     #[test]
     fn another_port_or_site_goes_to_the_browser() {
         let other = url("http://127.0.0.1:9999/");
-        assert_eq!(decide(&other, Some(4100)), Go::Outside(other.clone()));
-        assert_eq!(decide(&other, None), Go::Outside(other));
+        assert_eq!(decide(&other, Some(4100), None), Go::Outside(other.clone()));
+        assert_eq!(decide(&other, None, None), Go::Outside(other));
         let site = url("https://contacts.google.com/");
-        assert_eq!(decide(&site, Some(4100)), Go::Outside(site));
-        assert_eq!(decide(&url("file:///etc/passwd"), Some(4100)), Go::Refuse);
+        assert_eq!(decide(&site, Some(4100), None), Go::Outside(site));
+        assert_eq!(
+            decide(&url("file:///etc/passwd"), Some(4100), None),
+            Go::Refuse
+        );
     }
 
     #[test]
     fn the_app_answers_its_own_addresses() {
         assert_eq!(
-            decide(&url("http://127.0.0.1:4100/app/switch"), Some(4100)),
+            decide(&url("http://127.0.0.1:4100/app/switch"), Some(4100), None),
             Go::Switch
         );
-        assert_eq!(decide(&url("tauri://localhost/app/quit"), None), Go::Quit);
+        assert_eq!(
+            decide(&url("tauri://localhost/app/quit"), None, None),
+            Go::Quit
+        );
         assert_eq!(
             decide(
                 &url("http://127.0.0.1:4100/app/settings?notifications=off&start=on&updates=off"),
-                Some(4100)
+                Some(4100),
+                None
             ),
             Go::Settings {
                 notifications: Some(false),
@@ -176,19 +194,24 @@ mod tests {
             }
         );
         assert_eq!(
-            decide(&url("http://127.0.0.1:4100/app/update/install"), Some(4100)),
+            decide(
+                &url("http://127.0.0.1:4100/app/update/install"),
+                Some(4100),
+                None
+            ),
             Go::Install
         );
         assert_eq!(
-            decide(&url("tauri://localhost/app/update/later"), None),
+            decide(&url("tauri://localhost/app/update/later"), None, None),
             Go::Later
         );
         let elsewhere = url("https://example.org/app/update/install");
-        assert_eq!(decide(&elsewhere, Some(4100)), Go::Outside(elsewhere));
+        assert_eq!(decide(&elsewhere, Some(4100), None), Go::Outside(elsewhere));
         assert_eq!(
             decide(
                 &url("http://127.0.0.1:4100/app/settings?start=maybe"),
-                Some(4100)
+                Some(4100),
+                None
             ),
             Go::Settings {
                 notifications: None,
@@ -198,6 +221,53 @@ mod tests {
         );
         // Not from another site.
         let elsewhere = url("https://example.org/app/quit");
-        assert_eq!(decide(&elsewhere, Some(4100)), Go::Outside(elsewhere));
+        assert_eq!(decide(&elsewhere, Some(4100), None), Go::Outside(elsewhere));
+    }
+
+    #[test]
+    fn the_server_opened_stays_in_the_window() {
+        let nas = crate::remote::origin("http://nas.local:7420").unwrap();
+        let on = Some(&nas);
+        assert_eq!(decide(&url("http://nas.local:7420/"), None, on), Go::Allow);
+        assert_eq!(
+            decide(&url("http://nas.local:7420/people/ada?x=1"), None, on),
+            Go::Allow
+        );
+        assert_eq!(
+            decide(&url("tauri://localhost/index.html"), None, on),
+            Go::Allow
+        );
+        assert_eq!(
+            decide(&url("http://nas.local:7420/app/switch"), None, on),
+            Go::Switch
+        );
+        assert_eq!(
+            decide(&url("http://nas.local:7420/app/server/refused"), None, on),
+            Go::Refused
+        );
+        // Another port, scheme or host of it: the browser.
+        for other in [
+            "http://nas.local:7421/",
+            "https://nas.local:7420/",
+            "http://nas.local.example.org:7420/",
+            "http://127.0.0.1:7420/",
+        ] {
+            let other = url(other);
+            assert_eq!(decide(&other, None, on), Go::Outside(other.clone()));
+        }
+        // Once closed, no longer.
+        let page = url("http://nas.local:7420/");
+        assert_eq!(decide(&page, None, None), Go::Outside(page.clone()));
+        assert_eq!(decide(&url("file:///etc/passwd"), None, on), Go::Refuse);
+        // A proxy's HTTPS, on its default port.
+        let proxy = crate::remote::origin("https://ipse.example.org").unwrap();
+        assert_eq!(
+            decide(
+                &url("https://ipse.example.org:443/memory"),
+                None,
+                Some(&proxy)
+            ),
+            Go::Allow
+        );
     }
 }
