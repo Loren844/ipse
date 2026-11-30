@@ -20,8 +20,8 @@ pub struct Switched {
 }
 
 /// Encrypts every file of `category` with `key`, and every file that comes into it
-/// from now on, as one change of the history by the person, named "Encrypt
-/// <category>". The key is given to the core for this vault ([`unlock`]); the first
+/// from now on, as one change of the history by the person, named `Encrypt
+/// <category>`. The key is given to the core for this vault ([`unlock`]); the first
 /// category encrypted sets the memory's key, kept in the settings by its public half.
 /// `journals` says, for a list of encrypted categories, which journal sources write
 /// only into them: their records are encrypted too.
@@ -71,7 +71,7 @@ pub fn encrypt(
 }
 
 /// Writes every file of `category` in clear again, as one change of the history by the
-/// person, named "Decrypt <category>". The vault's key must have been given
+/// person, named `Decrypt <category>`. The vault's key must have been given
 /// ([`unlock`]). `journals` is as for [`encrypt`].
 ///
 /// # Errors
