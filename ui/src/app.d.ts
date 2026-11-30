@@ -13,6 +13,9 @@ declare global {
 			/** `updates` is `null` in a build that cannot update itself. */
 			settings?: { notifications: boolean; start: boolean; updates?: boolean | null };
 			update?: { version: string; notes: string | null; format_changes: boolean } | { failed: true } | null;
+			/** Where the app saved a download, from its save dialog, with an
+			 * `ipse-app-saved` event (issue #267). */
+			saved?: { path: string } | { cancelled: true } | { failed: true } | null;
 		};
 	}
 }

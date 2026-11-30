@@ -37,6 +37,7 @@ mod api;
 mod around;
 mod background;
 mod edit;
+mod export;
 mod graph;
 pub(crate) mod guide;
 mod history;
@@ -116,6 +117,8 @@ struct State {
     public_url: Option<String>,
     /// Approvals of AI apps waiting for their code to be exchanged (issue #270).
     grants: Mutex<Vec<oauth::Grant>>,
+    /// The memory's `.zip`, written and not downloaded yet (issue #267).
+    export: Mutex<Option<export::Pending>>,
 }
 
 /// How `ipse ui` hands the interface over.
@@ -185,6 +188,7 @@ pub(crate) fn run(vault: Option<PathBuf>, start: Start) -> Result<()> {
             serving: None,
             public_url: None,
             grants: Mutex::new(Vec::new()),
+            export: Mutex::new(None),
         });
         let login = format!("http://127.0.0.1:{port}/login?code={code}");
         // Written without panicking: the terminal may be gone while the server runs on.
@@ -719,7 +723,17 @@ fn read(gateway: &mut Gateway, path: &str, query: &str, served: bool) -> Result<
 fn api_answer(request: &Request<Bytes>, path: &str, state: &State) -> Response<Body> {
     let method = request.method();
     let query = request.uri().query().unwrap_or_default();
-    let answer = if method == Method::POST && path == "sources/sync" {
+    if method == Method::GET && export::is_download(path) {
+        return export::download(path, state).unwrap_or_else(|| {
+            json_error(StatusCode::NOT_FOUND, "This export was already downloaded.")
+        });
+    }
+    let answer = if method == Method::POST && path == "export" {
+        if !json_request(request) {
+            return refused(StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        }
+        export::prepare(state).map(|v| Some(to_json(&v)))
+    } else if method == Method::POST && path == "sources/sync" {
         // Not under the gateway: the sync waits on the network, and the interface
         // keeps answering meanwhile.
         if !json_request(request) {
