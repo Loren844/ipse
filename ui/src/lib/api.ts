@@ -1,6 +1,7 @@
 // The core's JSON API, on the same local server. Types come from the Rust types
 // (generated in ./types by `cargo test`), so the two never drift.
 import type { AppInfo } from './types/AppInfo.ts';
+import type { ExportView } from './types/ExportView.ts';
 import type { EventsView } from './types/EventsView.ts';
 import type { FileView } from './types/FileView.ts';
 import type { HomeView } from './types/HomeView.ts';
@@ -12,6 +13,7 @@ import type { ProposalView } from './types/ProposalView.ts';
 export type { AppInfo, DecisionView, EventsView, FileView, HomeView, InboxView, PeopleView, ProposalView };
 export type { ProposalLine } from './types/ProposalLine.ts';
 export type { DayNoteView } from './types/DayNoteView.ts';
+export type { ExportView } from './types/ExportView.ts';
 import type { DayNoteView } from './types/DayNoteView.ts';
 export type { AisView } from './types/AisView.ts';
 export type { OfferView } from './types/OfferView.ts';
@@ -151,6 +153,8 @@ const proposal = (id: string) => `/api/proposals/${encodeURIComponent(id)}`;
 
 export const api = {
 	app: () => get<AppInfo>('/api/app'),
+	/** Writes the memory's .zip (issue #267); it is then downloaded once from `href`. */
+	exportZip: () => post<ExportView>('/api/export'),
 	home: () => get<HomeView>('/api/home'),
 	/** The notes of one day (issue #277); missing when it has none. */
 	dayNote: (day: string) => get<DayNoteView>(`/api/notes/${encodeURIComponent(day)}`),

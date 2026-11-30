@@ -116,6 +116,7 @@ pub(crate) fn run(
             public_url,
             grants: Mutex::new(Vec::new()),
             pending_key: Mutex::new(None),
+            export: Mutex::new(None),
         });
         let mcp = Mcp {
             // Any `Host`, as for the interface; no browser.
