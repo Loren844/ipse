@@ -268,7 +268,7 @@ fn sync(
     let french = hello.language == "fr";
     let time_zone = TimeZone::get(&hello.time_zone).unwrap_or(TimeZone::UTC);
     let now = Timestamp::now();
-    let today = now.to_zoned(time_zone.clone()).date().to_string();
+    let today = now.to_zoned_datetime(time_zone.clone()).date().to_string();
 
     let listed = match (cursor.homes.is_empty(), list(client, &cursor.homes)) {
         (false, Ok(listed)) if !listed.is_empty() => listed,

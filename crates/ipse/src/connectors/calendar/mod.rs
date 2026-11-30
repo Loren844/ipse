@@ -26,7 +26,7 @@ use ipse_protocol::{
     PROTOCOL_VERSION, Record, SyncSettings,
 };
 use jiff::tz::TimeZone;
-use jiff::{Span, Timestamp, ToSpan, Unit, Zoned};
+use jiff::{Span, Timestamp, ToSpan, Unit, ZonedDateTime};
 use serde_json::{Map, Value, json};
 
 use fetch::{CUT_SHORT, Cursor, Failure, Fetched, NOT_A_CALENDAR};
@@ -174,7 +174,7 @@ fn sync<R: BufRead, W: Write>(
         .clone()
         .filter(|_| !full)
         .and_then(|c| serde_json::from_value::<Cursor>(c).ok());
-    let today = now.to_zoned(time_zone.clone()).date().to_string();
+    let today = now.to_zoned_datetime(time_zone.clone()).date().to_string();
     let (body, cursor) = match fetch::fetch(&link, cursor.as_ref(), &today) {
         Ok(Fetched::Unchanged) => {
             // Nothing sent, so nothing complete: the core must not remove anything.
@@ -257,13 +257,13 @@ fn say(french: bool, en: &str, fr: &str) -> String {
 /// The period repeating events are expanded in.
 #[derive(Debug, Clone)]
 struct Window {
-    from: Zoned,
-    to: Zoned,
+    from: ZonedDateTime,
+    to: ZonedDateTime,
 }
 
 impl Window {
     fn around(now: Timestamp, time_zone: &TimeZone) -> Self {
-        let now = now.to_zoned(time_zone.clone());
+        let now = now.to_zoned_datetime(time_zone.clone());
         let from = now
             .checked_sub(DAYS_BACK.days())
             .unwrap_or_else(|_| now.clone());
@@ -564,7 +564,7 @@ impl Import {
                 When::Day(_) => When::Day(day),
                 When::At(zoned) => {
                     let local = zoned.with_time_zone(zone.clone()).time();
-                    let Ok(at) = day.to_datetime(local).to_zoned(zone.clone()) else {
+                    let Ok(at) = day.to_datetime(local).to_zoned_datetime(zone.clone()) else {
                         continue;
                     };
                     let shown = if utc {
@@ -579,7 +579,7 @@ impl Import {
                 (Some(Limit::Day(limit)), key) => key_day(key, &zone) > *limit,
                 (Some(Limit::At(limit)), Key::At(ts)) => ts > *limit,
                 (Some(Limit::At(limit)), Key::Day(day)) => {
-                    day > limit.to_zoned(zone.clone()).date()
+                    day > limit.to_zoned_datetime(zone.clone()).date()
                 }
                 (None, _) => false,
             };
@@ -599,7 +599,7 @@ impl Import {
                 let (datetime, utc) = time::parse_datetime(text)?;
                 let zone = if utc { TimeZone::UTC } else { zone.clone() };
                 datetime
-                    .to_zoned(zone)
+                    .to_zoned_datetime(zone)
                     .ok()
                     .map(|z| Limit::At(z.timestamp()))
             }
@@ -651,7 +651,7 @@ enum Limit {
 fn key_day(key: Key, zone: &TimeZone) -> jiff::civil::Date {
     match key {
         Key::Day(day) => day,
-        Key::At(ts) => ts.to_zoned(zone.clone()).date(),
+        Key::At(ts) => ts.to_zoned_datetime(zone.clone()).date(),
     }
 }
 

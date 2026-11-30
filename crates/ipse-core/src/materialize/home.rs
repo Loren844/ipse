@@ -90,7 +90,7 @@ pub fn home_to_vault(
             continue;
         }
         summary.stays += 1;
-        let year = stay.start.to_zoned(zone.clone()).year();
+        let year = stay.start.to_zoned_datetime(zone.clone()).year();
         years
             .entry(year)
             .or_default()

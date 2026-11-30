@@ -49,7 +49,7 @@ fn file_names(dir: &Path) -> Vec<String> {
 
 /// A month before this one, in UTC, as `YYYY-MM`, and a time in it.
 fn last_month() -> (String, String) {
-    let now = Timestamp::now().to_zoned(jiff::tz::TimeZone::UTC);
+    let now = Timestamp::now().to_zoned_datetime(jiff::tz::TimeZone::UTC);
     let first = now.date().first_of_month().yesterday().unwrap();
     let month = format!("{:04}-{:02}", first.year(), first.month());
     (month.clone(), format!("{month}-15T12:00:00Z"))

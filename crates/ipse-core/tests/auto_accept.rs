@@ -28,7 +28,7 @@ struct Fixture {
 }
 
 fn today() -> Date {
-    jiff::Zoned::now()
+    jiff::ZonedDateTime::now()
         .with_time_zone(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .date()
 }

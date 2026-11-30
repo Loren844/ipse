@@ -718,8 +718,14 @@ impl Change<'_> {
 
         // Keeps `git status` clean for a person who uses git on this folder.
         let mut index = repo.index_from_tree(&tree).map_err(|_| failed("update"))?;
+        // gix does not re-export `SharedPermissions`; its default keeps the
+        // permissions the umask sets, as before gix 0.91.
+        #[expect(
+            clippy::default_trait_access,
+            reason = "the type is not re-exported by gix"
+        )]
         index
-            .write(gix::index::write::Options::default())
+            .write(gix::index::write::Options::default(), Default::default())
             .map_err(|_| failed("update"))?;
 
         Ok(Some(Entry {

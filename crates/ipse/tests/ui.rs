@@ -735,7 +735,7 @@ fn the_history_through_the_api() {
                 "{{\"at\":\"{at}\",\"client\":\"claude\",\"tool\":\"search\",\"categories\":[{categories}],\"results\":2}}\n"
             )
         };
-        let today = jiff::Zoned::now()
+        let today = jiff::ZonedDateTime::now()
             .with_time_zone(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
             .date();
         let month = today.strftime("%Y-%m").to_string();
@@ -1039,7 +1039,7 @@ fn the_whole_memory_through_the_api() {
             "type: state-log\ncategory: media\ntopic: music\nyear: 2026",
             &format!(
                 "| Subject | First seen | Last seen | Count | Source |\n| --- | --- | --- | --- | --- |\n| Mira Sol | 2026-01-01 | {} | 12 | device |\n",
-                jiff::Zoned::now().date()
+                jiff::ZonedDateTime::now().date()
             ),
         );
     });
@@ -1358,7 +1358,7 @@ fn the_graph_through_the_api() {
 
 #[test]
 fn what_is_accepted_in_advance_through_the_api() {
-    let now = jiff::Zoned::now()
+    let now = jiff::ZonedDateTime::now()
         .with_time_zone(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
         .strftime("%Y-%m-%dT%H:%M:%S%:z")
         .to_string();

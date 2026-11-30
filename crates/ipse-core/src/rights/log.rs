@@ -11,7 +11,7 @@ use std::io::{BufRead as _, BufReader, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
 
 use crate::vault::DateTime;
@@ -51,7 +51,7 @@ impl AccessLog {
     /// Appends one call made at `at`.
     pub(crate) fn record(
         &self,
-        at: &Zoned,
+        at: &ZonedDateTime,
         client: &str,
         tool: &str,
         categories: &BTreeSet<String>,
@@ -94,7 +94,7 @@ impl AccessLog {
 
     /// Deletes the months older than [`KEEP_MONTHS`] before `now`'s. A file that
     /// cannot be deleted is tried again next month.
-    fn prune(&self, now: &Zoned) {
+    fn prune(&self, now: &ZonedDateTime) {
         let current = i32::from(now.year()) * 12 + i32::from(now.month());
         let Ok(entries) = std::fs::read_dir(&self.dir) else {
             return;
@@ -284,7 +284,7 @@ fn month_index(text: &str) -> Option<i32> {
 mod tests {
     use super::*;
 
-    fn at(text: &str) -> Zoned {
+    fn at(text: &str) -> ZonedDateTime {
         text.parse().unwrap()
     }
 
