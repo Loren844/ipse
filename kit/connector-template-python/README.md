@@ -49,7 +49,7 @@ Requires Python 3.9 or later (standard library only) and Ipse 0.6 or later.
 ipse check-connector connector.toml --file sample/events.csv
 ```
 
-On Windows, write `"python"` instead of `"python3"` in `connector.toml`'s `command`. `--keep ./try` keeps the memory the check made, to look at it with `ipse ui --vault ./try`.
+On Windows, write `"python"` instead of `"python3"` in `connector.toml`'s `command`; Python there knows time zones only with `pip install tzdata`, and without it reads times written without an offset in the computer's time zone. `--keep ./try` keeps the memory the check made, to look at it with `ipse ui --vault ./try`.
 
 ## License
 

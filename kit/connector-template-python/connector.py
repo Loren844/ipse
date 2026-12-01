@@ -16,8 +16,8 @@ description and id are optional.
 
 import csv
 import hashlib
-from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ipse_connector import Failure, Session, log
 
@@ -36,7 +36,7 @@ def read(session):
 
 
 def read_file(session, path):
-    zone = ZoneInfo(session.time_zone)
+    zone = time_zone(session.time_zone)
     try:
         with open(path, newline="", encoding="utf-8-sig") as file:
             rows = csv.DictReader(file)
@@ -82,6 +82,16 @@ def event_of(row, zone):
     }
 
 
+def time_zone(name):
+    """The memory's time zone; None for the computer's own when Python does not know
+    it (on Windows, without the tzdata package)."""
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        log("time zone not found: times without an offset are read in the computer's")
+        return None
+
+
 def when(text, zone):
     """A date (YYYY-MM-DD) or an RFC 3339 time with its offset, or None."""
     text = (text or "").strip()
@@ -94,7 +104,7 @@ def when(text, zone):
     except ValueError:
         return None
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=zone)
+        moment = moment.replace(tzinfo=zone) if zone else moment.astimezone()
     return moment.isoformat()
 
 
@@ -107,7 +117,7 @@ def observed_at(start):
     """When the fact was true at the source, in UTC: the event's start."""
     if len(start) == 10:
         return start + "T00:00:00Z"
-    return datetime.fromisoformat(start).astimezone(ZoneInfo("UTC")).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.fromisoformat(start).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 if __name__ == "__main__":

@@ -223,6 +223,9 @@ fn check_in(root: &Path, manifest: &Manifest, launch: &Launch) -> Result<Vec<Str
         println!("Files Ipse made from it: {}", list.join(", "));
     }
     if !matches!(first.outcome, Outcome::Done(_)) {
+        for problem in &problems {
+            println!("  ✗ {problem}");
+        }
         return Ok(problems);
     }
 
@@ -483,13 +486,20 @@ fn report_problems(report: &Report) -> Vec<String> {
             report.rejected
         ));
     }
-    if let Outcome::Stopped(reason) = &report.outcome {
-        problems.push(format!("Ipse stopped it: {reason}."));
-        if !report.diagnostics.is_empty() {
-            println!("  Its last lines on standard error:");
-            for line in report.diagnostics.iter().rev().take(10).rev() {
-                println!("    {line}");
-            }
+    match &report.outcome {
+        Outcome::Done(_) => return problems,
+        Outcome::Stopped(reason) => problems.push(format!("Ipse stopped it: {reason}.")),
+        Outcome::Failed { code, .. } => problems.push(format!(
+            "It ended with the error {code:?} instead of done: on its sample data, it should finish."
+        )),
+        Outcome::Needs { what, .. } => problems.push(format!(
+            "It asked for the person ({what:?}) instead of finishing: give it what it needs with --file, --config or IPSE_SECRET_<NAME>."
+        )),
+    }
+    if !report.diagnostics.is_empty() {
+        println!("  Its last lines on standard error:");
+        for line in report.diagnostics.iter().rev().take(10).rev() {
+            println!("    {line}");
         }
     }
     problems

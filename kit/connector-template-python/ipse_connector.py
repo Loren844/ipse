@@ -216,9 +216,13 @@ class Session:
         return json.loads(line)
 
     def _write(self, message):
-        self._out.write(json.dumps(message, ensure_ascii=False, separators=(",", ":")))
-        self._out.write("\n")
-        self._out.flush()
+        try:
+            self._out.write(json.dumps(message, ensure_ascii=False, separators=(",", ":")))
+            self._out.write("\n")
+            self._out.flush()
+        except (BrokenPipeError, ValueError):
+            # The core is gone: nothing left to say to it.
+            raise SystemExit(0) from None
 
 
 def log(text):

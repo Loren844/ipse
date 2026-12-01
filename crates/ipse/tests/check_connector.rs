@@ -107,6 +107,25 @@ Session.run(read, connector="csv-events", version="0.1.0")
 }
 
 #[test]
+fn a_connector_that_fails_fails_the_check() {
+    let Some(python) = python() else { return };
+    let script = r#"
+from ipse_connector import Session
+
+def read(session):
+    raise KeyError("a bug")
+
+Session.run(read, connector="csv-events", version="0.1.0")
+"#;
+    let dir = connector(&python, Some(script));
+    let (out, text) = check(dir.path(), &[]);
+    assert!(!out.status.success(), "{text}");
+    assert!(text.contains("instead of done"), "{text}");
+    assert!(text.contains("internal error: KeyError"), "{text}");
+    assert!(!text.contains("follows the protocol"), "{text}");
+}
+
+#[test]
 fn ids_that_change_on_each_run_fail_the_check() {
     let Some(python) = python() else { return };
     let script = r#"
