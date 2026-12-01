@@ -35,12 +35,12 @@
 
 <br>
 
-Your AI forgets who your friends are, what you did last summer and what is on next week, so you tell it again and again. **Ipse** keeps that memory for it: your people, places, events and days, built from your contacts, calendars, location history and your own servers (Home Assistant, Jellyfin, Immich), in a folder of Markdown files on your computer. Any AI app that speaks MCP (Claude Desktop, Claude Code, LM Studio…) reads it with the rights you give it. When it wants to change something, it sends a proposal, and you review it like a pull request.
+Your AI forgets who your friends are, what you did last summer and what is on next week, so you tell it again and again. **Ipse** keeps that memory for it: your people, places, events and days, built from your contacts, calendars, location history and your own servers (Home Assistant, Jellyfin, Immich), in a folder of Markdown files on your computer. Any AI app that speaks MCP (Claude Desktop, Claude Code, LM Studio, Cursor, VS Code, and claude.ai through a home server) reads it with the rights you give it. When it wants to change something, it sends a proposal, and you review it like a pull request.
 
 <p align="center">
-  <img alt="An AI's proposal in Ipse's review inbox: accepted, then undone" src="docs/images/review.gif" width="100%">
+  <a href="https://loren844.github.io/ipse/#trailer"><img alt="Ipse in 16 seconds: an AI that forgets you, then one that answers from your memory" src="docs/images/trailer.gif" width="480"></a>
   <br>
-  <sub>A proposal from Claude, accepted, then undone. Filmed in the desktop app on the invented demo memory.</sub>
+  <sub>Ipse in 16 seconds. <a href="https://loren844.github.io/ipse/#trailer"><strong>Watch the full trailer</strong></a> (1 min, with sound).</sub>
 </p>
 
 ## ✨ What it does
@@ -53,7 +53,7 @@ Your AI forgets who your friends are, what you did last summer and what is on ne
       <sub>What is coming up, with whom and where, and what waits for your decision.</sub>
     </td>
     <td width="50%" valign="top">
-      <img alt="The review inbox" src="docs/images/review.png">
+      <img alt="An AI's proposal in Ipse's review inbox: accepted, then undone" src="docs/images/review.gif">
       <strong>Your AI proposes, you decide</strong><br>
       <sub>Facts from your notes, duplicates, nicknames, summaries of your days: each shows what would change. Accept, refuse with a comment, or undo later.</sub>
     </td>
@@ -72,9 +72,9 @@ Your AI forgets who your friends are, what you did last summer and what is on ne
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img alt="The graph around you" src="docs/images/graph.png">
-      <strong>Your whole memory, linked</strong><br>
-      <sub>Start from you or any file: the people you see most, the places, projects and relations around it, each link said in words.</sub>
+      <img alt="Everything around a person" src="docs/images/around.png">
+      <strong>Everything around someone</strong><br>
+      <sub>One screen per person or place: when you met, the events and visits, photos, what your AI remembers, reminders, notes, and who is often there too.</sub>
     </td>
     <td width="50%" valign="top">
       <img alt="Connected AIs and their rights" src="docs/images/ais.png">
@@ -141,10 +141,12 @@ In a memory of 22 000 files, the graph around a file opens in under half a secon
 - ✅ **Easier to pick up** ([0.3.1](https://github.com/Loren844/ipse/releases/tag/v0.3.1)): first steps on the home screen, a page on how Ipse works, a note the first time each screen opens; the timeline as the agenda's Years view; a smoother map, light and dark; the graph centred on one file and its strongest links; editing a file as Markdown.
 - ✅ **Your AI remembers** ([0.4.0](https://github.com/Loren844/ipse/releases/tag/v0.4.0)): *"remember this about me"* becomes a file of your memory; reminders your AI tells you about when they are due; one AI allowed to create files without waiting, each undone in one click; a guide to open your memory in [Obsidian](docs/guide/obsidian.md).
 - ✅ **Your own servers** ([0.5.0](https://github.com/Loren844/ipse/releases/tag/v0.5.0)): Home Assistant (when you are at home, and where your phone goes), Jellyfin (what you watch), Immich (who is on your photos); Ipse on a [home server](docs/guide/self-hosting.md) with `ipse serve` and a Docker image, behind an access code.
+- ✅ **More AIs, around someone** ([0.5.1](https://github.com/Loren844/ipse/releases/tag/v0.5.1)): claude.ai on the web and the phone, through a home server; Cursor, VS Code, Windsurf, Zed and Goose in one click; an AI that notes on its own what lasts; notes of the day without an AI; one screen with everything around a person or a place; search that says what each result is.
+- 🔜 **Next version** (merged, not released yet): a memory on a server opened from the desktop app, an export as a .zip, sensitive categories encrypted on disk.
 - 🔜 **Launch**: the public launch of the desktop app.
-- 🔜 **Around someone**: one view centred on a person or a place, with everything that touches them (events, visits, photos, what your AI remembers, reminders, notes), ahead of the graph ([#244](https://github.com/Loren844/ipse/issues/244)).
-- 🔜 **More connectors**: Wardrowbe, your wardrobe and what you wear ([#242](https://github.com/Loren844/ipse/issues/242)), then a kit for anyone to write one.
-- 🔜 **Your own categories** for what your AI remembers, beyond the ones Ipse ships with.
+- 🔜 **More connectors**: Spotify, Last.fm, Trakt, Letterboxd, books, Apple Health, Strava, Readwise, Wardrowbe ([#247](https://github.com/Loren844/ipse/issues/247) to [#254](https://github.com/Loren844/ipse/issues/254), [#242](https://github.com/Loren844/ipse/issues/242)), and Google and Microsoft accounts without exporting a file ([#271](https://github.com/Loren844/ipse/issues/271)).
+- 🔜 **A kit to write a connector**, in any language: the way outside contributions open.
+- 🔜 **Reminders and birthdays as notifications** ([#263](https://github.com/Loren844/ipse/issues/263)), and **your year in review** ([#279](https://github.com/Loren844/ipse/issues/279)).
 - 🔜 **Semantic search** with a model that runs on your computer, as an option.
 - 🔜 **Mobile**: sync and quick capture.
 
@@ -152,7 +154,7 @@ In a memory of 22 000 files, the graph around a file opens in under half a secon
 
 ## 🤝 Contributing
 
-The project is not open to outside code contributions yet; bug reports are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the repository layout and building from source, and [SECURITY.md](SECURITY.md) to report a flaw.
+Outside code contributions open with connectors: a kit to write one in any language comes next. Until then, bug reports and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the repository layout and building from source, and [SECURITY.md](SECURITY.md) to report a flaw.
 
 ## 📜 License
 
