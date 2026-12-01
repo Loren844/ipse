@@ -137,6 +137,8 @@ It is a connected AI like the others: change what it reads in **Connected AIs**,
 
 `vault/` is plain files: back it up as any folder, with Ipse running or not (its writes are atomic). For one file, **Export as .zip** in **Settings** downloads it from the interface, or `docker compose exec ipse ipse export /tmp/memory.zip` then `docker compose cp ipse:/tmp/memory.zip .` from the server. `secrets/` is not needed to restore your memory: without it, reconnect your sources. If you back it up, keep that copy as safe as the passwords it holds.
 
+A category you encrypted (decision 0021, **Connected AIs**) is encrypted in `vault/` and in its backups, with a key the server keeps in `secrets/`: the server, running, reads it; a copy of `vault/` alone does not. Restoring `vault/` without `secrets/` asks for the recovery phrase once, on the first screen. The desktop app that opens this memory needs no key: the server decrypts.
+
 ## Updates
 
 ```sh

@@ -22,6 +22,9 @@ export type { CategoryView } from './types/CategoryView.ts';
 export type { ConnectedView } from './types/ConnectedView.ts';
 export type { AppView } from './types/AppView.ts';
 import type { AisView } from './types/AisView.ts';
+import type { PhraseView } from './types/PhraseView.ts';
+export type { PhraseView };
+export type { KeyState } from './types/KeyState.ts';
 import type { MapView } from './types/MapView.ts';
 export type { MapView };
 export type { MapPlaceView } from './types/MapPlaceView.ts';
@@ -180,6 +183,16 @@ export const api = {
 	declineOffer: (id: string, standing: string) => post<AisView>(`/api/ais/${encodeURIComponent(id)}/decline`, { standing }),
 	addCategory: (label: string, sensitive: boolean, openTo: string[]) =>
 		post<AisView>('/api/categories', { label, sensitive, open_to: openTo }),
+	/** A new key's recovery phrase, shown once, and the three words to give back (decision 0021). */
+	recoveryPhrase: () => post<PhraseView>('/api/encryption/phrase'),
+	/** Encrypts a sensitive category; `words` are those asked back, for a new key. */
+	encryptCategory: (category: string, words: [number, string][] = []) =>
+		post<AisView>('/api/encryption/encrypt', { category, words }),
+	decryptCategory: (category: string) => post<AisView>('/api/encryption/decrypt', { category }),
+	/** Gives the recovery phrase on this computer: the encrypted files open here. */
+	unlock: (phrase: string) => post<AisView>('/api/encryption/unlock', { phrase }),
+	/** Rewrites the history without the category's versions in clear; cannot be undone. */
+	forgetHistory: (category: string) => post<AisView>('/api/encryption/forget', { category }),
 	history: (offset?: number) => get<HistoryView>('/api/history', { offset }),
 	undoChange: (id: string) => post<UndoneView>(`/api/history/${encodeURIComponent(id)}/undo`),
 	accesses: () => get<AccessesView>('/api/accesses'),

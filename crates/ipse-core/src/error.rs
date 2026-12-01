@@ -50,6 +50,17 @@ pub enum Error {
         supported: u32,
     },
 
+    /// A file of a category the person encrypted, on a computer that does not have the
+    /// memory's key yet (decision 0021). Ipse leaves it untouched.
+    #[error(
+        "{} is encrypted, and this computer does not have the key of this memory yet: give your recovery phrase to open it.",
+        path.display()
+    )]
+    Locked {
+        /// The file involved.
+        path: PathBuf,
+    },
+
     /// A request Ipse cannot carry out as asked. The message says what to do instead.
     #[error("{0}")]
     Refused(String),

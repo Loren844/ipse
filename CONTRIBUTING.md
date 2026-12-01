@@ -1,6 +1,6 @@
 # Contributing
 
-The project is not open to outside code contributions yet, while the specification settles. Contributions of connectors will open first, with a kit to write them ([decision 0015](docs/decisions/0015-launch-with-the-desktop-app.md)). Until then, bug reports and questions are welcome in the issues, with invented data only. To report a security flaw, see [SECURITY.md](SECURITY.md).
+The project is not open to outside code contributions yet, while the specification settles. They open with connectors: a kit to write one in any language, so that the services people use can feed their memory ([decision 0015](docs/decisions/0015-launch-with-the-desktop-app.md)). Until then, bug reports and questions are welcome in the issues, with invented data only. To report a security flaw, see [SECURITY.md](SECURITY.md).
 
 Everyone follows the [code of conduct](CODE_OF_CONDUCT.md). Read [`AGENTS.md`](AGENTS.md) for how work is organized: it applies to people and coding agents alike.
 

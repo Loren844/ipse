@@ -295,6 +295,82 @@ pub(crate) fn seal(open: &Segment, earlier: Option<&Segment>) -> Result<bool> {
     Ok(true)
 }
 
+/// Writes `segment` again with each line `change` returns `Some` for replaced, every
+/// other line kept; a sealed month is compressed again with its checksum. Returns
+/// whether anything changed. A sealed month that does not match its checksum, or an
+/// open month a seal is taking, is left as it is.
+///
+/// # Errors
+///
+/// [`Error::Io`] when the month cannot be read or written; errors of `change`.
+pub(crate) fn rewrite_lines(
+    segment: &Segment,
+    mut change: impl FnMut(&[u8]) -> Result<Option<Vec<u8>>>,
+) -> Result<bool> {
+    let io = |action, source| Error::Io {
+        action,
+        path: segment.path.clone(),
+        source,
+    };
+    if segment.sealed && !verify(segment) {
+        return Ok(false);
+    }
+    if !segment.sealed && consumed(&segment.path) > 0 {
+        return Ok(false);
+    }
+    let content = if segment.sealed {
+        decompressed(segment).ok_or_else(|| {
+            io(
+                "read",
+                std::io::Error::new(std::io::ErrorKind::InvalidData, "not zstd"),
+            )
+        })?
+    } else {
+        std::fs::read(&segment.path).map_err(|e| io("read", e))?
+    };
+    let mut out = Vec::with_capacity(content.len());
+    let mut changed = false;
+    for line in content.split_inclusive(|b| *b == b'\n') {
+        let (bare, end) = match line.strip_suffix(b"\n") {
+            Some(bare) => (bare, "\n"),
+            None => (line, ""),
+        };
+        match change(bare)? {
+            Some(new) => {
+                changed = true;
+                out.extend_from_slice(&new);
+                out.extend_from_slice(end.as_bytes());
+            }
+            None => out.extend_from_slice(line),
+        }
+    }
+    if !changed {
+        return Ok(false);
+    }
+    if !segment.sealed {
+        write_atomic(&segment.path, &out)?;
+        return Ok(true);
+    }
+    let compressed = ruzstd::encoding::compress_to_vec(
+        out.as_slice(),
+        ruzstd::encoding::CompressionLevel::Fastest,
+    );
+    let mut hasher = Sha256::new();
+    hasher.update(&compressed);
+    let checksum = hex(&hasher.finalize());
+    write_atomic(&segment.path, &compressed)?;
+    let name = segment
+        .path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    write_atomic(
+        &segment.checksum_path(),
+        format!("{checksum}  {name}\n").as_bytes(),
+    )?;
+    Ok(true)
+}
+
 /// A reader or a writer that keeps its first error and then reads nothing more, or
 /// takes every byte without writing it: the compressor panics on an error, so it never
 /// sees one; the error is returned after.

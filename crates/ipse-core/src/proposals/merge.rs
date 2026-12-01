@@ -292,6 +292,10 @@ fn redirect_all(root: &Path, from: &str, to: &str, skip: &[&str]) -> Vec<MemoryF
                 let Ok(text) = std::fs::read_to_string(&path) else {
                     continue;
                 };
+                // An encrypted file is searched as it was written.
+                let Ok(text) = crate::seal::open(&path, &text) else {
+                    continue;
+                };
                 if !text.to_lowercase().contains(&needle) {
                     continue;
                 }

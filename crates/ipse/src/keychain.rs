@@ -43,6 +43,32 @@ impl SecretStore for Keychain {
     }
 }
 
+/// The keychain entry of a memory's key, by its public key (decision 0021).
+fn key_entry(recipient: &str) -> String {
+    format!("memory-key:{recipient}")
+}
+
+/// Lets the core find a memory's key in [`secrets`] the first time it opens one of
+/// its encrypted files.
+pub(crate) fn provide_keys() {
+    ipse_core::seal::provide(Box::new(|recipient| {
+        secrets()
+            .get(&key_entry(recipient))
+            .ok()
+            .flatten()
+            .and_then(|secret| ipse_core::seal::Key::from_secret(secret.expose()).ok())
+    }));
+}
+
+/// Keeps a memory's key in [`secrets`], where [`provide_keys`] finds it.
+///
+/// # Errors
+///
+/// Errors of the keychain.
+pub(crate) fn keep_key(key: &ipse_core::seal::Key) -> Result<()> {
+    secrets().set(&key_entry(&key.recipient()), &Secret::new(key.secret()))
+}
+
 /// The variable that names a file to keep the secrets in, instead of the system
 /// keychain: for a server, which has none (decision 0019).
 pub(crate) const SECRETS_FILE_VAR: &str = "IPSE_SECRETS_FILE";

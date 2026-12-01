@@ -25,6 +25,9 @@ pub struct Reader {
     skipped_unknown: u64,
     skipped_malformed: u64,
     damaged: Vec<PathBuf>,
+    /// The vault's key, for records encrypted with their source (decision 0021).
+    key: Option<crate::seal::Key>,
+    skipped_locked: u64,
 }
 
 impl std::fmt::Debug for Reader {
@@ -68,6 +71,11 @@ impl Reader {
             skipped_unknown: 0,
             skipped_malformed: 0,
             damaged: Vec::new(),
+            key: dir
+                .parent()
+                .and_then(Path::parent)
+                .and_then(crate::seal::key),
+            skipped_locked: 0,
         })
     }
 
@@ -81,6 +89,13 @@ impl Reader {
     #[must_use]
     pub fn skipped_malformed(&self) -> u64 {
         self.skipped_malformed
+    }
+
+    /// Encrypted records skipped because the vault's key was not given, or they do not
+    /// decrypt with it.
+    #[must_use]
+    pub fn skipped_locked(&self) -> u64 {
+        self.skipped_locked
     }
 
     /// Sealed segments skipped because they do not match their checksum: kept as they
@@ -133,9 +148,22 @@ impl Iterator for Reader {
                     continue;
                 }
             }
-            let line = self.line.trim_end();
+            let opened;
+            let mut line = self.line.trim_end();
             if line.is_empty() {
                 continue;
+            }
+            if line.starts_with(crate::seal::journal::PREFIX) {
+                let Some(text) = self
+                    .key
+                    .as_ref()
+                    .and_then(|key| crate::seal::journal::open_line(line, key))
+                else {
+                    self.skipped_locked += 1;
+                    continue;
+                };
+                opened = text;
+                line = &opened;
             }
             match serde_json::from_str::<JournalRecord>(line) {
                 Ok(record) if record.v == RECORD_VERSION => {

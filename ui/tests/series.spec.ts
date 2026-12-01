@@ -31,9 +31,10 @@ test('home and the agenda list show a series once, and unfold it', async ({ page
 	await list.getByRole('button', { name: 'Replier' }).first().click();
 	await expect(list.getByRole('link', { name: 'Yoga', exact: true })).toHaveCount(1);
 
-	// The month keeps every occurrence: that is its job.
+	// The month keeps every occurrence: that is its job. The demo's series runs two weeks
+	// past today, so even a month whose first day is today's Tuesday holds three classes.
 	await page.getByRole('button', { name: 'Mois' }).click();
-	await expect(page.getByRole('link', { name: '19:00 Yoga' }).nth(3)).toBeVisible();
+	await expect(page.getByRole('link', { name: '19:00 Yoga' }).nth(2)).toBeVisible();
 });
 
 test('a person and a place show a series once; a work series counts among who one sees most only with work', async ({ page }) => {

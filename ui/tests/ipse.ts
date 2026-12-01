@@ -41,6 +41,12 @@ export async function startDemo(language = 'fr'): Promise<Running> {
 	return serve(dir, vault);
 }
 
+/** Starts another `ipse ui` on the memory in `vault`, as another computer would open it;
+ * stopping it leaves the memory in place. */
+export async function serveVault(vault: string): Promise<Running> {
+	return serve(mkdtempSync(join(tmpdir(), 'ipse-ui-')), vault);
+}
+
 async function serve(dir: string, vault: string): Promise<Running> {
 	const startedAt = Date.now();
 	// A home of its own: what Ipse writes into AI apps' configurations stays in the test.
