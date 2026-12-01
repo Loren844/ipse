@@ -1,6 +1,8 @@
 # Contributing
 
-The project is not open to outside code contributions yet, while the specification settles. Contributions of connectors will open first, with a kit to write them ([decision 0015](docs/decisions/0015-launch-with-the-desktop-app.md)). Until then, bug reports and questions are welcome in the issues, with invented data only. To report a security flaw, see [SECURITY.md](SECURITY.md).
+**Connectors are open to everyone.** A connector brings one source into Ipse (an app's export, a service, a device); you write it in the language you like and keep it in your own repository, and Ipse runs it as a separate program. [Write a connector](docs/guide/write-a-connector.md) is the kit: a template, the rules, and `ipse check-connector`, which tells you whether it follows the protocol. Share it with the **Share a connector** issue form. To pick a source people asked for, see the [issues labelled `help wanted`](https://github.com/Loren844/ipse/issues?q=is%3Aopen+label%3A%22help+wanted%22).
+
+**Code contributions to Ipse itself are not open yet**, while the specification settles: pull requests to the core, the interface or the app are closed without review. Bug reports and questions are welcome in the issues, with invented data only. To report a security flaw, see [SECURITY.md](SECURITY.md).
 
 Everyone follows the [code of conduct](CODE_OF_CONDUCT.md). Read [`AGENTS.md`](AGENTS.md) for how work is organized: it applies to people and coding agents alike.
 
@@ -13,7 +15,8 @@ Everyone follows the [code of conduct](CODE_OF_CONDUCT.md). Read [`AGENTS.md`](A
 | `crates/ipse-protocol` | Messages of the connector protocol, shared by the core and connectors. |
 | `ui` | The interface (Svelte), served by `ipse ui`; its build is embedded in the binary. |
 | `app` | The desktop app (Tauri), its own Cargo workspace: a window that runs the `ipse` command it ships with. |
-| `docs/guide` | How to use Ipse, starting with [Getting started](docs/guide/getting-started.md). |
+| `docs/guide` | How to use Ipse, starting with [Getting started](docs/guide/getting-started.md), and how to [write a connector](docs/guide/write-a-connector.md). |
+| `kit` | The connector kit's template, to copy into a repository of your own. |
 | `docs/spec` | The specification: vault, journal, connectors, rights. |
 | `docs/decisions` | Architecture decisions, one dated file each. |
 | `AGENTS.md` | Rules every contributor and coding agent follows. |

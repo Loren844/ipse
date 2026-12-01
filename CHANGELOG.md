@@ -2,6 +2,12 @@
 
 What changed in each version of Ipse, for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the format of memory files; Ipse then says what to do.
 
+## Unreleased
+
+### Added
+
+- **Write a connector, in any language**: connectors are open to contributions. [Write a connector](docs/guide/write-a-connector.md) is the kit: a template in Python, standard library only, to copy into a repository of your own, the rules a connector follows, and `ipse check-connector`, which reads its manifest, runs it as Ipse would on a throwaway memory, shows the files it would make, and fails when it breaks the protocol or sends the same items twice ([#330](https://github.com/Loren844/ipse/issues/330)).
+
 ## 0.5.1 - 2026-11-28
 
 Your memory reaches more AIs: claude.ai, on the web and on your phone, connects to an Ipse on a home server and asks for your approval on Ipse's own page; Cursor, VS Code, Windsurf, Zed and Goose are set up in one click, and any other app by hand. An AI you allow can note on its own what is worth remembering, you can jot something down yourself without an AI, and one screen shows everything around a person or a place. Search says what each result is, and the interface keeps answering while a source syncs. The memory's format gains one kind of file, notes of the day, in a new `notes/` folder: a 0.5 memory opens as it is, and its search index is rebuilt once, at the first start. 0.5.0 offers this version in the app.
