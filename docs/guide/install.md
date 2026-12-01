@@ -30,15 +30,18 @@ The app comes with the `ipse` command, which your AI apps start to read your mem
 
 ## The first time
 
-Ipse asks what to open: **create your memory** (a new folder in your name), **try it with an invented memory**, or **open an existing memory** made earlier with `ipse init`. It opens the same memory at each start; **Settings → Open or create another memory** goes back to that choice. Then [import your contacts and calendar](getting-started.md#3-import-your-contacts-and-your-calendar) from **Sources**, and connect your AI.
+Ipse asks what to open: **Create my memory** (a new folder in your name), **Try it with an invented memory**, **Open an existing memory** (a folder Ipse already made), or **Open a memory on a server** ([Ipse on a home server](self-hosting.md)). It opens the same memory at each start; **Settings → Open or create another memory** goes back to that choice. Then [bring in your contacts and your calendar](getting-started.md#3-bring-in-your-contacts-and-your-calendar) from **Sources**, and [connect your AI](getting-started.md#4-connect-your-ai).
 
 Closing the window does not quit Ipse: it stays in the menu bar (macOS) or the tray (Windows, Linux), near the clock, and keeps the calendars you follow up to date ([Keep your calendar in sync](calendar.md)). Its icon's menu opens the window again, syncs now, or quits Ipse. On Linux, the tray needs `libayatana-appindicator3-1`, which the `.deb` installs; on a desktop without a tray, closing the window quits Ipse.
 
 ## Back up your memory
 
-Your memory is a folder of plain files: back it up as any folder, with Time Machine, File History, `git` or Syncthing. Its search index (`.ipse/index/`) need not be backed up or synced: Ipse rebuilds it.
+Your memory is a folder of plain files: back it up as any folder, with Time Machine or File History, or sync it with Syncthing.
 
-For a copy in one file, **Réglages → Votre mémoire → Exporter en .zip** (**Settings → Your memory → Export as .zip**) saves the folder and its history, without the index, where you choose; `ipse export memory.zip` does the same from a terminal. Unzip it and open the folder with **Ouvrir une mémoire existante** (**Open an existing memory**) to find your memory as it was.
+- **What not to sync:** the search index (`.ipse/index/`), which Ipse rebuilds, and the lock `.ipse/write.lock`, which belongs to the computer that holds it. With Syncthing, list both in the folder's `.stignore`. Open a synced memory on one computer at a time: two copies of Ipse writing at once make a sync conflict, which Syncthing keeps as a second file for you to sort out.
+- **With `git`:** your memory already is a repository, which keeps its history. Push it to a private remote of yours. Its `.gitignore` leaves out the index and the raw journal (`journal/`, what your sources brought back as it came), so a `git` copy holds your memory but not that journal: keep a copy of the whole folder with another backup too.
+
+For a copy in one file, **Settings → Your memory → Export as .zip** saves the folder and its history, without the index, where you choose; `ipse export memory.zip` does the same from a terminal. Unzip it and open the folder with **Open an existing memory** to find your memory as it was.
 
 The secrets of your sources (calendar links, app passwords, tokens) are in your system's keychain, not in the memory, so not in the export either: where you open it, connect those sources again. The export lists them.
 

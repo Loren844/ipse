@@ -234,12 +234,18 @@ fn an_encrypted_file_that_no_longer_opens_is_reported_and_left_untouched() {
     assert_eq!(text(&doctor), damaged);
 }
 
+/// The current month in UTC, `YYYY-MM`: the journal seals past months when it appends,
+/// so the records of these tests are observed this month.
+fn this_month() -> String {
+    jiff::Timestamp::now().strftime("%Y-%m").to_string()
+}
+
 fn visit(n: u32) -> Record {
     serde_json::from_value(serde_json::json!({
         "kind": "visit",
         "op": "upsert",
         "external_id": format!("v{n}"),
-        "observed_at": format!("2026-11-{:02}T10:00:00Z", n),
+        "observed_at": format!("{}-{:02}T10:00:00Z", this_month(), n),
         "data": {"place": "Cabinet médical", "lat": 48.85, "lon": 2.35},
     }))
     .unwrap()
@@ -265,12 +271,17 @@ fn the_journal_of_a_location_source_is_encrypted_record_by_record() {
     let switched = seal::encrypt(&mut vault, "location", &key, &only_timeline).unwrap();
     assert_eq!(switched.sources, ["timeline"]);
 
-    let segment = dir.path().join("journal/timeline/2026/2026-11.jsonl");
+    let month = this_month();
+    let segment_of = |source: &str| {
+        dir.path()
+            .join(format!("journal/{source}/{}/{month}.jsonl", &month[..4]))
+    };
+    let segment = segment_of("timeline");
     let raw = text(&segment);
     assert!(raw.starts_with("age:"), "{raw}");
     assert!(!raw.contains("Cabinet"));
     assert!(
-        text(&dir.path().join("journal/calendar/2026/2026-11.jsonl")).contains("Cabinet"),
+        text(&segment_of("calendar")).contains("Cabinet"),
         "a source that writes elsewhere keeps its journal in clear"
     );
 

@@ -169,6 +169,18 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
 .with b { font-size: var(--step--1); color: var(--muted); font-weight: 700; margin-right: 0.25rem; }
 .with span { font-family: var(--display); font-weight: 700; font-size: var(--step-1); letter-spacing: -0.01em; }
 
+/* The trailer */
+.trailer { margin: 0; display: grid; gap: 0.6rem; }
+.trailer video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #fbfaf8; }
+.trailer figcaption { font-size: var(--step--1); color: var(--muted); }
+
+/* What people ask */
+.asks { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.asks li { display: grid; gap: 0.45rem; align-content: start; }
+.asks .bubble.me { justify-self: start; max-width: 100%; }
+.asks span { color: var(--muted); font-size: var(--step--1); padding-left: 0.1rem; }
+@media (max-width: 720px) { .asks { grid-template-columns: minmax(0, 1fr); } }
+
 /* The problem */
 .chat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 @media (max-width: 720px) { .chat { grid-template-columns: minmax(0, 1fr); } }
@@ -280,6 +292,7 @@ footer a { color: var(--muted); }
 			<span class="wordmark">ipse</span>
 		</a>
 		<nav aria-label="Sections">
+			<a class="link" href="#trailer" data-t="navTrailer">Trailer</a>
 			<a class="link" href="#remember" data-t="navRemember">How it remembers</a>
 			<a class="link" href="#rights" data-t="navRights">Your rules</a>
 			<a class="link" href="#see" data-t="navSee">See the app</a>
@@ -299,7 +312,7 @@ footer a { color: var(--muted); }
 			<p class="say" data-t="sub">Ipse keeps your people, your days and your places in a folder you own. Your AI reads what you open to it, remembers what you tell it, and changes nothing without your yes.</p>
 			<div class="actions">
 				<a class="button primary" id="dl-main" href="https://github.com/Loren844/ipse/releases/latest">Download Ipse</a>
-				<a class="button" href="#remember" data-t="more">See how it works</a>
+				<a class="button" href="#trailer" data-t="more">Watch the trailer · 1 min</a>
 			</div>
 		</div>
 		<aside class="life-card" aria-label="A week on the thread">
@@ -309,7 +322,7 @@ footer a { color: var(--muted); }
 					<p class="noted"><span data-t="l1n1">Noted by Claude, accepted</span><span style="color:var(--text)" data-t="l1n2">Aaron is training for a marathon in the spring.</span></p></li>
 				<li class="now"><span class="d" data-t="l2d">Today</span><span class="t" data-t="l2t">Team meeting, 9:30</span>
 					<span class="who"><span class="chip"><i>SR</i>Stella</span><span class="chip"><i>ML</i>Maya</span><span class="chip"><i>LA</i>Levi</span></span></li>
-				<li><span class="d" data-t="l3d">Sat 28 November</span><span class="t" data-t="l3t">Dinner at Isabella's</span>
+				<li><span class="d" data-t="l3d">Sat 28 November</span><span class="t" data-t="l3t">Dinner at Isabella</span>
 					<span class="who"><span class="chip"><i>ID</i>Isabella</span><span class="chip"><i>NP</i>Nora</span></span></li>
 				<li><span class="d" data-t="l4d">Sun 29 November</span><span class="t" data-t="l4t">Lunch at Mom's</span></li>
 			</ol>
@@ -317,9 +330,19 @@ footer a { color: var(--muted); }
 	</section>
 </main>
 
-<div class="wrap"><p class="with"><b data-t="worksWith">Works with</b><span>Claude Desktop</span><span>LM Studio</span><span>Obsidian</span><span>Google Calendar</span><span>iCloud</span><span>Outlook</span><span>Google Maps</span></p></div>
+<div class="wrap"><p class="with"><b data-t="worksWith">Works with</b><span>Claude</span><span>Claude Code</span><span>LM Studio</span><span>Cursor</span><span>VS Code</span><span>Obsidian</span><span>Google Calendar</span><span>iCloud</span><span>Outlook</span><span>Fastmail</span><span>Nextcloud</span><span>Google Maps</span><span>Home Assistant</span><span>Jellyfin</span><span>Immich</span><span>Docker</span></p></div>
 
 <main class="wrap story" style="padding-top:0">
+	<section class="knot" id="trailer" aria-labelledby="t-trailer">
+		<h2 id="t-trailer" data-t="h2trailer">Ipse in one minute.</h2>
+		<figure class="trailer">
+			<video id="trailer-video" controls preload="none" playsinline width="1920" height="1080" poster="video/trailer-en.webp" aria-describedby="trailer-note">
+				<source src="video/trailer-en.mp4" type="video/mp4">
+			</video>
+			<figcaption id="trailer-note" data-t="trailerNote">With sound. The people in it are invented, like the demo memory's.</figcaption>
+		</figure>
+	</section>
+
 	<section class="knot" id="problem" aria-labelledby="t-problem">
 		<h2 id="t-problem" data-t="h2problem">Every conversation starts from zero.</h2>
 		<p class="say" data-t="problem">Your AI doesn't know who Isabella is, where you were on Saturday, or that Aaron is training for a marathon. You could hand your life to an online service, or repeat it every time. Ipse is the third way.</p>
@@ -332,9 +355,16 @@ footer a { color: var(--muted); }
 			<figure>
 				<figcaption data-t="with">With Ipse</figcaption>
 				<p class="bubble me" data-t="q1b">When did I last see Isabella?</p>
-				<p class="bubble ai" data-t="a2">Last Saturday, at <b>dinner at Isabella's</b>, with Nora Parker.</p>
+				<p class="bubble ai" data-t="a2">Last Saturday, at <b>Dinner at Isabella</b>, with Nora Parker.</p>
 			</figure>
 		</div>
+		<h3 class="kicker" data-t="asksTitle">What people ask it</h3>
+		<ul class="asks">
+			<li><p class="bubble me" data-t="ask1">What am I doing this weekend, and with whom?</p><span data-t="ask1s">Your calendar, the people who will be there, and what you know about them.</span></li>
+			<li><p class="bubble me" data-t="ask2">Remind me on Thursday to call Mom.</p><span data-t="ask2s">A reminder in your memory; your AI tells you about it when it is due.</span></li>
+			<li><p class="bubble me" data-t="ask3">Who did I see most this year?</p><span data-t="ask3s">Counted from your calendar, work meetings left out.</span></li>
+			<li><p class="bubble me" data-t="ask4">Remember that Nora is allergic to nuts.</p><span data-t="ask4s">A proposal you accept once, for every AI you use.</span></li>
+		</ul>
 	</section>
 
 	<section class="knot band white" id="remember" aria-labelledby="t-remember">
@@ -370,11 +400,14 @@ footer a { color: var(--muted); }
 
 	<section class="knot" id="thread" aria-labelledby="t-thread">
 		<h2 id="t-thread" data-t="h2thread">Your life, on one thread.</h2>
-		<p class="say" data-t="thread">Ipse reads what you already have and turns it into files: people, places, days. The files you import are read, not copied, and nothing is sent anywhere.</p>
+		<p class="say" data-t="thread">Ipse reads what you already have and turns it into files: people, places, days. The files you import are read, not copied, your accounts and servers are synced while the app runs, and nothing is sent anywhere.</p>
 		<ul class="sources">
-			<li><b data-t="s1">Your contacts</b><span class="into" data-t="s1i">become people, with what you know about each.</span><i data-t="s1f">.vcf file, or synced with CardDAV soon</i></li>
-			<li><b data-t="s2">Your calendar</b><span class="into" data-t="s2i">becomes days, with who was there.</span><i data-t="s2f">.ics file or a link, kept up to date</i></li>
+			<li><b data-t="s1">Your contacts</b><span class="into" data-t="s1i">become people, with what you know about each.</span><i data-t="s1f">.vcf file, or an iCloud, Fastmail or CardDAV account, kept in sync</i></li>
+			<li><b data-t="s2">Your calendar</b><span class="into" data-t="s2i">becomes days, with who was there.</span><i data-t="s2f">.ics file, a link, or a CalDAV account, kept in sync</i></li>
 			<li><b data-t="s3">Your places</b><span class="into" data-t="s3i">become places, and where you see each person.</span><i data-t="s3f">Google Maps location history</i></li>
+			<li><b>Home Assistant</b><span class="into" data-t="s4i">says when you are at home and, if you want, where your phone goes.</span><i data-t="s4f">your own server, read only</i></li>
+			<li><b>Jellyfin</b><span class="into" data-t="s5i">says what you watch, and when.</span><i data-t="s5f">your own server, read only</i></li>
+			<li><b>Immich</b><span class="into" data-t="s6i">says who is on your photos, and when you were last photographed together.</span><i data-t="s6f">your own server; no photo is copied</i></li>
 		</ul>
 	</section>
 
@@ -425,7 +458,7 @@ footer a { color: var(--muted); }
 ├── places/
 │   └── isabellas-place.md
 ├── events/
-│   └── 2026-11-28-dinner-at-isabellas.md
+│   └── 2026-11-28-dinner-at-isabella.md
 ├── summaries/
 │   └── 2026-11-19.md
 <span class="dim">└── …</span></pre>
@@ -436,7 +469,7 @@ footer a { color: var(--muted); }
 		<p class="kicker" data-t="k4">The app</p>
 		<h2 id="t-see" data-t="h2see">See Ipse.</h2>
 		<p class="say" data-t="see">The app as it is today, on the demo memory: invented people and invented days. Try it yourself: on first launch, pick “Try with an invented memory”.</p>
-		<figure class="shot"><img data-shot="home" width="1920" height="1200" alt="Ipse's home screen: what is coming up, proposals waiting, and the next events on a red thread."></figure>
+		<figure class="shot"><img data-shot="home" width="1920" height="1320" alt="Ipse's home screen: what is coming up, proposals waiting, and the next events on a red thread."></figure>
 		<div class="gallery">
 			<figure><div class="shot"><img data-shot="memory" width="1560" height="600" alt="The memory, by kind of file."></div><figcaption data-t="g1">Your whole memory</figcaption></figure>
 			<figure><div class="shot"><img data-shot="proposal" width="1560" height="760" alt="A proposal to accept or refuse."></div><figcaption data-t="g2">A proposal to review</figcaption></figure>
@@ -453,19 +486,22 @@ footer a { color: var(--muted); }
 				<div>
 					<h3 data-t="now">Today</h3>
 					<ul class="mini">
-						<li data-t="r1">Contacts, calendar and location history</li>
-						<li data-t="r2">An AI connected in one click, with its rights</li>
-						<li data-t="r3">Proposals to review, history, undo</li>
-						<li data-t="r4">Agenda, timeline, map, graph and summaries</li>
+						<li data-t="r1">Contacts, calendars and location history, synced with CalDAV and CardDAV</li>
+						<li data-t="r6">Home Assistant, Jellyfin and Immich</li>
+						<li data-t="r2">An AI connected in one click, with its rights, and claude.ai through your home server</li>
+						<li data-t="r3">Proposals to review, history, undo; reminders and notes</li>
+						<li data-t="r4">Agenda, map, everything around someone, summaries</li>
+						<li data-t="r9">On a home server, with Docker</li>
 					</ul>
 				</div>
 				<div>
 					<h3 data-t="next">Next</h3>
 					<ul class="mini later">
-						<li data-t="r5">Synced calendars and contacts (CalDAV, CardDAV)</li>
-						<li data-t="r6">Jellyfin, Immich, Home Assistant</li>
+						<li data-t="r5">More connectors: music, films, books, sport, health</li>
+						<li data-t="r10">A kit to write your own connector</li>
+						<li data-t="r11">Your year in review</li>
 						<li data-t="r7">Search by meaning, with a local model</li>
-						<li data-t="r8">Your phone</li>
+						<li data-t="r8">An app for your phone</li>
 					</ul>
 				</div>
 			</div>
@@ -477,13 +513,15 @@ footer a { color: var(--muted); }
 			<h2 id="t-q" data-t="h2q">Questions</h2>
 			<div class="faq">
 				<details open><summary data-t="q1s">Does my data go to a server?</summary><p data-t="q1a">No. Your memory stays in a folder on your computer. An online AI only receives what you opened to it, when it asks.</p></details>
-				<details><summary data-t="q2s">Which AI can I use?</summary><p data-t="q2a">Any AI app that speaks the Model Context Protocol: Claude Desktop, LM Studio and others. A model running on your own computer works too.</p></details>
+				<details><summary data-t="q2s">Which AI can I use?</summary><p data-t="q2a">Any AI app that speaks the Model Context Protocol. Ipse sets up Claude Desktop, Claude Code, LM Studio, Cursor, VS Code, Windsurf, Zed and Goose in one click, and gives what to paste for the others. A model running on your own computer works too.</p></details>
+				<details><summary data-t="q9s">Can I use it from my phone, or from claude.ai?</summary><p data-t="q9a">Yes, through a home server: run Ipse on a NAS or a small computer at home with Docker, reach it over HTTPS (Tailscale Funnel or Cloudflare Tunnel, for instance), and add it to claude.ai as a custom connector. Claude then reaches your memory on the web and in its phone app, after you approve it on Ipse's own page. There is no Ipse app for the phone yet. <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/self-hosting.md">Home server guide</a></p></details>
 				<details><summary data-t="q8s">What do I ask it first?</summary><p data-t="q8a">Whatever you would ask a friend who remembers everything. Ipse also gives your AI ready-made prompts, in its menu: <em>Prepare my day</em>, <em>Summarize my month</em>, <em>What do you know about…</em></p></details>
 				<details><summary data-t="q3s">What does my AI write, exactly?</summary><p data-t="q3a">Proposals only: a fact, a summary, a merge. Nothing is written until you accept, every change is kept in the history, and any of them can be undone.</p></details>
+				<details><summary data-t="q10s">How do I back up my memory?</summary><p data-t="q10a">Like any folder: Time Machine, File History or Syncthing. Your memory is also a git repository, with its history. Settings → Your memory → Export as .zip saves it in one file. <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/install.md#back-up-your-memory">Backups</a></p></details>
 				<details><summary data-t="q4s">What if I stop using Ipse?</summary><p data-t="q4a">Your files stay where they are, readable in any text editor.</p></details>
 				<details><summary data-t="q5s">Is it free?</summary><p data-t="q5a">Yes. The code is open source, under the Apache 2.0 license.</p></details>
 				<details><summary data-t="q6s">Why does my system show a warning?</summary><p data-t="q6a">The installers are not signed yet, because certificates cost money. The code is open and every release is built in public by GitHub Actions from that code; the install guide shows how to open Ipse past the warning.</p></details>
-				<details><summary data-t="q7s">How can I give feedback or help?</summary><p data-t="q7a">Ask questions and share ideas in <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, report bugs in the <a href="https://github.com/Loren844/ipse/issues">issues</a>. Code contributions are not open yet: connectors will open first, with a kit to write them.</p></details>
+				<details><summary data-t="q7s">How can I give feedback or help?</summary><p data-t="q7a">Ask questions and share ideas in <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, report bugs in the <a href="https://github.com/Loren844/ipse/issues">issues</a>. Code contributions open with connectors: a kit to write your own, in any language, is the next step, so that what you use can feed your memory.</p></details>
 			</div>
 		</div>
 	</section>
@@ -514,19 +552,25 @@ footer a { color: var(--muted); }
 
 <script>
 	const FR = {
-		navRemember: 'Comment il se souvient', navRights: 'Vos règles', navSee: 'Voir l’app', langLabel: 'Langue', download: 'Télécharger',
+		navTrailer: 'La vidéo', navRemember: 'Comment il se souvient', navRights: 'Vos règles', navSee: 'Voir l’app', langLabel: 'Langue', download: 'Télécharger',
 		kicker: 'Pour Windows, macOS et Linux · ouvert et gratuit',
 		h1: 'La mémoire de votre vie, sur votre ordinateur.',
 		sub: 'Ipse garde vos proches, vos journées et vos lieux dans un dossier qui vous appartient. Votre IA lit ce que vous lui ouvrez, retient ce que vous lui dites, et ne change rien sans votre accord.',
-		more: 'Voir comment ça marche', weekTitle: 'Cette semaine', weekNote: 'inventée, telle qu’Ipse la garde',
+		more: 'Voir la vidéo · 1 min', weekTitle: 'Cette semaine', weekNote: 'inventée, telle qu’Ipse la garde',
 		l1d: 'Jeu. 19 novembre', l1t: 'Déjeuner avec Bastien', l1n1: 'Noté par Claude, accepté', l1n2: 'Bastien prépare un marathon au printemps.',
 		l2d: 'Aujourd’hui', l2t: 'Point d’équipe, 9 h 30', l3d: 'Sam. 28 novembre', l3t: 'Dîner chez Jade', l4d: 'Dim. 29 novembre', l4t: 'Déjeuner chez Maman',
 		worksWith: 'Fonctionne avec',
+		h2trailer: 'Ipse en une minute.', trailerNote: 'Avec le son. Les personnes sont inventées, comme celles de la mémoire de démonstration.',
+		asksTitle: 'Ce qu’on lui demande',
+		ask1: 'Qu’est-ce que je fais ce week-end, et avec qui ?', ask1s: 'Votre agenda, les personnes qui seront là, et ce que vous savez d’elles.',
+		ask2: 'Rappelle-moi jeudi d’appeler Maman.', ask2s: 'Un rappel dans votre mémoire ; votre IA vous en parle le jour venu.',
+		ask3: 'Qui ai-je le plus vu cette année ?', ask3s: 'Compté d’après votre agenda, réunions de travail à part.',
+		ask4: 'Retiens que Margaux est allergique aux noix.', ask4s: 'Une proposition que vous acceptez une fois, pour toutes vos IA.',
 		h2problem: 'Chaque conversation repart de zéro.',
 		problem: 'Votre IA ne sait pas qui est Jade, où vous étiez samedi, ni que Bastien prépare un marathon. Vous pourriez tout confier à un service en ligne, ou tout répéter à chaque fois. Ipse est la troisième voie.',
 		without: 'Sans Ipse', with: 'Avec Ipse', q1: 'Quand ai-je vu Jade pour la dernière fois ?', q1b: 'Quand ai-je vu Jade pour la dernière fois ?',
 		a1: 'Je n’ai pas accès à votre agenda ni à vos contacts. Pouvez-vous me donner plus de détails ?',
-		a2: 'Samedi dernier, au <b>dîner chez Jade</b>, avec Margaux Roussel.',
+		a2: 'Samedi dernier, au <b>Dîner chez Jade</b>, avec Margaux Roussel.',
 		k2: 'Plus que ce que savent vos apps', h2remember: 'Dites-le une fois à votre IA. Ipse s’en souvient.',
 		remember: 'Les connecteurs apportent ce que vos apps savent déjà. Le reste vient de vos conversations : votre IA l’écrit dans votre mémoire sous forme de proposition, et il reste là pour toutes vos IA, demain comme dans un an.',
 		kf1: 'Des faits sur vos proches', kf1s: '« Elle est allergique aux noix. » « Il déménage à Lyon en mars. »',
@@ -534,10 +578,13 @@ footer a { color: var(--muted); }
 		kf3: 'Une mémoire mieux rangée', kf3s: 'Deux fiches de la même personne fusionnées, « Maman » reliée à son nom complet.',
 		c1: 'Au fait, Bastien prépare un marathon au printemps.', c2: 'Bonne chance à lui. J’ai proposé de l’ajouter à la fiche de Bastien.',
 		pTitle: 'Bastien en a parlé hier.', pBy: 'Proposée par Claude', pFact: 'Prépare un marathon au printemps.', accept: 'Accepter', refuse: 'Refuser', undo: 'Annuler',
-		h2thread: 'Votre vie, sur un fil.', thread: 'Ipse lit ce que vous avez déjà et le range en fiches : des personnes, des lieux, des journées. Les fichiers importés sont lus, pas copiés, et rien n’est envoyé ailleurs.',
-		s1: 'Vos contacts', s1i: 'deviennent des personnes, avec ce que vous savez de chacune.', s1f: 'fichier .vcf, bientôt synchronisé (CardDAV)',
-		s2: 'Votre agenda', s2i: 'devient des journées, avec qui était là.', s2f: 'fichier .ics ou lien, tenu à jour',
+		h2thread: 'Votre vie, sur un fil.', thread: 'Ipse lit ce que vous avez déjà et le range en fiches : des personnes, des lieux, des journées. Les fichiers importés sont lus, pas copiés, vos comptes et vos serveurs sont synchronisés tant que l’app tourne, et rien n’est envoyé ailleurs.',
+		s1: 'Vos contacts', s1i: 'deviennent des personnes, avec ce que vous savez de chacune.', s1f: 'fichier .vcf, ou un compte iCloud, Fastmail ou CardDAV, tenu à jour',
+		s2: 'Votre agenda', s2i: 'devient des journées, avec qui était là.', s2f: 'fichier .ics, lien ou compte CalDAV, tenu à jour',
 		s3: 'Vos lieux', s3i: 'deviennent des lieux, et où vous voyez chacun.', s3f: 'historique des positions Google Maps',
+		s4i: 'dit quand vous êtes chez vous et, si vous le voulez, où va votre téléphone.', s4f: 'votre propre serveur, en lecture seule',
+		s5i: 'dit ce que vous regardez, et quand.', s5f: 'votre propre serveur, en lecture seule',
+		s6i: 'dit qui est sur vos photos, et quand vous avez été photographiés ensemble pour la dernière fois.', s6f: 'votre propre serveur ; aucune photo n’est copiée',
 		k3: 'Vos règles', h2rights: 'Chaque IA voit ce que vous lui ouvrez.',
 		rights: 'Catégorie par catégorie, en lecture ou en proposition. Ipse vérifie ces droits avant de répondre ; ce n’est pas une demande polie faite à l’IA.',
 		rightsNote: 'Santé, maison, position et vie privée restent fermées tant que vous ne les ouvrez pas, IA par IA.',
@@ -549,11 +596,16 @@ footer a { color: var(--muted); }
 		k4: 'L’app', h2see: 'Voir Ipse.', see: 'L’app telle qu’elle est aujourd’hui, sur la mémoire de démonstration : des personnes et des journées inventées. Essayez-la : au premier lancement, choisissez « Essayer avec une mémoire inventée ».',
 		g1: 'Toute votre mémoire', g2: 'Une proposition à revoir', g3: 'Les droits d’une IA',
 		h2road: 'Ce qu’Ipse fait aujourd’hui, et ce qui vient.', now: 'Aujourd’hui', next: 'Ensuite',
-		r1: 'Contacts, agenda et historique des positions', r2: 'Une IA connectée en un clic, avec ses droits', r3: 'Propositions à revoir, historique, annulation', r4: 'Agenda, frise, carte, graphe et résumés',
-		r5: 'Agendas et contacts synchronisés (CalDAV, CardDAV)', r6: 'Jellyfin, Immich, Home Assistant', r7: 'Recherche par le sens, avec un modèle local', r8: 'Le téléphone',
+		r1: 'Contacts, agendas et historique des positions, synchronisés en CalDAV et CardDAV', r6: 'Home Assistant, Jellyfin et Immich',
+		r2: 'Une IA connectée en un clic, avec ses droits, et claude.ai par votre serveur maison', r3: 'Propositions à revoir, historique, annulation ; rappels et notes',
+		r4: 'Agenda, carte, tout autour de quelqu’un, résumés', r9: 'Sur un serveur maison, avec Docker',
+		r5: 'Plus de connecteurs : musique, films, livres, sport, santé', r10: 'Un kit pour écrire votre propre connecteur', r11: 'Votre année en rétrospective',
+		r7: 'Recherche par le sens, avec un modèle local', r8: 'Une app pour le téléphone',
 		h2q: 'Questions',
 		q1s: 'Mes données partent-elles sur un serveur ?', q1a: 'Non. Votre mémoire reste dans un dossier sur votre ordinateur. Une IA en ligne ne reçoit que ce que vous lui avez ouvert, au moment où elle le demande.',
-		q2s: 'Quelle IA puis-je utiliser ?', q2a: 'Toute app d’IA compatible avec le Model Context Protocol : Claude Desktop, LM Studio et d’autres. Un modèle qui tourne sur votre ordinateur marche aussi.',
+		q2s: 'Quelle IA puis-je utiliser ?', q2a: 'Toute app d’IA compatible avec le Model Context Protocol. Ipse configure Claude Desktop, Claude Code, LM Studio, Cursor, VS Code, Windsurf, Zed et Goose en un clic, et donne quoi coller pour les autres. Un modèle qui tourne sur votre ordinateur marche aussi.',
+		q9s: 'Puis-je m’en servir depuis mon téléphone, ou depuis claude.ai ?', q9a: 'Oui, par un serveur maison : faites tourner Ipse sur un NAS ou un petit ordinateur chez vous avec Docker, rendez-le joignable en HTTPS (Tailscale Funnel ou Cloudflare Tunnel, par exemple), et ajoutez-le à claude.ai comme connecteur personnalisé. Claude lit alors votre mémoire sur le web et dans son app pour téléphone, une fois que vous l’avez approuvé sur la page d’Ipse. Il n’y a pas encore d’app Ipse pour le téléphone. <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/self-hosting.md">Guide du serveur maison</a>',
+		q10s: 'Comment sauvegarder ma mémoire ?', q10a: 'Comme n’importe quel dossier : Time Machine, Historique des fichiers ou Syncthing. Votre mémoire est aussi un dépôt git, avec son historique. Réglages → Votre mémoire → Exporter en .zip l’enregistre en un seul fichier. <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/install.md#back-up-your-memory">Sauvegardes</a>',
 		q8s: 'Que lui demander d’abord ?', q8a: 'Ce que vous demanderiez à un ami qui se souvient de tout. Ipse donne aussi à votre IA des invites toutes prêtes, dans son menu : <em>Prépare ma journée</em>, <em>Résume mon mois</em>, <em>Que sais-tu de…</em>',
 		q3s: 'Qu’est-ce que mon IA écrit, exactement ?', q3a: 'Des propositions seulement : un fait, un résumé, une fusion. Rien n’est écrit avant votre accord, tout reste dans l’historique, et tout s’annule.',
 		q4s: 'Que se passe-t-il si j’arrête Ipse ?', q4a: 'Vos fichiers restent où ils sont, lisibles dans n’importe quel éditeur de texte.',
@@ -562,11 +614,11 @@ footer a { color: var(--muted); }
 		foot: 'Ipse, du latin « soi-même ». Code ouvert, licence Apache 2.0.', privacy: 'Confidentialité', devs: 'Pour les développeurs', community: 'Communauté', bug: 'Signaler un bug',
 		unsigned: 'Les installeurs ne sont pas encore signés (la signature est payante, et Ipse est gratuit). La première fois, macOS ou Windows vous avertit : sur macOS, ouvrez Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même ; sur Windows, cliquez sur Informations complémentaires, puis Exécuter quand même. <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/install.md">Guide d’installation</a>',
 		q6s: 'Pourquoi mon système affiche-t-il un avertissement ?', q6a: 'Les installeurs ne sont pas encore signés, car les certificats sont payants. Le code est ouvert et chaque version est construite publiquement par GitHub Actions à partir de ce code ; le guide d’installation montre comment ouvrir Ipse malgré l’avertissement.',
-		q7s: 'Comment donner mon avis ou aider ?', q7a: 'Posez vos questions et vos idées dans les <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, signalez un bug dans les <a href="https://github.com/Loren844/ipse/issues">issues</a>. Les contributions de code ne sont pas encore ouvertes : les connecteurs ouvriront en premier, avec un kit pour les écrire.'
+		q7s: 'Comment donner mon avis ou aider ?', q7a: 'Posez vos questions et vos idées dans les <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, signalez un bug dans les <a href="https://github.com/Loren844/ipse/issues">issues</a>. Les contributions de code s’ouvrent avec les connecteurs : un kit pour écrire le vôtre, dans le langage de votre choix, est la prochaine étape, pour que ce que vous utilisez nourrisse votre mémoire.'
 	};
 	const DYN = {
 		en: { dl: (os) => os ? `Download for ${os}` : 'Download Ipse', accepted: 'Added to Aaron’s file.', refused: 'Refused: nothing was written.',
-			both: 'On Saturday night you were at Isabella’s, for dinner with Nora.', cal: 'Your calendar says “Dinner at Isabella’s” on Saturday at 8 pm. I can’t see your location.',
+			both: 'On Saturday night you were at Isabella’s, for dinner with Nora.', cal: 'Your calendar says “Dinner at Isabella” on Saturday at 8 pm. I can’t see your location.',
 			loc: 'Your location puts you at Isabella’s on Saturday night. I can’t see your calendar.', none: 'I have access to neither your calendar nor your location.' },
 		fr: { dl: (os) => os ? `Télécharger pour ${os}` : 'Télécharger Ipse', accepted: 'Ajouté à la fiche de Bastien.', refused: 'Refusée : rien n’a été écrit.',
 			both: 'Samedi soir, vous étiez chez Jade, pour le dîner avec Margaux.', cal: 'Votre agenda dit « Dîner chez Jade » samedi à 20 h. Je ne vois pas votre position.',
@@ -574,7 +626,7 @@ footer a { color: var(--muted); }
 	};
 	// Names in the story follow the demo memory of each language.
 	const FR_NAMES = [['Aaron Morris', 'Bastien Clément'], ['SR</i>Stella', 'EG</i>Elsa'], ['ML</i>Maya', 'NF</i>Noé'], ['LA</i>Levi', 'OM</i>Oscar'], ['ID</i>Isabella', 'JP</i>Jade'], ['NP</i>Nora', 'MR</i>Margaux'],
-		['isabella-davis.md', 'jade-petit.md'], ['aaron-morris.md', 'bastien-clement.md'], ['isabellas-place.md', 'chez-jade.md'], ['2026-11-28-dinner-at-isabellas.md', '2026-11-28-diner-chez-jade.md']];
+		['isabella-davis.md', 'jade-petit.md'], ['aaron-morris.md', 'bastien-clement.md'], ['isabellas-place.md', 'chez-jade.md'], ['2026-11-28-dinner-at-isabella.md', '2026-11-28-diner-chez-jade.md']];
 
 	const EN = {};
 	const nodes = [...document.querySelectorAll('[data-t]')];
@@ -607,7 +659,18 @@ footer a { color: var(--muted); }
 		decide(proposal.dataset.state, false);
 		reply();
 		shots();
+		trailer();
 		try { localStorage.setItem('lang', l); } catch {}
+	}
+
+	// The trailer follows the page's language, unless it is playing.
+	const video = document.getElementById('trailer-video');
+	function trailer() {
+		const src = `video/trailer-${lang}.mp4`;
+		if (video.currentSrc.endsWith(src) || !video.paused) return;
+		video.poster = `video/trailer-${lang}.webp`;
+		video.querySelector('source').src = src;
+		video.load();
 	}
 
 	// The proposal: accept or refuse, then undo.
