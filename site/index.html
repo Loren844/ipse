@@ -492,13 +492,14 @@ footer a { color: var(--muted); }
 						<li data-t="r3">Proposals to review, history, undo; reminders and notes</li>
 						<li data-t="r4">Agenda, map, everything around someone, summaries</li>
 						<li data-t="r9">On a home server, with Docker</li>
+						<li data-t="r12">Sensitive categories encrypted on disk, and an export as a .zip</li>
+						<li data-t="r10">A kit to write your own connector, in any language</li>
 					</ul>
 				</div>
 				<div>
 					<h3 data-t="next">Next</h3>
 					<ul class="mini later">
 						<li data-t="r5">More connectors: music, films, books, sport, health</li>
-						<li data-t="r10">A kit to write your own connector</li>
 						<li data-t="r11">Your year in review</li>
 						<li data-t="r7">Search by meaning, with a local model</li>
 						<li data-t="r8">An app for your phone</li>
@@ -521,7 +522,7 @@ footer a { color: var(--muted); }
 				<details><summary data-t="q4s">What if I stop using Ipse?</summary><p data-t="q4a">Your files stay where they are, readable in any text editor.</p></details>
 				<details><summary data-t="q5s">Is it free?</summary><p data-t="q5a">Yes. The code is open source, under the Apache 2.0 license.</p></details>
 				<details><summary data-t="q6s">Why does my system show a warning?</summary><p data-t="q6a">The installers are not signed yet, because certificates cost money. The code is open and every release is built in public by GitHub Actions from that code; the install guide shows how to open Ipse past the warning.</p></details>
-				<details><summary data-t="q7s">How can I give feedback or help?</summary><p data-t="q7a">Ask questions and share ideas in <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, report bugs in the <a href="https://github.com/Loren844/ipse/issues">issues</a>. Code contributions open with connectors: a kit to write your own, in any language, is the next step, so that what you use can feed your memory.</p></details>
+				<details><summary data-t="q7s">How can I give feedback or help?</summary><p data-t="q7a">Ask questions and share ideas in <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, report bugs in the <a href="https://github.com/Loren844/ipse/issues">issues</a>. Code contributions open with connectors: <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/write-a-connector.md">write your own</a>, in any language, so that what you use can feed your memory.</p></details>
 			</div>
 		</div>
 	</section>
@@ -599,7 +600,8 @@ footer a { color: var(--muted); }
 		r1: 'Contacts, agendas et historique des positions, synchronisés en CalDAV et CardDAV', r6: 'Home Assistant, Jellyfin et Immich',
 		r2: 'Une IA connectée en un clic, avec ses droits, et claude.ai par votre serveur maison', r3: 'Propositions à revoir, historique, annulation ; rappels et notes',
 		r4: 'Agenda, carte, tout autour de quelqu’un, résumés', r9: 'Sur un serveur maison, avec Docker',
-		r5: 'Plus de connecteurs : musique, films, livres, sport, santé', r10: 'Un kit pour écrire votre propre connecteur', r11: 'Votre année en rétrospective',
+		r12: 'Catégories sensibles chiffrées sur le disque, et un export en .zip', r10: 'Un kit pour écrire votre propre connecteur, dans le langage de votre choix',
+		r5: 'Plus de connecteurs : musique, films, livres, sport, santé', r11: 'Votre année en rétrospective',
 		r7: 'Recherche par le sens, avec un modèle local', r8: 'Une app pour le téléphone',
 		h2q: 'Questions',
 		q1s: 'Mes données partent-elles sur un serveur ?', q1a: 'Non. Votre mémoire reste dans un dossier sur votre ordinateur. Une IA en ligne ne reçoit que ce que vous lui avez ouvert, au moment où elle le demande.',
@@ -614,7 +616,7 @@ footer a { color: var(--muted); }
 		foot: 'Ipse, du latin « soi-même ». Code ouvert, licence Apache 2.0.', privacy: 'Confidentialité', devs: 'Pour les développeurs', community: 'Communauté', bug: 'Signaler un bug',
 		unsigned: 'Les installeurs ne sont pas encore signés (la signature est payante, et Ipse est gratuit). La première fois, macOS ou Windows vous avertit : sur macOS, ouvrez Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même ; sur Windows, cliquez sur Informations complémentaires, puis Exécuter quand même. <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/install.md">Guide d’installation</a>',
 		q6s: 'Pourquoi mon système affiche-t-il un avertissement ?', q6a: 'Les installeurs ne sont pas encore signés, car les certificats sont payants. Le code est ouvert et chaque version est construite publiquement par GitHub Actions à partir de ce code ; le guide d’installation montre comment ouvrir Ipse malgré l’avertissement.',
-		q7s: 'Comment donner mon avis ou aider ?', q7a: 'Posez vos questions et vos idées dans les <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, signalez un bug dans les <a href="https://github.com/Loren844/ipse/issues">issues</a>. Les contributions de code s’ouvrent avec les connecteurs : un kit pour écrire le vôtre, dans le langage de votre choix, est la prochaine étape, pour que ce que vous utilisez nourrisse votre mémoire.'
+		q7s: 'Comment donner mon avis ou aider ?', q7a: 'Posez vos questions et vos idées dans les <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, signalez un bug dans les <a href="https://github.com/Loren844/ipse/issues">issues</a>. Les contributions de code s’ouvrent avec les connecteurs : <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/write-a-connector.md">écrivez le vôtre</a>, dans le langage de votre choix, pour que ce que vous utilisez nourrisse votre mémoire.'
 	};
 	const DYN = {
 		en: { dl: (os) => os ? `Download for ${os}` : 'Download Ipse', accepted: 'Added to Aaron’s file.', refused: 'Refused: nothing was written.',

@@ -7,10 +7,17 @@ What changed in each version of Ipse, for the people who use it. The format foll
 ### Added
 
 - **Google and Microsoft accounts, without exporting a file**: **Sources → Google** or **Sources → Microsoft** opens the provider's own sign-in page in your browser; you agree, and your calendars and contacts stay in sync, each event with its guests, only what changed read each time. Ipse never sees your password, only reads, and keeps its access in your system's keychain; disconnecting forgets it (and revokes it at Google). Events and contacts already imported from a file are found again, not doubled. Also `ipse google add | list | remove` and `ipse microsoft add | list | remove` ([#271](https://github.com/Loren844/ipse/issues/271)).
+
+## 0.5.2 - 2026-12-02
+
+Connectors open to everyone: a kit to write one in any language, with a template in Python and `ipse check-connector`, which says whether it follows the protocol. The desktop app opens a memory kept on a home server, your memory leaves as one .zip, and a sensitive category can be encrypted on disk, with a recovery phrase. The memory's format does not change: a 0.5.1 memory opens as it is, and a category is encrypted only when you ask. 0.5.1 offers this version in the app.
+
+### Added
+
+- **Write a connector, in any language**: connectors are open to contributions. [Write a connector](docs/guide/write-a-connector.md) is the kit: a template in Python, standard library only, to copy into a repository of your own, the rules a connector follows, and `ipse check-connector`, which reads its manifest, runs it as Ipse would on a throwaway memory, shows the files it would make, and fails when it breaks the protocol or sends the same items twice ([#330](https://github.com/Loren844/ipse/issues/330)).
 - **Open a memory on a server from the desktop app**: on the first screen, **Open a memory on a server** takes the address of an Ipse that runs with `ipse serve` (a NAS, a home server) and its access code, kept in your system's keychain. The app then opens that memory as if it were on your computer, and **Connect an AI** shows the address and code to give your AI apps. An `http` address is accepted with a warning, for a network you trust ([#317](https://github.com/Loren844/ipse/issues/317)).
 - **Export your memory as a .zip**: **Settings → Your memory → Export as .zip**, or `ipse export memory.zip`, saves the folder and its history in one file, without the search index, where you choose. It lists the sources to connect again where you open it, since their secrets stay in your keychain ([#267](https://github.com/Loren844/ipse/issues/267)).
 - **Encrypt a sensitive category**: in **Connected AIs**, each sensitive category (health, location, home, private) can be encrypted on disk with a key kept in your system's keychain and written down once as a 24-word recovery phrase. Ipse, your AIs and search read it as before on this computer; another computer asks for the phrase once. Earlier versions in clear can be removed from the history, and `ipse decrypt --all --to <folder>` makes a copy in clear if you leave Ipse. Also `ipse category list | encrypt | decrypt | unlock | forget-history` ([#278](https://github.com/Loren844/ipse/issues/278), decision 0021).
-- **Write a connector, in any language**: connectors are open to contributions. [Write a connector](docs/guide/write-a-connector.md) is the kit: a template in Python, standard library only, to copy into a repository of your own, the rules a connector follows, and `ipse check-connector`, which reads its manifest, runs it as Ipse would on a throwaway memory, shows the files it would make, and fails when it breaks the protocol or sends the same items twice ([#330](https://github.com/Loren844/ipse/issues/330)).
 
 ### Changed
 

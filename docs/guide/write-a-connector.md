@@ -58,6 +58,8 @@ Rules every connector follows:
 
 ## 4. Check it
 
+`ipse check-connector` comes with Ipse 0.5.2 and later. The [desktop app](install.md) installs the `ipse` command beside it; without the app, [one line](getting-started.md#with-the-command-line) installs the command alone.
+
 ```sh
 ipse check-connector connector.toml --file sample/events.csv
 ```
