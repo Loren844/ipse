@@ -263,6 +263,7 @@ impl Proposals<'_> {
         ) = (stem, &mut change)
             && file_type != "event"
             && to_file_stem(stem).as_deref() == Some(stem)
+            && !crate::vault::naming::reserved_on_windows(stem)
         {
             let folder = file.split('/').next().unwrap_or_default().to_owned();
             let wanted = format!("{folder}/{stem}.md");
