@@ -142,10 +142,9 @@ In a memory of 22 000 files, the graph around a file opens in under half a secon
 - ✅ **Your AI remembers** ([0.4.0](https://github.com/Loren844/ipse/releases/tag/v0.4.0)): *"remember this about me"* becomes a file of your memory; reminders your AI tells you about when they are due; one AI allowed to create files without waiting, each undone in one click; a guide to open your memory in [Obsidian](docs/guide/obsidian.md).
 - ✅ **Your own servers** ([0.5.0](https://github.com/Loren844/ipse/releases/tag/v0.5.0)): Home Assistant (when you are at home, and where your phone goes), Jellyfin (what you watch), Immich (who is on your photos); Ipse on a [home server](docs/guide/self-hosting.md) with `ipse serve` and a Docker image, behind an access code.
 - ✅ **More AIs, around someone** ([0.5.1](https://github.com/Loren844/ipse/releases/tag/v0.5.1)): claude.ai on the web and the phone, through a home server; Cursor, VS Code, Windsurf, Zed and Goose in one click; an AI that notes on its own what lasts; notes of the day without an AI; one screen with everything around a person or a place; search that says what each result is.
-- 🔜 **Next version** (merged, not released yet): a memory on a server opened from the desktop app, an export as a .zip, sensitive categories encrypted on disk.
+- ✅ **Open to connectors** ([0.5.2](https://github.com/Loren844/ipse/releases/tag/v0.5.2)): a [kit to write a connector](docs/guide/write-a-connector.md) in any language, with a Python template and `ipse check-connector`; a memory on a home server opened from the desktop app; your memory exported as one .zip; sensitive categories encrypted on disk, with a recovery phrase.
 - 🔜 **Launch**: the public launch of the desktop app.
 - 🔜 **More connectors**: Spotify, Last.fm, Trakt, Letterboxd, books, Apple Health, Strava, Readwise, Wardrowbe ([#247](https://github.com/Loren844/ipse/issues/247) to [#254](https://github.com/Loren844/ipse/issues/254), [#242](https://github.com/Loren844/ipse/issues/242)), and Google and Microsoft accounts without exporting a file ([#271](https://github.com/Loren844/ipse/issues/271)).
-- 🔜 **A kit to write a connector**, in any language: the way outside contributions open.
 - 🔜 **Reminders and birthdays as notifications** ([#263](https://github.com/Loren844/ipse/issues/263)), and **your year in review** ([#279](https://github.com/Loren844/ipse/issues/279)).
 - 🔜 **Semantic search** with a model that runs on your computer, as an option.
 - 🔜 **Mobile**: sync and quick capture.
@@ -154,7 +153,7 @@ In a memory of 22 000 files, the graph around a file opens in under half a secon
 
 ## 🤝 Contributing
 
-Outside code contributions open with connectors: a kit to write one in any language comes next. Until then, bug reports and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the repository layout and building from source, and [SECURITY.md](SECURITY.md) to report a flaw.
+Outside code contributions open with connectors: [write one](docs/guide/write-a-connector.md) in any language, in a repository of your own, and check it with `ipse check-connector`. Bug reports and ideas are welcome too. See [CONTRIBUTING.md](CONTRIBUTING.md) for the repository layout and building from source, and [SECURITY.md](SECURITY.md) to report a flaw.
 
 ## 📜 License
 
