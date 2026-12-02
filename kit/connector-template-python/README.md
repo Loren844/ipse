@@ -43,7 +43,7 @@ Nothing leaves the computer: it reads the file the person gives and sends its ro
 
 ## Trying it
 
-Requires Python 3.9 or later (standard library only) and Ipse 0.6 or later.
+Requires Python 3.9 or later (standard library only) and Ipse 0.5.2 or later, the first version with `ipse check-connector`.
 
 ```sh
 ipse check-connector connector.toml --file sample/events.csv
