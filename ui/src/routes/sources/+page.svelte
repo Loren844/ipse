@@ -261,7 +261,7 @@
 			}
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: actionFailed() };
 		}
 		working = null;
 		signInPage = null;
