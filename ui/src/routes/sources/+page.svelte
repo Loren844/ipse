@@ -8,7 +8,7 @@
 	import { page } from '$app/state';
 	import FirstVisit from '#lib/FirstVisit.svelte';
 	import { api, SessionEnded, type SourcesChange, type SourcesView, type SourceView } from '#lib/api.ts';
-	import { app } from '#lib/app.svelte.ts';
+	import { app, actionFailed } from '#lib/app.svelte.ts';
 	import Confirm, { type Question } from '#lib/Confirm.svelte';
 	import { ago, runCounts } from '#lib/format.ts';
 	import { i18n } from '#lib/i18n.svelte.ts';
@@ -169,7 +169,7 @@
 			await app.refresh();
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: actionFailed() };
 		}
 		working = null;
 		return change;

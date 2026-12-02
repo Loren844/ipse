@@ -33,6 +33,12 @@ class App {
 
 export const app = new App();
 
+/** What a failed write says: where to read why, in the app, on a server or in a terminal (issue #337). */
+export function actionFailed(): string {
+	if (app.state.kind === 'ready' && app.state.info.served) return i18n.t.actionFailedServed;
+	return inApp ? i18n.t.actionFailedApp : i18n.t.actionFailed;
+}
+
 /** Whether the interface runs in the desktop app's window rather than in a browser. */
 export const inApp = typeof window !== 'undefined' && window.ipseApp !== undefined;
 
@@ -45,7 +51,9 @@ export const appLinks = {
 	/** Install the new version the app found, then restart (issue #156). */
 	install: '/app/update/install',
 	/** Not now: the app stops showing it until its next check. */
-	later: '/app/update/later'
+	later: '/app/update/later',
+	/** The folder of the app's log (issue #337). */
+	logs: '/app/logs'
 };
 
 /** The desktop app's own settings: system notifications, starting with the computer,

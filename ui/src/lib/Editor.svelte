@@ -36,7 +36,7 @@
 	// changed, as one change the person can undo from the history.
 	import { tick, untrack } from 'svelte';
 	import { Conflict, SessionEnded, type Draft } from './api.ts';
-	import { app } from './app.svelte.ts';
+	import { app, actionFailed } from './app.svelte.ts';
 	import { i18n } from './i18n.svelte.ts';
 	import LinkPicker, { type Picked } from './LinkPicker.svelte';
 	import ListInput from './ListInput.svelte';
@@ -160,7 +160,7 @@
 			await save(draft());
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			problem = error instanceof Conflict ? refusal(error.message) : i18n.t.actionFailed;
+			problem = error instanceof Conflict ? refusal(error.message) : actionFailed();
 		}
 		busy = false;
 	}

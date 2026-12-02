@@ -240,8 +240,11 @@ async fn open_in_window(app: &AppHandle, folder: PathBuf, words: &Words) -> Resu
     state.stop();
     let opened = folder.clone();
     let told = app.clone();
+    let logs = app.path().app_log_dir().ok();
     let (server, address) = tauri::async_runtime::spawn_blocking(move || {
-        Server::start(&opened, move |event| crate::prefs::notify(&told, &event))
+        Server::start(&opened, logs, move |event| {
+            crate::prefs::notify(&told, &event);
+        })
     })
     .await
     .map_err(|_| words.not_opened.to_owned())?

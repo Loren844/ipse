@@ -30,3 +30,9 @@ body:
     attributes:
       label: Ipse version and operating system
       placeholder: "0.0.1 on macOS 26"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "In the desktop app: Settings, Open the log, then paste the lines from around the problem. With `ipse serve`: `docker compose logs ipse`. Read them first: they name files of your memory."
+      render: text

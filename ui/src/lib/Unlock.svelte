@@ -2,7 +2,7 @@
 	// The recovery phrase given on a computer that does not have the memory's key yet
 	// (decision 0021): once, then the key stays in this computer's keychain.
 	import { api, Conflict, SessionEnded, type AisView } from './api.ts';
-	import { app } from './app.svelte.ts';
+	import { app, actionFailed } from './app.svelte.ts';
 	import { i18n } from './i18n.svelte.ts';
 	import Notice from './Notice.svelte';
 
@@ -25,7 +25,7 @@
 			await app.refresh();
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			problem = error instanceof Conflict ? i18n.t.unlockRefused : i18n.t.actionFailed;
+			problem = error instanceof Conflict ? i18n.t.unlockRefused : actionFailed();
 		}
 		busy = false;
 	}

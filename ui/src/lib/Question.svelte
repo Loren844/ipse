@@ -3,7 +3,7 @@
 	// nickname. What the memory knows helps the person remember; the answer completes
 	// the file, the old name stays as another name.
 	import { api, Conflict, SessionEnded, type QuestionsView, type QuestionView } from './api.ts';
-	import { app } from './app.svelte.ts';
+	import { app, actionFailed } from './app.svelte.ts';
 	import Face from './Face.svelte';
 	import { longDay, phone } from './format.ts';
 	import { i18n } from './i18n.svelte.ts';
@@ -31,7 +31,7 @@
 			done(await action(), 'done', success);
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			done(null, 'warn', error instanceof Conflict ? i18n.t.questionGone : i18n.t.actionFailed);
+			done(null, 'warn', error instanceof Conflict ? i18n.t.questionGone : actionFailed());
 		}
 		busy = false;
 	}
