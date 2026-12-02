@@ -56,14 +56,15 @@ pub fn state_log_path(vault: &Path, topic: &Topic, year: i16) -> PathBuf {
         .join(format!("{year:04}.md"))
 }
 
-/// `dir/stem.md`, or the first free `dir/stem-N.md`.
+/// `dir/stem.md`, or the first free `dir/stem-N.md`; always `stem-N` for a stem
+/// Windows reserves, like `con` (issue #339).
 ///
 /// # Errors
 ///
 /// As [`entity_path`].
 pub fn free_path(dir: &Path, stem: &str) -> Result<PathBuf> {
     let candidate = dir.join(format!("{stem}.md"));
-    if !exists(&candidate)? {
+    if !reserved_on_windows(stem) && !exists(&candidate)? {
         return Ok(candidate);
     }
     for n in 2..=MAX_SUFFIX {
@@ -77,6 +78,18 @@ pub fn free_path(dir: &Path, stem: &str) -> Result<PathBuf> {
         line: None,
         problem: "too many files share the same name in this folder".to_owned(),
     })
+}
+
+/// A name Windows keeps for a device, whatever the extension: `con.md` cannot be
+/// a file there.
+pub(crate) fn reserved_on_windows(stem: &str) -> bool {
+    const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
+    let stem = stem.to_ascii_lowercase();
+    DEVICES.contains(&stem.as_str())
+        || ["com", "lpt"].iter().any(|prefix| {
+            stem.strip_prefix(prefix)
+                .is_some_and(|n| n.len() == 1 && n.as_bytes()[0].is_ascii_digit() && n != "0")
+        })
 }
 
 fn exists(path: &Path) -> Result<bool> {
@@ -107,6 +120,30 @@ mod tests {
         std::fs::write(&second, "").unwrap();
         let third = entity_path(vault.path(), FileType::Person, Some("marie dupont"), &id).unwrap();
         assert_eq!(third, vault.path().join("people/marie-dupont-3.md"));
+    }
+
+    #[test]
+    fn never_a_name_windows_reserves() {
+        let vault = tempfile::tempdir().unwrap();
+        let id = Id::generate();
+        for (name, stem) in [
+            ("Con", "con-2"),
+            ("NUL", "nul-2"),
+            ("Aux", "aux-2"),
+            ("Prn", "prn-2"),
+            ("Com1", "com1-2"),
+            ("lpt9", "lpt9-2"),
+            ("Conrad", "conrad"),
+            ("Com10", "com10"),
+            ("Com0", "com0"),
+            ("Nul Part", "nul-part"),
+        ] {
+            assert_eq!(
+                entity_path(vault.path(), FileType::Person, Some(name), &id).unwrap(),
+                vault.path().join(format!("people/{stem}.md")),
+                "{name}"
+            );
+        }
     }
 
     #[test]
