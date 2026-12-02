@@ -18,6 +18,7 @@
 
 mod commands;
 mod download;
+mod log;
 mod memory;
 mod navigation;
 mod prefs;

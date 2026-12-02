@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
 	import { api, Conflict, SessionEnded, type DecisionView, type ProposalView } from '#lib/api.ts';
-	import { app } from '#lib/app.svelte.ts';
+	import { app, actionFailed } from '#lib/app.svelte.ts';
 	import Diff from '#lib/Diff.svelte';
 	import { ago, authorName } from '#lib/format.ts';
 	import { i18n } from '#lib/i18n.svelte.ts';
@@ -48,7 +48,7 @@
 			refusing = false;
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: error instanceof Conflict ? conflict : i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: error instanceof Conflict ? conflict : actionFailed() };
 		}
 		busy = false;
 		const [, inbox] = await Promise.all([proposal.load(() => api.proposal(id), true), api.proposals().catch(() => null), app.refresh()]);

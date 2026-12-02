@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
 	import { api, SessionEnded, type Draft, type EditView, type EventView, type FileView } from '#lib/api.ts';
-	import { app } from '#lib/app.svelte.ts';
+	import { app, actionFailed } from '#lib/app.svelte.ts';
 	import Confirm, { type Question } from '#lib/Confirm.svelte';
 	import FileEditor from '#lib/FileEditor.svelte';
 	import { fromSources, when } from '#lib/format.ts';
@@ -46,7 +46,7 @@
 			document.querySelector<HTMLElement>('#edit-title, #edit-markdown')?.focus();
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: actionFailed() };
 		}
 	}
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The history's changes: who, what, which files, and undo as a new change.
 	import { api, Conflict, SessionEnded, type ChangeLine } from './api.ts';
-	import { app } from './app.svelte.ts';
+	import { app, actionFailed } from './app.svelte.ts';
 	import Confirm, { type Question } from './Confirm.svelte';
 	import { ago, capitalize, sources } from './format.ts';
 	import { i18n } from './i18n.svelte.ts';
@@ -61,7 +61,7 @@
 			await app.refresh();
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.cannotUndoChange : i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.cannotUndoChange : actionFailed() };
 		}
 		busy = false;
 	}

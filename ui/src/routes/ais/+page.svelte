@@ -3,7 +3,7 @@
 	import { tick } from 'svelte';
 	import AiRights from '#lib/AiRights.svelte';
 	import { api, Conflict, SessionEnded, type AisView, type AiView, type CategoryView, type ConnectedView } from '#lib/api.ts';
-	import { app } from '#lib/app.svelte.ts';
+	import { app, actionFailed } from '#lib/app.svelte.ts';
 	import Confirm, { type Question } from '#lib/Confirm.svelte';
 	import Connect from '#lib/Connect.svelte';
 	import Encrypt from '#lib/Encrypt.svelte';
@@ -43,7 +43,7 @@
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
 			const refused = error instanceof Conflict ? (error.message.includes('left as it is') ? i18n.t.installRefused : i18n.t.refusedChange) : null;
-			outcome = { tone: 'warn', text: refused ?? i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: refused ?? actionFailed() };
 			await screen.load(() => api.ais(), true);
 		}
 		busy = false;

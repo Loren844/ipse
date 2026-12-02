@@ -1,7 +1,7 @@
 <script lang="ts">
 	import DiskState from '#lib/DiskState.svelte';
 	import { api, Conflict, SessionEnded, type SettingsView } from '#lib/api.ts';
-	import { app, appLinks, appSettings, inApp } from '#lib/app.svelte.ts';
+	import { app, appLinks, appSettings, inApp, actionFailed } from '#lib/app.svelte.ts';
 	import Copy from '#lib/Copy.svelte';
 	import { i18n, type Language } from '#lib/i18n.svelte.ts';
 	import Notice from '#lib/Notice.svelte';
@@ -97,7 +97,7 @@
 			await app.refresh();
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.settingsRefused : i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.settingsRefused : actionFailed() };
 		}
 		busy = false;
 	}
@@ -173,6 +173,10 @@
 					/>
 					<span>{i18n.t.checkUpdates}<span class="hint" id="updates-hint">{i18n.t.checkUpdatesHint}</span></span>
 				</label>
+			{/if}
+			{#if !served}
+				<p><a class="button" href={appLinks.logs}>{i18n.t.openLog}</a></p>
+				<p class="hint">{i18n.t.openLogHint}</p>
 			{/if}
 		</section>
 	{/if}

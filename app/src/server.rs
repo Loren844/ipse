@@ -94,8 +94,12 @@ impl Server {
     /// Starts `ipse ui --app` on the memory in `folder`; returns it with the one-time
     /// address for the window. `told` receives each [`Event`] it sends afterwards, on
     /// a thread of its own.
+    ///
+    /// What it writes to its error output afterwards goes to the log in `logs`
+    /// ([`crate::log`]), when given.
     pub(crate) fn start(
         folder: &Path,
+        logs: Option<PathBuf>,
         told: impl Fn(Event) + Send + 'static,
     ) -> Result<(Server, String), Failure> {
         let program = program().ok_or(Failure::Missing)?;
@@ -144,8 +148,11 @@ impl Server {
                 .read_to_string(&mut said);
             return Err(Failure::Said(said.trim().to_owned()));
         };
-        std::thread::spawn(move || {
-            let _ = std::io::copy(&mut BufReader::new(stderr), &mut std::io::sink());
+        std::thread::spawn(move || match logs {
+            Some(dir) => crate::log::keep(stderr, &dir),
+            None => {
+                let _ = std::io::copy(&mut BufReader::new(stderr), &mut std::io::sink());
+            }
         });
         let port = port_of(&address).ok_or_else(|| Failure::Said(String::new()))?;
         Ok((Server { child, input, port }, address))

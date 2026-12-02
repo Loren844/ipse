@@ -5,7 +5,8 @@
 //! screen), `/app/quit`, `/app/settings?notifications=on&start=off&updates=on` (the
 //! app's own settings, from the interface's Settings), and `/app/update/install` and
 //! `/app/update/later` (the person's answer to a new version), and
-//! `/app/server/refused` (the server refused the access code kept for it).
+//! `/app/server/refused` (the server refused the access code kept for it), and
+//! `/app/logs` (the folder of the app's log, issue #337).
 
 use tauri::{AppHandle, Manager as _, Url};
 use tauri_plugin_opener::OpenerExt as _;
@@ -38,6 +39,8 @@ pub(crate) enum Go {
     Later,
     /// The server refused the access code: forget it and ask for it again.
     Refused,
+    /// Show the folder of the app's log.
+    Logs,
     /// Open this address in the person's browser.
     Outside(Url),
 }
@@ -59,6 +62,7 @@ pub(crate) fn decide(url: &Url, port: Option<u16>, remote: Option<&Url>) -> Go {
             },
             "/app/update/install" => Go::Install,
             "/app/update/later" => Go::Later,
+            "/app/logs" => Go::Logs,
             crate::remote::REFUSED => Go::Refused,
             _ => Go::Allow,
         };
@@ -112,6 +116,17 @@ pub(crate) fn act(app: &AppHandle, go: Go) {
         Go::Install => crate::updates::install(app),
         Go::Later => crate::updates::later(app),
         Go::Refused => crate::commands::refused(app),
+        Go::Logs => {
+            if let Ok(dir) = app.path().app_log_dir() {
+                let _ = std::fs::create_dir_all(&dir);
+                let log = dir.join(crate::log::FILE);
+                let _ = if log.is_file() {
+                    app.opener().reveal_item_in_dir(&log)
+                } else {
+                    app.opener().open_path(dir.to_string_lossy(), None::<&str>)
+                };
+            }
+        }
         Go::Outside(url) => {
             let _ = app.opener().open_url(url.as_str(), None::<&str>);
         }
@@ -204,6 +219,10 @@ mod tests {
         assert_eq!(
             decide(&url("tauri://localhost/app/update/later"), None, None),
             Go::Later
+        );
+        assert_eq!(
+            decide(&url("http://127.0.0.1:4100/app/logs"), Some(4100), None),
+            Go::Logs
         );
         let elsewhere = url("https://example.org/app/update/install");
         assert_eq!(decide(&elsewhere, Some(4100), None), Go::Outside(elsewhere));

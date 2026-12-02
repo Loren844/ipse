@@ -12,7 +12,7 @@
 		type ProposalLine,
 		type QuestionsView
 	} from '#lib/api.ts';
-	import { app } from '#lib/app.svelte.ts';
+	import { app, actionFailed } from '#lib/app.svelte.ts';
 	import Empty from '#lib/Empty.svelte';
 	import { ago, authorName, dayOf, periodName } from '#lib/format.ts';
 	import { i18n } from '#lib/i18n.svelte.ts';
@@ -65,7 +65,7 @@
 				: { tone: 'done', text: i18n.t.accepted(accepted) };
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.alreadyDecided : i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.alreadyDecided : actionFailed() };
 		}
 		selected = [];
 		busy = false;
@@ -82,7 +82,7 @@
 			outcome = { tone: 'done', text: yes ? i18n.t.autoOn(o.name, what) : i18n.t.offerDeclined };
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: actionFailed() };
 		}
 		busy = false;
 		await inbox.load(() => api.proposals(), true);
@@ -96,7 +96,7 @@
 			outcome = { tone: 'done', text: i18n.t.undoneNow };
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.alreadyDecided : i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.alreadyDecided : actionFailed() };
 		}
 		busy = false;
 		await Promise.all([inbox.load(() => api.proposals(), true), app.refresh()]);

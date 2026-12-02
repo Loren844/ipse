@@ -3,7 +3,7 @@
 	// person's correction in place.
 	import { tick } from 'svelte';
 	import { api, Conflict, SessionEnded, type SummaryView } from './api.ts';
-	import { app } from './app.svelte.ts';
+	import { app, actionFailed } from './app.svelte.ts';
 	import { capitalize, longDay, periodName } from './format.ts';
 	import { i18n } from './i18n.svelte.ts';
 	import Mention from './Mention.svelte';
@@ -46,7 +46,7 @@
 			await close();
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.refusedChange : i18n.t.actionFailed };
+			outcome = { tone: 'warn', text: error instanceof Conflict ? i18n.t.refusedChange : actionFailed() };
 		}
 		busy = false;
 	}

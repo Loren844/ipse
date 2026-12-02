@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actionFailed } from './app.svelte.ts';
 	// Encrypting a sensitive category (decision 0021): what it does and does not hide,
 	// then, the first time, the recovery phrase shown once and three of its words asked
 	// back before anything is encrypted.
@@ -36,7 +37,7 @@
 				phrase = await api.recoveryPhrase();
 				words = ['', '', ''];
 			} catch {
-				problem = i18n.t.actionFailed;
+				problem = actionFailed();
 			}
 			busy = false;
 			return;
@@ -53,7 +54,7 @@
 			dialog?.close();
 			ondone(view);
 		} catch (error) {
-			problem = error instanceof Conflict && phrase ? i18n.t.wrongWords : error instanceof Conflict && error.message ? error.message : i18n.t.actionFailed;
+			problem = error instanceof Conflict && phrase ? i18n.t.wrongWords : error instanceof Conflict && error.message ? error.message : actionFailed();
 		}
 		busy = false;
 	}

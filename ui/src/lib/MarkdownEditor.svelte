@@ -4,7 +4,7 @@
 	// and type; a refusal says what is wrong and keeps what was typed.
 	import { onMount, untrack } from 'svelte';
 	import { api, Conflict, SessionEnded } from './api.ts';
-	import { app } from './app.svelte.ts';
+	import { app, actionFailed } from './app.svelte.ts';
 	import { i18n } from './i18n.svelte.ts';
 	import Notice from './Notice.svelte';
 
@@ -59,7 +59,7 @@
 			await save(read.version, text);
 		} catch (error) {
 			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
-			problem = error instanceof Conflict ? refusal(error.message) : i18n.t.actionFailed;
+			problem = error instanceof Conflict ? refusal(error.message) : actionFailed();
 			area?.focus();
 		}
 		busy = false;
@@ -68,7 +68,7 @@
 
 <form class="editor markdown-editor" onsubmit={submit} novalidate>
 	{#if failed}
-		<Notice tone="warn">{i18n.t.actionFailed}</Notice>
+		<Notice tone="warn">{actionFailed()}</Notice>
 	{:else}
 		<div class="form-field">
 			<label for="edit-markdown">{i18n.t.markdownLabel}</label>
