@@ -8,5 +8,7 @@
 		"directory": "./site",
 		"not_found_handling": "404-page",
 		"html_handling": "auto-trailing-slash"
-	}
+	},
+	// Required by `wrangler preview`, which builds a preview of each pull request.
+	"previews": {}
 }
