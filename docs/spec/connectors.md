@@ -91,7 +91,7 @@ core                                   connector
 - `language` is the language the person reads messages in: the interface's language (`en` for the command line), not necessarily the vault's.
 - `cursor` is the value the connector returned last time (`journal.md`, section 6), or `null` on the first run.
 - `config` holds the instance's settings, as the connector declared them.
-- `secrets` are read by the core from the system keychain for this session only. A connector **must not** write them anywhere.
+- `secrets` are read by the core from the system keychain for this session only. A connector **must not** write them anywhere; it may hand a renewed one back to the core (section 5.10).
 - `files` lists absolute paths the person picked, for `import` mode.
 
 ### 5.2 `ready` (connector → core)
@@ -189,7 +189,15 @@ The connector exits after `bye`. `watch` connectors never send `done` unless the
 
 `message` is written for the person, in the `language` of `hello`, and says what happens next. It **must not** contain personal data.
 
-### 5.10 `bye` (core → connector)
+### 5.10 `secret` (connector → core, optional)
+
+```json
+{"type":"secret","name":"oauth","value":"<the renewed tokens>"}
+```
+
+Replaces one of the secrets of `hello` in the system keychain, for the next sessions: an OAuth token the service renewed (Microsoft gives a new refresh token at each use). Only a secret the session was given can be replaced; any other name is ignored. The core keeps it even when the session fails after, since the old value may no longer work. The value is never written to the journal, a log or a message.
+
+### 5.11 `bye` (core → connector)
 
 ```json
 {"type":"bye"}

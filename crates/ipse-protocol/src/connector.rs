@@ -330,6 +330,20 @@ impl<R: BufRead, W: Write> Session<R, W> {
         })
     }
 
+    /// Asks the core to keep `value` as the secret `name` from now on: an OAuth token
+    /// the service renewed. Only a secret the session was given can be replaced.
+    ///
+    /// # Errors
+    ///
+    /// [`SessionError`] when the core cannot be read or written, or breaks the
+    /// protocol.
+    pub fn renew_secret(&mut self, name: &str, value: Secret) -> SessionResult<()> {
+        self.send_message(&ConnectorMessage::Secret {
+            name: name.to_owned(),
+            value,
+        })
+    }
+
     /// Reports a failure, in words for the person.
     ///
     /// # Errors

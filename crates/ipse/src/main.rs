@@ -61,6 +61,16 @@ enum Command {
         #[command(subcommand)]
         action: DavAction,
     },
+    /// Connect a Google account (Calendar, Contacts) with Google's sign-in page; list or remove accounts
+    Google {
+        #[command(subcommand)]
+        action: CloudAction,
+    },
+    /// Connect a Microsoft 365 or Outlook.com account (Calendar, Contacts); list or remove accounts
+    Microsoft {
+        #[command(subcommand)]
+        action: CloudAction,
+    },
     /// Connect your Home Assistant, to know when you are at home and in which zones; list or remove it
     #[command(name = "homeassistant")]
     HomeAssistant {
@@ -275,6 +285,30 @@ enum DavAction {
     /// Stop syncing an account; its events and contacts stay in your memory
     Remove {
         /// The account's id, as `ipse dav list` shows it
+        id: String,
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum CloudAction {
+    /// Sign in with the provider's page in your browser, then follow every calendar and address book
+    Add {
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+    /// List the accounts you connected
+    List {
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+    /// Stop syncing an account and remove Ipse's access where the provider allows it; its events and contacts stay in your memory
+    Remove {
+        /// The account's id, as `list` shows it
         id: String,
         /// Folder of the memory (default: the current folder)
         #[arg(long)]
@@ -591,6 +625,8 @@ fn main() -> ExitCode {
         Command::Jellyfin { action } => jellyfin(action),
         Command::Immich { action } => immich(action),
         Command::Dav { action } => dav(action),
+        Command::Google { action } => cloud(connectors::cloud::GOOGLE, action),
+        Command::Microsoft { action } => cloud(connectors::cloud::MICROSOFT, action),
         Command::Sync { due, full, vault } => cmd::sync::run(due, full, vault),
         Command::Check { vault } => cmd::check::run(vault),
         Command::Category { action } => category(action),
@@ -684,6 +720,17 @@ fn category(action: CategoryAction) -> ipse_core::Result<()> {
 }
 
 /// `ipse dav`.
+fn cloud(
+    provider: connectors::cloud::oauth::Provider,
+    action: CloudAction,
+) -> ipse_core::Result<()> {
+    match action {
+        CloudAction::Add { vault } => cmd::cloud::add(provider, vault),
+        CloudAction::List { vault } => cmd::cloud::list(provider, vault),
+        CloudAction::Remove { id, vault } => cmd::cloud::remove(&id, vault),
+    }
+}
+
 fn dav(action: DavAction) -> ipse_core::Result<()> {
     match action {
         DavAction::Add {

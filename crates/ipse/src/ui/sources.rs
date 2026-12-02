@@ -18,10 +18,12 @@ use serde::{Deserialize, Serialize};
 use super::State;
 use super::history::{RunView, run_view};
 use crate::cmd::calendar::{DEFAULT_EVERY, NotFollowed, follow, unfollow};
+use crate::cmd::cloud::{self as cloud_account, NotSignedIn, SIGN_IN_WAIT};
 use crate::cmd::dav::{self as account, NotConnected};
 use crate::cmd::server::{self, NotConnected as ServerNotConnected};
 use crate::cmd::sync::connector_command;
-use crate::connectors::dav::{self, Kind};
+use crate::connectors::cloud;
+use crate::connectors::dav::Kind;
 use crate::keychain::secrets;
 
 /// Runs read to list the sources and their last import.
@@ -132,6 +134,9 @@ pub(crate) struct CollectionView {
 pub(crate) struct SourcesView {
     /// Followed sources first, then the others, the most recent first.
     sources: Vec<SourceView>,
+    /// The providers this copy of Ipse signs in to (`google`, `microsoft`): those whose
+    /// app it was built with.
+    sign_in: Vec<String>,
 }
 
 /// What a change of the screen did.
@@ -234,7 +239,7 @@ pub(crate) fn view(gateway: &Gateway) -> Result<SourcesView> {
                 failures: state.last(&instance.id).map_or(0, |run| run.failures),
                 last: None,
                 runs: 0,
-                account: (instance.connector == dav::ID)
+                account: account::is_account(&instance.connector)
                     .then(|| account_view(gateway, instance))
                     .transpose()?,
                 server: server::kind_of(&instance.connector)
@@ -273,7 +278,12 @@ pub(crate) fn view(gateway: &Gateway) -> Result<SourcesView> {
             source.last = Some(run_view(run));
         }
     }
-    Ok(SourcesView { sources })
+    let sign_in = cloud::oauth::PROVIDERS
+        .iter()
+        .filter(|p| p.client().is_some())
+        .map(|p| p.id.to_owned())
+        .collect();
+    Ok(SourcesView { sources, sign_in })
 }
 
 /// What was found on the account `instance`, and what is followed.
@@ -406,7 +416,9 @@ pub(crate) fn change(
                 .get(&body.instance)
                 .map(|i| i.connector.clone());
             let instance = match connector.as_deref() {
-                Some(dav::ID) => account::disconnect(gateway.vault(), &body.instance, &*secrets())?,
+                Some(connector) if account::is_account(connector) => {
+                    account::disconnect(gateway.vault(), &body.instance, &*secrets())?
+                }
                 Some(connector) if server::kind_of(connector).is_some() => {
                     let kind = server_kind(gateway, &body.instance)?;
                     server::disconnect(kind, gateway.vault(), &body.instance, &*secrets())?
@@ -619,6 +631,146 @@ pub(super) fn sync_now(state: &State, body: &[u8]) -> Result<SourcesChange> {
     let gateway = state.gateway.lock().unwrap_or_else(PoisonError::into_inner);
     let code = failed_code(&gateway, synced.succeeded())?;
     answer(&gateway, outcome, code, Some(id))
+}
+
+/// `POST /api/sources/sign-in` and `/api/sources/sign-in-status`.
+#[derive(Debug, Deserialize)]
+struct SignInBody {
+    /// `google` or `microsoft`.
+    provider: String,
+}
+
+/// What became of a sign-in, by provider.
+#[derive(Debug, Clone)]
+enum SignInState {
+    /// The person is on the provider's page: `id` tells this sign-in from a later one.
+    Waiting { id: u64 },
+    /// It ended: the outcome, its detail and the source connected.
+    Ended {
+        outcome: &'static str,
+        detail: Option<String>,
+        source: Option<String>,
+    },
+}
+
+/// The sign-ins of this run of Ipse, by provider.
+static SIGN_INS: std::sync::Mutex<std::collections::BTreeMap<&'static str, SignInState>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// Numbers the sign-ins.
+static SIGN_IN_IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+/// Starts connecting a Google or Microsoft account (issue #271): opens the provider's
+/// page in the person's browser, on this computer, and waits for it in the background.
+/// The screen then asks [`sign_in_status`] until it ends. Answers `signing_in`, with
+/// the page's address as detail in case the browser did not open; `not_here` when
+/// Ipse runs on another machine (`ipse serve`), whose browser the person does not see;
+/// `no_app` when this copy of Ipse was built without the provider's app.
+///
+/// # Errors
+///
+/// [`Error::Refused`] for a body that is not one; errors reading the sources.
+pub(super) fn sign_in(state: &State, body: &[u8]) -> Result<SourcesChange> {
+    let body: SignInBody = read(body)?;
+    let provider = cloud::provider(&body.provider)
+        .ok_or_else(|| Error::Refused("Ipse does not connect such an account.".to_owned()))?;
+    let gateway = state.gateway.lock().unwrap_or_else(PoisonError::into_inner);
+    if state.serving.is_some() {
+        return answer(&gateway, "not_here", None, None);
+    }
+    let sign_in = match cloud_account::begin(provider) {
+        Ok(sign_in) => sign_in,
+        Err(NotSignedIn::NoApp) => return answer(&gateway, "no_app", None, None),
+        Err(_) => return answer(&gateway, "failed", None, None),
+    };
+    let url = sign_in.url.clone();
+    let vault = gateway.vault().clone();
+    let french = vault.settings().language().code() == "fr";
+    let wake = state.wake.clone();
+    let id = SIGN_IN_IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    SIGN_INS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(provider.id, SignInState::Waiting { id });
+    std::thread::spawn(move || {
+        let (outcome, detail, source) = match sign_in.wait(SIGN_IN_WAIT, french) {
+            Ok(signed) => {
+                match cloud_account::connect(&vault, provider, &signed, DEFAULT_EVERY, &*secrets())
+                {
+                    Ok(connected) => ("connected", None, Some(connected.instance.id)),
+                    Err(NotConnected::Already(name)) => ("already", Some(name), None),
+                    Err(NotConnected::Failed(_)) => {
+                        let code = runs(vault.root(), 1)
+                            .ok()
+                            .and_then(|r| r.into_iter().next())
+                            .and_then(|run| run.code);
+                        ("not_connected", code, None)
+                    }
+                    Err(NotConnected::Other(Error::Refused(_))) => ("keychain", None, None),
+                    Err(_) => ("failed", None, None),
+                }
+            }
+            Err(NotSignedIn::Cancelled) => ("cancelled", None, None),
+            Err(NotSignedIn::TimedOut) => ("timed_out", None, None),
+            Err(NotSignedIn::Refused(failure)) => {
+                let code = serde_json::to_value(failure.code)
+                    .ok()
+                    .and_then(|v| v.as_str().map(str::to_owned));
+                ("not_connected", code, None)
+            }
+            Err(_) => ("failed", None, None),
+        };
+        let mut sign_ins = SIGN_INS.lock().unwrap_or_else(PoisonError::into_inner);
+        // A later sign-in to the same provider has the last word.
+        if matches!(sign_ins.get(provider.id), Some(SignInState::Waiting { id: current }) if *current == id)
+        {
+            sign_ins.insert(
+                provider.id,
+                SignInState::Ended {
+                    outcome,
+                    detail,
+                    source,
+                },
+            );
+        }
+        drop(sign_ins);
+        if let Some(wake) = wake {
+            let _ = wake.send(super::background::Wake::Changed);
+        }
+    });
+    let _ = crate::ui::open_browser(&url);
+    answer(&gateway, "signing_in", Some(url), None)
+}
+
+/// What became of the last sign-in to the provider: `signing_in` while the person is
+/// on its page, then once how it ended (`connected`, `already`, `cancelled`,
+/// `timed_out`, `not_connected`, `keychain`, `failed`); `idle` when there is none.
+///
+/// # Errors
+///
+/// [`Error::Refused`] for a body that is not one; errors reading the sources.
+pub(super) fn sign_in_status(state: &State, body: &[u8]) -> Result<SourcesChange> {
+    let body: SignInBody = read(body)?;
+    let provider = cloud::provider(&body.provider)
+        .ok_or_else(|| Error::Refused("Ipse does not connect such an account.".to_owned()))?;
+    let ended = {
+        let mut sign_ins = SIGN_INS.lock().unwrap_or_else(PoisonError::into_inner);
+        match sign_ins.get(provider.id).cloned() {
+            Some(SignInState::Waiting { .. }) => Some(("signing_in", None, None)),
+            Some(SignInState::Ended {
+                outcome,
+                detail,
+                source,
+            }) => {
+                sign_ins.remove(provider.id);
+                Some((outcome, detail, source))
+            }
+            None => None,
+        }
+    };
+    let gateway = state.gateway.lock().unwrap_or_else(PoisonError::into_inner);
+    let (outcome, detail, source) = ended.unwrap_or(("idle", None, None));
+    answer(&gateway, outcome, detail, source)
 }
 
 /// Imports the file at `path` (a copy of what the person picked, named `name`), as

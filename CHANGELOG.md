@@ -2,6 +2,12 @@
 
 What changed in each version of Ipse, for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the format of memory files; Ipse then says what to do.
 
+## Unreleased
+
+### Added
+
+- **Google and Microsoft accounts, without exporting a file**: **Sources → Google** or **Sources → Microsoft** opens the provider's own sign-in page in your browser; you agree, and your calendars and contacts stay in sync, each event with its guests, only what changed read each time. Ipse never sees your password, only reads, and keeps its access in your system's keychain; disconnecting forgets it (and revokes it at Google). Events and contacts already imported from a file are found again, not doubled. Also `ipse google add | list | remove` and `ipse microsoft add | list | remove` ([#271](https://github.com/Loren844/ipse/issues/271)).
+
 ## 0.5.2 - 2026-12-02
 
 Connectors open to everyone: a kit to write one in any language, with a template in Python and `ipse check-connector`, which says whether it follows the protocol. The desktop app opens a memory kept on a home server, your memory leaves as one .zip, and a sensitive category can be encrypted on disk, with a recovery phrase. The memory's format does not change: a 0.5.1 memory opens as it is, and a category is encrypted only when you ask. 0.5.1 offers this version in the app.

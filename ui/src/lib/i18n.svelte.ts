@@ -127,6 +127,8 @@ const fr = {
 	sourceCards: {
 		file: { name: 'Un fichier', line: 'Contacts, agenda ou historique des positions, exportés d’une autre app.' },
 		link: { name: 'Un agenda par son lien', line: 'Le lien iCal secret d’un agenda Google, iCloud ou Outlook.' },
+		google: { name: 'Google', line: 'Votre agenda et vos contacts Google, avec la page de connexion de Google.' },
+		microsoft: { name: 'Microsoft', line: 'Outlook.com ou Microsoft 365 : votre agenda et vos contacts.' },
 		account: { name: 'Un compte d’agendas et de contacts', line: 'iCloud, Fastmail, Nextcloud ou tout serveur CalDAV et CardDAV.' },
 		homeassistant: { name: 'Home Assistant', line: 'Quand vous êtes à la maison, et où va votre téléphone.' },
 		immich: { name: 'Immich', line: 'Qui est sur vos photos.' },
@@ -137,6 +139,8 @@ const fr = {
 		contacts: 'Contacts',
 		calendar: 'Agenda',
 		dav: 'Compte d’agendas et de contacts',
+		google: 'Compte Google',
+		microsoft: 'Compte Microsoft',
 		homeassistant: 'Home Assistant',
 		jellyfin: 'Jellyfin',
 		immich: 'Immich',
@@ -171,6 +175,11 @@ const fr = {
 		keychain:
 			'Ipse n’a pas pu utiliser le trousseau de votre système pour garder le lien. Sur Linux, un trousseau comme GNOME Keyring doit être installé et déverrouillé.',
 		synced: 'Synchronisé.',
+		no_app: 'Cette version d’Ipse ne sait pas encore se connecter à ce service.',
+		not_here:
+			'Connectez ce compte depuis l’ordinateur où Ipse tourne : la page de connexion s’ouvre dans son navigateur, qui revient ensuite à Ipse.',
+		cancelled: 'La connexion a été annulée : Ipse n’a pas accès au compte.',
+		timed_out: 'La connexion n’a pas été terminée à temps. Recommencez quand vous voulez.',
 		positions: 'Ipse lit maintenant les positions de votre téléphone : les lieux et les visites arrivent dans la catégorie « position ».',
 		noPositions: 'Ipse ne lit plus les positions de votre téléphone. Les lieux et les visites déjà lus restent dans votre mémoire.'
 	} as Record<string, string>,
@@ -230,6 +239,29 @@ const fr = {
 		unavailable: 'Le serveur n’a pas pu être joint. Vérifiez son adresse et votre connexion.',
 		rate_limited: 'Le serveur demande de ralentir : réessayez dans quelques minutes.'
 	} as Record<string, string>,
+	cloud: {
+		google: {
+			title: 'Connecter un compte Google',
+			hint: 'Votre agenda Google et vos contacts Google restent à jour, sans exporter de fichier, avec les invités de chaque événement. Google vous demande votre accord sur sa propre page : Ipse ne voit jamais votre mot de passe, ne fait que lire, et garde son accès dans le trousseau de votre système.',
+			go: 'Se connecter avec Google'
+		},
+		microsoft: {
+			title: 'Connecter un compte Microsoft',
+			hint: 'Outlook.com, Hotmail ou Microsoft 365 : votre agenda et vos contacts restent à jour, sans exporter de fichier. Microsoft vous demande votre accord sur sa propre page : Ipse ne voit jamais votre mot de passe, ne fait que lire, et garde son accès dans le trousseau de votre système.',
+			go: 'Se connecter avec Microsoft'
+		},
+		waiting: 'Terminez la connexion dans votre navigateur : Ipse attend votre accord.',
+		notOpened: 'Le navigateur ne s’est pas ouvert ? Ouvrez la page de connexion',
+		renewed: (name: string) => `Ce compte est déjà connecté, sous le nom « ${name} » : sa connexion est renouvelée.`,
+		unfollowBody:
+			'Ipse ne le synchronisera plus et oubliera son accès au compte. Ses événements et ses contacts restent dans votre mémoire.',
+		problems: {
+			auth: 'Le service ne donne plus accès à ce compte à Ipse : reconnectez-le depuis la carte du service, plus bas.',
+			unavailable: 'Le service n’a pas pu être joint. Vérifiez votre connexion : Ipse réessaiera.',
+			rate_limited: 'Le service demande de ralentir : Ipse réessaiera dans quelques minutes.',
+			internal: 'Le service a donné une réponse qu’Ipse ne sait pas lire : Ipse réessaiera.'
+		} as Record<string, string>
+	},
 	servers: {
 		homeassistant: {
 			title: 'Connecter Home Assistant',
@@ -1314,6 +1346,8 @@ const en = {
 	sourceCards: {
 		file: { name: 'A file', line: 'Contacts, a calendar or your location history, exported from another app.' },
 		link: { name: 'A calendar by its link', line: 'The secret iCal link of a Google, iCloud or Outlook calendar.' },
+		google: { name: 'Google', line: 'Your Google calendar and contacts, with Google’s sign-in page.' },
+		microsoft: { name: 'Microsoft', line: 'Outlook.com or Microsoft 365: your calendar and contacts.' },
 		account: { name: 'A calendars and contacts account', line: 'iCloud, Fastmail, Nextcloud or any CalDAV and CardDAV server.' },
 		homeassistant: { name: 'Home Assistant', line: 'When you are at home, and where your phone goes.' },
 		immich: { name: 'Immich', line: 'Who is on your photos.' },
@@ -1324,6 +1358,8 @@ const en = {
 		contacts: 'Contacts',
 		calendar: 'Calendar',
 		dav: 'Calendars and contacts account',
+		google: 'Google account',
+		microsoft: 'Microsoft account',
 		homeassistant: 'Home Assistant',
 		jellyfin: 'Jellyfin',
 		immich: 'Immich',
@@ -1354,6 +1390,11 @@ const en = {
 		keychain:
 			'Ipse could not use your system’s keychain to keep the link. On Linux, a keyring such as GNOME Keyring must be installed and unlocked.',
 		synced: 'Synced.',
+		no_app: 'This version of Ipse cannot connect to this service yet.',
+		not_here:
+			'Connect this account from the computer Ipse runs on: the sign-in page opens in its browser, which then comes back to Ipse.',
+		cancelled: 'The sign-in was cancelled: Ipse has no access to the account.',
+		timed_out: 'The sign-in was not finished in time. Start again whenever you like.',
 		positions: 'Ipse now reads your phone’s positions: places and visits come into the “location” category.',
 		noPositions: 'Ipse no longer reads your phone’s positions. The places and visits already read stay in your memory.'
 	} as Record<string, string>,
@@ -1413,6 +1454,28 @@ const en = {
 		unavailable: 'The server could not be reached. Check its address and your connection.',
 		rate_limited: 'The server asks to slow down: try again in a few minutes.'
 	} as Record<string, string>,
+	cloud: {
+		google: {
+			title: 'Connect a Google account',
+			hint: 'Your Google calendar and contacts stay up to date without exporting a file, with each event’s guests. Google asks for your consent on its own page: Ipse never sees your password, only reads, and keeps its access in your system’s keychain.',
+			go: 'Sign in with Google'
+		},
+		microsoft: {
+			title: 'Connect a Microsoft account',
+			hint: 'Outlook.com, Hotmail or Microsoft 365: your calendar and contacts stay up to date without exporting a file. Microsoft asks for your consent on its own page: Ipse never sees your password, only reads, and keeps its access in your system’s keychain.',
+			go: 'Sign in with Microsoft'
+		},
+		waiting: 'Finish signing in in your browser: Ipse is waiting for your consent.',
+		notOpened: 'The browser did not open? Open the sign-in page',
+		renewed: (name: string) => `This account is already connected, as “${name}”: its sign-in is renewed.`,
+		unfollowBody: 'Ipse will no longer sync it and forgets its access to the account. Its events and contacts stay in your memory.',
+		problems: {
+			auth: 'The service no longer gives Ipse access to this account: connect it again from the service’s card, below.',
+			unavailable: 'The service could not be reached. Check your connection: Ipse will try again.',
+			rate_limited: 'The service asks Ipse to slow down: Ipse will try again in a few minutes.',
+			internal: 'The service gave an answer Ipse cannot read: Ipse will try again.'
+		} as Record<string, string>
+	},
 	servers: {
 		homeassistant: {
 			title: 'Connect Home Assistant',

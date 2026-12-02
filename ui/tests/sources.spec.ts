@@ -51,9 +51,10 @@ test('import a contacts file, then see it among the sources', async ({ page }) =
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sources');
 	await expect(page.getByText('Rien encore. Importez un fichier ou suivez un agenda pour commencer.')).toBeVisible();
 
-	// What can be added is grouped by category, and a card opens its form alone (issue #245).
+	// What can be added is grouped by category, and a card opens its form alone (issue #245);
+	// the accounts first, which keep everything up to date (issue #271).
 	const calendars = page.getByRole('group', { name: 'Agendas et contacts' });
-	await expect(calendars.getByRole('link')).toHaveText([/Un fichier/, /Un agenda par son lien/, /Un compte d’agendas et de contacts/]);
+	await expect(calendars.getByRole('link')).toHaveText([/Un compte d’agendas et de contacts/, /Un agenda par son lien/, /Un fichier/]);
 	await expect(page.getByRole('group', { name: 'Maison et lieux' }).getByRole('link')).toHaveText([/Home Assistant/]);
 	await expect(page.getByRole('group', { name: 'Photos et médias' }).getByRole('link')).toHaveText([/Immich/, /Jellyfin/]);
 	await calendars.getByRole('link', { name: 'Un fichier' }).click();
