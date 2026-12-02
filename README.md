@@ -62,7 +62,7 @@ Your AI forgets who your friends are, what you did last summer and what is on ne
     <td width="50%" valign="top">
       <img alt="The agenda's month" src="docs/images/month.png">
       <strong>Your agenda, kept in sync</strong><br>
-      <sub>Calendar files and links, Google and Microsoft accounts, iCloud, Fastmail or any CalDAV and CardDAV account, synced in the background. By list, week, month and kind.</sub>
+      <sub>Calendar files and links, iCloud, Fastmail or any CalDAV and CardDAV account, synced in the background. By list, week, month and kind.</sub>
     </td>
     <td width="50%" valign="top">
       <img alt="The agenda by years" src="docs/images/timeline.png">

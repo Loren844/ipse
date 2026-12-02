@@ -6,7 +6,7 @@
 //! Every step runs the `ipse` program as the person and their AI app do. The person's
 //! decisions go through `ipse proposals`, the same path as the review inbox, whose
 //! clicks `ui/tests/milestone2.spec.ts` replays in a browser. The guides
-//! `docs/guide/tidy-up.md` and `docs/guide/review.md` walk the same steps. The
+//! `docs/guide/review.md` walks the same steps. The
 //! scenario's time is printed (`cargo test --test milestone2 -- --nocapture`).
 
 // Test helpers may panic: a failed expectation is a failed test.
