@@ -1,0 +1,14 @@
+// Cloudflare Workers configuration for the website at getipse.com.
+// The Worker serves the static files in site/; Workers Builds runs
+// `wrangler deploy` on main and `wrangler preview` on other branches.
+{
+	"name": "ipse",
+	"compatibility_date": "2026-11-29",
+	"assets": {
+		"directory": "./site",
+		"not_found_handling": "404-page",
+		"html_handling": "auto-trailing-slash"
+	},
+	// Required by `wrangler preview`, which builds a preview of each pull request.
+	"previews": {}
+}
