@@ -50,7 +50,7 @@ The cursor holds the user the key belongs to. Nothing else.
 Who they are in the memory is never guessed (decision 0011):
 
 - **Sure**: a file of `people/` whose name or an alias is the name Immich gives, and only one. The row links to it (`[[gaspard-lemoine]]`).
-- **Not sure**: Immich gives one word ("Paul") that is the first name of one person of the memory only ("Paul Martin"). The row stays plain text, and Ipse proposes, in **À revoir**, to add "Paul" to Paul Martin's other names. Accepted, the next sync links the row; refused, it is not proposed again.
+- **Not sure**: Immich gives one word ("Paul") that is the first name of one person of the memory only ("Paul Martin"). The row stays plain text, and Ipse proposes, in **To review**, to add "Paul" to Paul Martin's other names. Accepted, the next sync links the row; refused, it is not proposed again.
 - **Anyone else** stays plain text: two people with that name, nobody, or a name of several words that matches no one.
 
 You, the owner, are on most of your own photos: you are no row.

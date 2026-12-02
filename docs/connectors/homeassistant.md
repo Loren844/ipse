@@ -49,7 +49,7 @@ The cursor holds the people found, with their names, the state and start of the 
 
 ### The phone's positions, when the person asks
 
-Off until the person turns it on: **Lire aussi où va mon téléphone** (**Also read where my phone goes**) on the source in **Sources**, or `ipse homeassistant positions <id>` (`--off` to stop). It needs the Home Assistant app on the phone, with its location sent to Home Assistant: the `person.*` entity then carries the phone's GPS position. It replaces the export of the Google Timeline (issue #208), and the positions go nowhere but the person's own Home Assistant and Ipse.
+Off until the person turns it on: **Also read where my phone goes** on the source in **Sources**, or `ipse homeassistant positions <id>` (`--off` to stop). It needs the Home Assistant app on the phone, with its location sent to Home Assistant: the `person.*` entity then carries the phone's GPS position. It replaces the export of the Google Timeline (issue #208), and the positions go nowhere but the person's own Home Assistant and Ipse.
 
 3. `GET /api/history/period/<from>?filter_entity_id=<person>&end_time=<now>&significant_changes_only=0` gives every update of the person, with its attributes: `latitude`, `longitude`, `gps_accuracy`, at `last_updated`, and the zone the person was in as the state. `<from>` is where the positions of the place the person is at start, or 10 days back the first time.
 

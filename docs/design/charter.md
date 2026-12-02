@@ -4,7 +4,7 @@ How Ipse looks and speaks, everywhere it appears: the app, its first screen, the
 
 ## 1. The idea: a thread
 
-Ipse is named *Fil*, a thread. A life is read as one line, and what happens on it is a knot. Everything else follows from that:
+Ipse's look is built on a thread. A life is read as one line, and what happens on it is a knot. Everything else follows from that:
 
 - **The thread** is a vertical line of madder red (`--thread-faint` for the line, `--thread` for knots). The agenda, the home screen, the history and the empty screens hang their content on it.
 - **A knot** is a ring (a circle with a thick border, open in the middle). A filled knot is *now*: today, the selected file.

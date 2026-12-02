@@ -44,13 +44,12 @@ Not sure what to ask? Your AI app lists Ipse's [ready-made prompts](connecting.m
 
 ## 6. Answer its first proposal
 
-Tell your AI *"remember that Aaron is training for a marathon"* or *"remind me on Thursday to call Mom"*. When it wants to add or correct something, it sends a proposal, which waits in **To review** with what would change. Accept it, refuse it with a word, or undo it later: **History** says who changed what ([Review what it proposes](review.md)). In **Connected AIs**, you choose in which categories each AI may propose.
+Tell your AI *"remember that Aaron is training for a marathon"* or *"remind me on Thursday to call Mom"*. When it wants to add or correct something, it sends a proposal, which waits in **To review** with what would change. Accept it, refuse it with a word, or undo it later: **History** says who changed what ([Your AI proposes, you decide](review.md)). In **Connected AIs**, you choose in which categories each AI may propose.
 
 ## Going further
 
 - [Keep your calendar in sync](calendar.md): subscribe to your calendar's link, or connect your iCloud, Fastmail or Nextcloud account.
-- [Let your AI tidy up your memory](tidy-up.md): notes, nicknames and summaries, done by your AI.
-- [Review what it proposes](review.md): accept, refuse, undo.
+- [Your AI proposes, you decide](review.md): notes, nicknames and summaries done by your AI; accept, refuse, undo.
 - [Connecting AI apps](connecting.md): other apps, and changing what each AI sees.
 - [Open your memory in Obsidian](obsidian.md).
 - [Ipse on a home server](self-hosting.md), and from claude.ai on the web and the phone.

@@ -16,9 +16,12 @@ Everyone follows the [code of conduct](CODE_OF_CONDUCT.md). Read [`AGENTS.md`](A
 | `ui` | The interface (Svelte), served by `ipse ui`; its build is embedded in the binary. |
 | `app` | The desktop app (Tauri), its own Cargo workspace: a window that runs the `ipse` command it ships with. |
 | `docs/guide` | How to use Ipse, starting with [Getting started](docs/guide/getting-started.md), and how to [write a connector](docs/guide/write-a-connector.md). |
+| `docs/connectors` | One page per built-in connector: what it reads, how, and its failures. |
 | `kit` | The connector kit's template, to copy into a repository of your own. |
 | `docs/spec` | The specification: vault, journal, connectors, rights. |
 | `docs/decisions` | Architecture decisions, one dated file each. |
+| `docs/design` | The visual identity: colours, type, the mark. |
+| `site` | The public website, a static page. |
 | `AGENTS.md` | Rules every contributor and coding agent follows. |
 | `.github` | CI, release, issue and pull request templates. |
 
