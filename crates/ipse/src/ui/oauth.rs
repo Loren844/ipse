@@ -42,6 +42,10 @@ const REGISTERED: &str = ".ipse/oauth-clients.json";
 /// Apps kept registered at most.
 const MAX_REGISTERED: usize = 50;
 
+/// How long a new registration is kept whatever comes after it: the time for the
+/// person to approve the app.
+const KEEP_MINUTES: i64 = 60;
+
 /// How long an approval's one-time code can be exchanged.
 const GRANT_MINUTES: u64 = 10;
 
@@ -134,7 +138,7 @@ pub(super) fn open_answer(request: &Request<Bytes>, state: &State) -> Response<B
     let method = request.method();
     match path {
         TOKEN if method == Method::POST => token(request, state, root),
-        REGISTER if method == Method::POST => register(request.body(), root),
+        REGISTER if method == Method::POST => register(request.body(), root, state),
         TOKEN | REGISTER => error(StatusCode::METHOD_NOT_ALLOWED, "invalid_request", ""),
         _ if method != Method::GET && method != Method::HEAD => {
             error(StatusCode::METHOD_NOT_ALLOWED, "invalid_request", "")
@@ -191,7 +195,7 @@ fn redirect_allowed(uri: &str) -> bool {
         && !uri.chars().any(char::is_whitespace)
 }
 
-fn register(body: &[u8], root: &Path) -> Response<Body> {
+fn register(body: &[u8], root: &Path, state: &State) -> Response<Body> {
     let Ok(asked) = serde_json::from_slice::<Registration>(body) else {
         return error(
             StatusCode::BAD_REQUEST,
@@ -230,11 +234,22 @@ fn register(body: &[u8], root: &Path) -> Response<Body> {
         issued_at: now,
     };
     let mut all = registered(root);
-    all.push(entry.clone());
-    if all.len() > MAX_REGISTERED {
-        let extra = all.len() - MAX_REGISTERED;
-        all.drain(..extra);
+    let waiting: Vec<String> = state
+        .grants
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .iter()
+        .filter(|g| g.given.elapsed() < Duration::from_mins(GRANT_MINUTES))
+        .map(|g| g.client_id.clone())
+        .collect();
+    if !make_room(&mut all, now, &waiting) {
+        return error(
+            StatusCode::TOO_MANY_REQUESTS,
+            "temporarily_unavailable",
+            "Too many apps registered in the last hour: try again later.",
+        );
     }
+    all.push(entry.clone());
     let Ok(text) = serde_json::to_vec_pretty(&all) else {
         return error(StatusCode::INTERNAL_SERVER_ERROR, "server_error", "");
     };
@@ -253,6 +268,24 @@ fn register(body: &[u8], root: &Path) -> Response<Body> {
             "response_types": ["code"],
         }),
     )
+}
+
+/// Makes room in `all` for one more app, dropping the oldest first; never one
+/// registered less than [`KEEP_MINUTES`] ago, nor one whose approval waits for its code
+/// (`waiting`), so that registrations from the network cannot push out an app being
+/// connected. False when no room can be made.
+fn make_room(all: &mut Vec<Registered>, now: i64, waiting: &[String]) -> bool {
+    let recent = now - KEEP_MINUTES * 60;
+    while all.len() >= MAX_REGISTERED {
+        let Some(at) = all
+            .iter()
+            .position(|r| r.issued_at < recent && !waiting.contains(&r.client_id))
+        else {
+            return false;
+        };
+        all.remove(at);
+    }
+    true
 }
 
 fn registered(root: &Path) -> Vec<Registered> {
@@ -428,7 +461,7 @@ fn decided(text: &str, asked: Asked, state: &State, issuer: Option<&str>) -> Res
         .filter(|c| categories.known(c))
         .collect();
     let name = parameter(text, "name")
-        .map(|n| n.trim().to_owned())
+        .map(|n| bounded_name(&n))
         .filter(|n| !n.is_empty())
         .unwrap_or_else(|| "AI".to_owned());
     let Ok(code) = super::random() else {
@@ -457,6 +490,18 @@ fn decided(text: &str, asked: Asked, state: &State, issuer: Option<&str>) -> Res
         &pairs,
         asked.state.as_deref(),
     ))
+}
+
+/// The AI's name as the person typed it, without control characters, at most 80
+/// characters: the page's own limit, kept by the server too.
+fn bounded_name(text: &str) -> String {
+    text.trim()
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(80)
+        .collect::<String>()
+        .trim()
+        .to_owned()
 }
 
 /// The code and its verifier exchanged for the access token: the AI is connected now.
@@ -840,6 +885,43 @@ mod tests {
         );
         headers.insert(header::HOST, HeaderValue::from_static("evil\"host"));
         assert_eq!(base(&headers, None), None);
+    }
+
+    fn app(id: &str, issued_at: i64) -> Registered {
+        Registered {
+            client_id: id.to_owned(),
+            client_name: "AI app".to_owned(),
+            redirect_uris: vec!["https://claude.ai/cb".to_owned()],
+            issued_at,
+        }
+    }
+
+    #[test]
+    fn registrations_never_push_out_an_app_being_connected() {
+        let now = 1_000_000;
+        let old = now - 2 * 3600;
+        let mut all: Vec<Registered> = (0..MAX_REGISTERED)
+            .map(|i| app(&format!("old-{i}"), old))
+            .collect();
+        // The oldest goes, unless its approval waits for its code.
+        assert!(make_room(&mut all, now, &["old-0".to_owned()]));
+        assert_eq!(all.len(), MAX_REGISTERED - 1);
+        assert!(all.iter().any(|r| r.client_id == "old-0"));
+        assert!(!all.iter().any(|r| r.client_id == "old-1"));
+
+        // Recent ones are kept: a flood is refused instead.
+        let mut recent: Vec<Registered> = (0..MAX_REGISTERED)
+            .map(|i| app(&format!("new-{i}"), now - 60))
+            .collect();
+        assert!(!make_room(&mut recent, now, &[]));
+        assert_eq!(recent.len(), MAX_REGISTERED);
+    }
+
+    #[test]
+    fn the_name_is_bounded_by_the_server() {
+        assert_eq!(bounded_name(&"a".repeat(200)).chars().count(), 80);
+        assert_eq!(bounded_name("  Claude\u{7}\n "), "Claude");
+        assert_eq!(bounded_name(" \t "), "");
     }
 
     #[test]

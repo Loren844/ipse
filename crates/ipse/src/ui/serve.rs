@@ -233,16 +233,17 @@ pub(super) fn login(request: &Request<Bytes>, state: &State) -> Response<Body> {
     let Ok(session) = random() else {
         return super::refused(StatusCode::INTERNAL_SERVER_ERROR);
     };
-    state
+    let mut keys = state
         .keys
         .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .sessions
-        .push(Session {
-            key: blake3::hash(session.as_bytes()),
-            code: Some(code),
-            opened: std::time::Instant::now(),
-        });
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    prune(&mut keys.sessions);
+    keys.sessions.push(Session {
+        key: blake3::hash(session.as_bytes()),
+        code: Some(code),
+        opened: std::time::Instant::now(),
+    });
+    drop(keys);
     let mut response = Response::new(super::empty_body());
     *response.status_mut() = StatusCode::SEE_OTHER;
     let headers = response.headers_mut();
@@ -264,6 +265,13 @@ pub(super) fn login(request: &Request<Bytes>, state: &State) -> Response<Body> {
         headers.insert(header::SET_COOKIE, cookie);
     }
     response
+}
+
+/// Drops the sessions of `ipse serve` that ended ([`SESSION_DAYS`]), so that logging in
+/// again and again does not keep them all.
+fn prune(sessions: &mut Vec<Session>) {
+    let lasts = std::time::Duration::from_hours(24 * SESSION_DAYS);
+    sessions.retain(|s| s.code.is_none() || s.opened.elapsed() < lasts);
 }
 
 /// The login page's look, light and dark.
@@ -341,6 +349,26 @@ mod tests {
             );
         }
         map
+    }
+
+    #[test]
+    fn ended_sessions_are_dropped_at_the_next_login() {
+        let now = std::time::Instant::now();
+        let long_ago = now.checked_sub(std::time::Duration::from_hours(24 * (SESSION_DAYS + 1)));
+        let session = |opened, code: Option<blake3::Hash>| Session {
+            key: blake3::hash(b"k"),
+            code,
+            opened,
+        };
+        let code = Some(blake3::hash(b"code"));
+        let mut sessions = vec![session(now, code), session(now, None)];
+        // The clock of a machine just started may not reach that far back.
+        if let Some(old) = long_ago {
+            sessions.push(session(old, code));
+        }
+        prune(&mut sessions);
+        assert_eq!(sessions.len(), 2);
+        assert!(sessions.iter().all(|s| s.opened == now));
     }
 
     #[test]
