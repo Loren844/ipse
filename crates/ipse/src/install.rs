@@ -10,10 +10,13 @@
 //! file, as Zed writes them, are kept as they are. The access code is written in the
 //! file and nowhere else: never printed, never logged.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use ipse_core::{Error, Result};
-use serde_json::{Map, Value, json};
+use serde::de::{Deserialize, Deserializer, MapAccess, Visitor};
+use serde_json::value::RawValue;
+use serde_json::{Value, json};
 
 /// The name of Ipse's entry in an app's MCP servers.
 pub(crate) const ENTRY: &str = "ipse";
@@ -356,7 +359,7 @@ pub(crate) fn install(
         Some(bytes) => std::str::from_utf8(bytes).map_err(|_| unreadable())?,
     };
     let (text, replaced) = match app.format() {
-        Format::Json(key) => with_json_entry(old, key, app.entry(program, vault, token)),
+        Format::Json(key) => with_json_entry(old, key, &app.entry(program, vault, token)),
         Format::GooseYaml => with_goose_entry(old, program, vault, token),
     }
     .ok_or_else(unreadable)?;
@@ -383,30 +386,102 @@ pub(crate) fn install(
 /// `old`, a JSON configuration, with `entry` as Ipse's under `key`; and the access
 /// code of the entry it replaced. Comments at the top, before the object, are kept as
 /// they are; `None` for anything else Ipse cannot read as a JSON object.
-fn with_json_entry(old: &str, key: &str, entry: Value) -> Option<(String, Option<String>)> {
+///
+/// Every other entry is written back as it was, in its place and with its own text
+/// (issue #338): only Ipse's entry changes, in its place, or last among the servers.
+fn with_json_entry(old: &str, key: &str, entry: &Value) -> Option<(String, Option<String>)> {
     let (header, body) = split_header(old);
-    let mut config: Map<String, Value> = if body.trim().is_empty() {
-        Map::new()
+    let mut config = if body.trim().is_empty() {
+        Ordered::default()
     } else {
-        match serde_json::from_str::<Value>(body).ok()? {
-            Value::Object(map) => map,
-            _ => return None,
-        }
+        serde_json::from_str::<Ordered>(body).ok()?
     };
-    let Value::Object(servers) = config
-        .entry(key)
-        .or_insert_with(|| Value::Object(Map::new()))
-    else {
-        return None;
+    let mut servers = match config.0.iter().position(|(k, _)| k == key) {
+        Some(at) => serde_json::from_str::<Ordered>(config.0[at].1.get()).ok()?,
+        None => Ordered::default(),
     };
     let replaced = servers
-        .get(ENTRY)
-        .and_then(|e| e.pointer("/env/IPSE_TOKEN"))
-        .and_then(Value::as_str)
-        .map(str::to_owned);
-    servers.insert(ENTRY.to_owned(), entry);
-    let text = serde_json::to_string_pretty(&Value::Object(config)).ok()?;
-    Some((format!("{header}{text}\n"), replaced))
+        .0
+        .iter()
+        .filter(|(k, _)| k == ENTRY)
+        .find_map(|(_, v)| {
+            serde_json::from_str::<Value>(v.get())
+                .ok()?
+                .pointer("/env/IPSE_TOKEN")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        });
+    let entry =
+        RawValue::from_string(indent(&serde_json::to_string_pretty(entry).ok()?, "    ")).ok()?;
+    // In its place when it was there, once; last otherwise.
+    match servers.0.iter().position(|(k, _)| k == ENTRY) {
+        Some(at) => {
+            servers.0[at].1 = entry;
+            let mut seen = 0;
+            servers.0.retain(|(k, _)| {
+                seen += usize::from(k == ENTRY);
+                k != ENTRY || seen == 1
+            });
+        }
+        None => servers.0.push((ENTRY.to_owned(), entry)),
+    }
+    let servers = RawValue::from_string(servers.write("  ")).ok()?;
+    match config.0.iter_mut().find(|(k, _)| k == key) {
+        Some((_, value)) => *value = servers,
+        None => config.0.push((key.to_owned(), servers)),
+    }
+    Some((format!("{header}{}\n", config.write("")), replaced))
+}
+
+/// A JSON object read with its keys in their order and each value as its own text.
+#[derive(Default)]
+struct Ordered(Vec<(String, Box<RawValue>)>);
+
+impl<'de> Deserialize<'de> for Ordered {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
+        struct Visit;
+        impl<'de> Visitor<'de> for Visit {
+            type Value = Ordered;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a JSON object")
+            }
+            fn visit_map<A: MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> std::result::Result<Ordered, A::Error> {
+                let mut entries = Vec::with_capacity(map.size_hint().unwrap_or(0));
+                while let Some(entry) = map.next_entry::<String, Box<RawValue>>()? {
+                    entries.push(entry);
+                }
+                Ok(Ordered(entries))
+            }
+        }
+        deserializer.deserialize_map(Visit)
+    }
+}
+
+impl Ordered {
+    /// The object as text, its entries indented two spaces under `outer`.
+    fn write(&self, outer: &str) -> String {
+        if self.0.is_empty() {
+            return "{}".to_owned();
+        }
+        let mut out = String::from("{\n");
+        for (i, (key, value)) in self.0.iter().enumerate() {
+            if i > 0 {
+                out.push_str(",\n");
+            }
+            let key = serde_json::to_string(key).unwrap_or_default();
+            let _ = write!(out, "{outer}  {key}: {}", value.get());
+        }
+        let _ = write!(out, "\n{outer}}}");
+        out
+    }
+}
+
+/// `text` with every line but the first indented by `by`.
+fn indent(text: &str, by: &str) -> String {
+    text.replace('\n', &format!("\n{by}"))
 }
 
 /// The blank and `//` lines at the top of `text`, and the rest.
@@ -761,6 +836,27 @@ mod tests {
             let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
             assert_eq!(mode, 0o600, "the file holds a secret");
         }
+    }
+
+    #[test]
+    fn the_order_of_the_file_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("claude_desktop_config.json");
+        let text = "{\n  \"zoom\": 1,\n  \"mcpServers\": {\n    \"zeta\": {\"command\": \"z\"},\n    \
+                    \"alpha\": {\"command\": \"a\"}\n  },\n  \"after\": true\n}\n";
+        std::fs::write(&path, text).unwrap();
+        install(
+            App::ClaudeDesktop,
+            &path,
+            Path::new(PROGRAM),
+            Path::new(VAULT),
+            "ipse_s",
+        )
+        .unwrap();
+        let after = std::fs::read_to_string(&path).unwrap();
+        let at = |needle: &str| after.find(needle).unwrap();
+        assert!(at("\"zoom\"") < at("\"mcpServers\"") && at("\"mcpServers\"") < at("\"after\""));
+        assert!(at("\"zeta\"") < at("\"alpha\"") && at("\"alpha\"") < at("\"ipse\""));
     }
 
     #[test]
