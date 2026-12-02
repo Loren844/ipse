@@ -364,7 +364,7 @@ fn sync(
 }
 
 /// Events and cards read from the server's items.
-struct Read {
+pub(crate) struct Read {
     events: Reader,
     records: Vec<Record>,
     country: Option<Country>,
@@ -373,7 +373,7 @@ struct Read {
 }
 
 impl Read {
-    fn new(time_zone: TimeZone, now: Timestamp, country: Option<Country>) -> Self {
+    pub(crate) fn new(time_zone: TimeZone, now: Timestamp, country: Option<Country>) -> Self {
         Self {
             events: Reader::new(time_zone, now),
             records: Vec::new(),
@@ -383,7 +383,7 @@ impl Read {
         }
     }
 
-    fn add(&mut self, kind: Kind, data: &str) {
+    pub(crate) fn add(&mut self, kind: Kind, data: &str) {
         match kind {
             Kind::Calendar => {
                 if !self.events.read(data) {
@@ -401,7 +401,7 @@ impl Read {
         }
     }
 
-    fn finish(mut self, french: bool) -> (Vec<Record>, u64, Option<String>) {
+    pub(crate) fn finish(mut self, french: bool) -> (Vec<Record>, u64, Option<String>) {
         let (rest, _, _, events_report) = self.events.finish(french);
         self.records.extend(rest);
         let upserts = self

@@ -208,6 +208,8 @@ export const api = {
 		post<SourcesChange>('/api/sources/connect', { url, user, password, name }),
 	connectServer: (connector: string, url: string, token: string, name: string) =>
 		post<SourcesChange>('/api/sources/connect-server', { connector, url, token, name }),
+	signIn: (provider: string) => post<SourcesChange>('/api/sources/sign-in', { provider }),
+	signInStatus: (provider: string) => post<SourcesChange>('/api/sources/sign-in-status', { provider }),
 	chooseOne: (instance: string, choice: string) => post<SourcesChange>('/api/sources/choose-one', { instance, choice }),
 	setPositions: (instance: string, on: boolean) => post<SourcesChange>('/api/sources/positions', { instance, on }),
 	chooseCollections: (instance: string, collections: string[]) =>

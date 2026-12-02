@@ -2524,6 +2524,7 @@ checksum = "4b3f7cef34251886990511df1c61443aa928499d598a9473929ab5a90a527304"
 name = "ipse"
 version = "0.5.1"
 dependencies = [
+ "base64 0.23.1",
  "blake3",
  "clap",
  "criterion",

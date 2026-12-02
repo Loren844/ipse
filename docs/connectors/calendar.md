@@ -88,6 +88,6 @@ Rules that repeat within a day (`FREQ=HOURLY`, `BYHOUR`…) or by week number or
 
 Events with no start, or a start that cannot be read, are skipped and counted in a final `progress` message. Alarms and to-dos are not read.
 
-## Not yet
+## Accounts
 
-Syncing with CalDAV or the Google Calendar API, which send only what changed and can read private calendars without a secret link: later milestones.
+To sync only what changed, and read private calendars without a secret link, connect the account instead: [CalDAV and CardDAV](dav.md) (iCloud, Fastmail, Nextcloud…), [Google](google.md) or [Microsoft](microsoft.md).

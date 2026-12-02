@@ -23,13 +23,15 @@ use ipse_protocol::{FileAccess, Manifest, Mode, Op, Secret};
 use serde_json::{Map, Value};
 
 /// The connectors built into Ipse: a community connector takes another id.
-const BUILT_IN: [&str; 7] = [
+const BUILT_IN: [&str; 9] = [
     "calendar",
     "contacts",
     "dav",
+    "google",
     "homeassistant",
     "immich",
     "jellyfin",
+    "microsoft",
     "timeline",
 ];
 

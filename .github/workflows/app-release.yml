@@ -74,6 +74,12 @@ jobs:
             app
       - name: The ipse command, beside the app
         shell: bash
+        # Ipse's apps at Google and Microsoft (issue #271): public identifiers, kept as
+        # repository variables. Without them, the app offers no Google or Microsoft card.
+        env:
+          IPSE_GOOGLE_CLIENT_ID: ${{ vars.IPSE_GOOGLE_CLIENT_ID }}
+          IPSE_GOOGLE_CLIENT_SECRET: ${{ vars.IPSE_GOOGLE_CLIENT_SECRET }}
+          IPSE_MICROSOFT_CLIENT_ID: ${{ vars.IPSE_MICROSOFT_CLIENT_ID }}
         run: |
           cargo build --profile dist -p ipse --target ${{ matrix.target }}
           ext=""

@@ -8,4 +8,9 @@ export type SourcesView = {
 /**
  * Followed sources first, then the others, the most recent first.
  */
-sources: Array<SourceView>, };
+sources: Array<SourceView>, 
+/**
+ * The providers this copy of Ipse signs in to (`google`, `microsoft`): those whose
+ * app it was built with.
+ */
+sign_in: Array<string>, };

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What feeds the memory (issue #152): files imported, calendars followed by link,
-	// calendars and contacts accounts (CalDAV, CardDAV: issue #154), servers followed for
+	// calendars and contacts accounts (CalDAV, CardDAV: issue #154), Google and Microsoft
+	// accounts signed in with the provider's own page (issue #271), servers followed for
 	// one of their people: Home Assistant (issue #225), Jellyfin (issue #227), Immich (issue
 	// #226). Connected sources first, then a catalogue of cards by category; a card opens
 	// its form alone, in place of the catalogue, at `/sources?add=<card>` (issue #245).
@@ -34,6 +35,7 @@
 		| { kind: 'import'; name: string }
 		| { kind: 'follow' }
 		| { kind: 'connect' }
+		| { kind: 'sign-in'; provider: Provider }
 		| { kind: 'connect-server'; connector: Server }
 		| { kind: 'sync'; instance: string }
 		| { kind: 'choose'; instance: string }
@@ -48,6 +50,10 @@
 	let user = $state('');
 	let password = $state('');
 	type Server = 'homeassistant' | 'jellyfin' | 'immich';
+	type Provider = 'google' | 'microsoft';
+	const PROVIDERS: Provider[] = ['google', 'microsoft'];
+	/** The provider's sign-in page, while Ipse waits for it, in case the browser did not open. */
+	let signInPage: string | null = $state(null);
 	const SERVERS: Server[] = ['homeassistant', 'jellyfin', 'immich'];
 	/** What is typed in each server's form. */
 	let forms: Record<Server, { name: string; address: string; token: string }> = $state({
@@ -56,9 +62,9 @@
 		immich: { name: '', address: '', token: '' }
 	});
 	/** What can be added, one card each, under the heading of its category. */
-	type Card = 'file' | 'link' | 'account' | Server;
+	type Card = 'file' | 'link' | 'account' | Provider | Server;
 	const CATEGORIES: { id: 'calendars' | 'home' | 'media'; cards: Card[] }[] = [
-		{ id: 'calendars', cards: ['file', 'link', 'account'] },
+		{ id: 'calendars', cards: ['google', 'microsoft', 'account', 'link', 'file'] },
 		{ id: 'home', cards: ['homeassistant'] },
 		{ id: 'media', cards: ['immich', 'jellyfin'] }
 	];
@@ -67,6 +73,8 @@
 		file: icons.sources,
 		link: icons.link,
 		account: icons.people,
+		google: icons.agenda,
+		microsoft: icons.agenda,
 		homeassistant: icons.home,
 		immich: icons.photo,
 		jellyfin: icons.play
@@ -89,7 +97,12 @@
 	/** The collections ticked on each account, before they are sent. */
 	let picks: Record<string, string[]> = $state({});
 
-	const isAccount = (source: SourceView) => source.connector === 'dav';
+	const providerOf = (source: SourceView): Provider | null =>
+		PROVIDERS.includes(source.connector as Provider) ? (source.connector as Provider) : null;
+	const isAccount = (source: SourceView) => source.connector === 'dav' || providerOf(source) !== null;
+	/** The cards shown: Google and Microsoft only when this copy of Ipse can sign in to them. */
+	const shown = (cards: Card[]) =>
+		cards.filter((card) => !PROVIDERS.includes(card as Provider) || (view?.sign_in ?? []).includes(card));
 	const serverOf = (source: SourceView): Server | null =>
 		SERVERS.includes(source.connector as Server) ? (source.connector as Server) : null;
 	const connecting = () => (working?.kind === 'connect-server' ? working.connector : null);
@@ -105,7 +118,13 @@
 	function problem(source: SourceView, code: string | null): string {
 		const t = i18n.t;
 		const server = serverOf(source);
-		const own = isAccount(source) ? t.accountProblems : server ? t.servers[server].problems : {};
+		const own = providerOf(source)
+			? t.cloud.problems
+			: isAccount(source)
+				? t.accountProblems
+				: server
+					? t.servers[server].problems
+					: {};
 		return own[code ?? ''] ?? t.runProblems[code ?? ''] ?? t.runFailed;
 	}
 
@@ -128,7 +147,9 @@
 				return {
 					tone: 'warn',
 					text:
-						working?.kind === 'connect' || connecting()
+						working?.kind === 'sign-in'
+							? t.cloud.renewed(change.detail ?? '')
+							: working?.kind === 'connect' || connecting()
 							? t.alreadyConnected(change.detail ?? '')
 							: t.alreadyFollowed(change.detail ?? '')
 				};
@@ -140,7 +161,8 @@
 			}
 			case 'not_connected': {
 				const server = connecting();
-				const why = (server ? t.servers[server].problems : t.accountProblems)[change.detail ?? ''];
+				const own = server ? t.servers[server].problems : working?.kind === 'sign-in' ? t.cloud.problems : t.accountProblems;
+				const why = own[change.detail ?? ''];
 				return { tone: 'warn', text: why ?? t.sourceOutcomes.not_connected };
 			}
 			case 'imported':
@@ -216,6 +238,35 @@
 		}
 	}
 
+	/** Opens the provider's sign-in page, then waits for the person to come back from it. */
+	async function signIn(provider: Provider) {
+		const change = await run({ kind: 'sign-in', provider }, () => api.signIn(provider));
+		if (change?.outcome !== 'signing_in') return;
+		outcome = null;
+		signInPage = change.detail;
+		working = { kind: 'sign-in', provider };
+		try {
+			for (;;) {
+				await new Promise((resolve) => setTimeout(resolve, 2000));
+				const status = await api.signInStatus(provider);
+				if (status.outcome === 'signing_in') continue;
+				screen.state = { kind: 'ready', value: status.sources };
+				if (status.outcome !== 'idle') outcome = said(status);
+				if (status.outcome === 'connected') {
+					await app.refresh();
+					working = null;
+					added();
+				}
+				break;
+			}
+		} catch (error) {
+			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
+			outcome = { tone: 'warn', text: i18n.t.actionFailed };
+		}
+		working = null;
+		signInPage = null;
+	}
+
 	async function connectServer(event: SubmitEvent, server: Server) {
 		event.preventDefault();
 		const form = forms[server];
@@ -252,7 +303,13 @@
 	function ask(source: SourceView): Promise<boolean> {
 		const t = i18n.t;
 		const server = serverOf(source);
-		const body = isAccount(source) ? t.unfollowAccountBody : server ? t.servers[server].unfollowBody : t.unfollowBody;
+		const body = providerOf(source)
+			? t.cloud.unfollowBody
+			: isAccount(source)
+				? t.unfollowAccountBody
+				: server
+					? t.servers[server].unfollowBody
+					: t.unfollowBody;
 		return new Promise(
 			(resolve) => (question = { title: t.unfollowTitle(title(source)), body, yes: t.unfollow, no: t.keepFollowing, resolve })
 		);
@@ -289,6 +346,13 @@
 			<p class="quiet">{i18n.t.importing(working.name)}</p>
 		{:else if working?.kind === 'connect'}
 			<p class="quiet">{i18n.t.connecting}</p>
+		{:else if working?.kind === 'sign-in'}
+			<p class="quiet">
+				{i18n.t.cloud.waiting}
+				{#if signInPage}
+					<a href={signInPage} target="_blank" rel="noopener noreferrer">{i18n.t.cloud.notOpened}</a>.
+				{/if}
+			</p>
 		{:else if working?.kind === 'connect-server'}
 			<p class="quiet">{i18n.t.servers[working.connector].connecting}</p>
 		{:else if outcome}
@@ -367,6 +431,18 @@
 					</div>
 				</form>
 			</section>
+			{:else if adding === 'google' || adding === 'microsoft'}
+				{@const provider = adding}
+				{@const t = i18n.t.cloud[provider]}
+				<section aria-labelledby={`${provider}-title`}>
+					<h2 id={`${provider}-title`}>{t.title}</h2>
+					<p class="quiet">{t.hint}</p>
+					<div class="actions">
+						<button type="button" class="button primary" disabled={working !== null} onclick={() => signIn(provider)}>
+							{t.go}
+						</button>
+					</div>
+				</section>
 			{:else if adding === 'account'}
 			<section aria-labelledby="account">
 				<h2 id="account">{i18n.t.accountTitle}</h2>
@@ -603,7 +679,7 @@
 				<div class="category" role="group" aria-labelledby={`category-${category.id}`}>
 					<h3 id={`category-${category.id}`}>{i18n.t.sourceCategories[category.id]}</h3>
 					<ul class="cards">
-						{#each category.cards as card (card)}
+						{#each shown(category.cards) as card (card)}
 							{@const words = i18n.t.sourceCards[card]}
 							<li>
 								<a class="source-card" href={`/sources?add=${card}`} onclick={() => (outcome = null)}>

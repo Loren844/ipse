@@ -161,6 +161,9 @@ pub struct Report {
     pub diagnostics: Vec<String>,
     /// Items recorded as removed because a complete sync did not send them.
     pub removed: u64,
+    /// Secrets the connector renewed (an OAuth token), among those it was given: the
+    /// caller keeps them in the keychain, whatever the outcome.
+    pub renewed: BTreeMap<String, Secret>,
 }
 
 /// Runs a connector in the launch's mode and writes what it sends to `journal`.
@@ -221,6 +224,7 @@ pub fn run_session(journal: &mut Journal, launch: &Launch) -> Result<Report> {
         rejected: 0,
         progress: Vec::new(),
         sent: HashSet::new(),
+        renewed: BTreeMap::new(),
     };
     let outcome = session.run(journal, launch);
     session.stop(launch.bye_timeout);
@@ -245,6 +249,7 @@ pub fn run_session(journal: &mut Journal, launch: &Launch) -> Result<Report> {
         progress: session.progress,
         diagnostics,
         removed,
+        renewed: session.renewed,
     })
 }
 
@@ -302,6 +307,8 @@ struct Host {
     progress: Vec<String>,
     /// The items sent in this session, by kind and identifier.
     sent: HashSet<(String, String)>,
+    /// Secrets the connector renewed.
+    renewed: BTreeMap<String, Secret>,
 }
 
 impl Host {
@@ -393,6 +400,12 @@ impl Host {
                     return Ok(Outcome::Needs { what, message, url });
                 }
                 ConnectorMessage::Alive => {}
+                ConnectorMessage::Secret { name, value } => {
+                    // Only a secret the session was given can be replaced.
+                    if launch.secrets.contains_key(&name) {
+                        self.renewed.insert(name, value);
+                    }
+                }
                 ConnectorMessage::Ready { .. } => {
                     return Ok(Outcome::Stopped(StopReason::BrokeProtocol(
                         "`ready` was sent twice",
