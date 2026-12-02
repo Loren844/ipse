@@ -10,8 +10,8 @@ use serde_json::Value;
 const SPEC: &str = include_str!("../../../docs/spec/connectors.md");
 
 const FROM_CORE: [&str; 4] = ["hello", "start", "ack", "bye"];
-const FROM_CONNECTOR: [&str; 7] = [
-    "ready", "batch", "progress", "need", "done", "error", "alive",
+const FROM_CONNECTOR: [&str; 8] = [
+    "ready", "batch", "progress", "need", "done", "error", "alive", "secret",
 ];
 
 /// The JSON objects found in the spec's JSON code blocks, one per line.

@@ -2,6 +2,7 @@
 //! spec Q1). Each runs in its own process, started as `ipse connector <name>`.
 
 pub(crate) mod calendar;
+pub(crate) mod cloud;
 pub(crate) mod contacts;
 mod content_line;
 pub(crate) mod dav;
@@ -22,6 +23,8 @@ pub(crate) fn run(name: &str) -> Result<()> {
         calendar::ID => calendar::run(stdin, stdout),
         contacts::ID => contacts::run(stdin, stdout),
         dav::ID => dav::run(stdin, stdout),
+        cloud::GOOGLE_ID => cloud::run(cloud::GOOGLE, stdin, stdout),
+        cloud::MICROSOFT_ID => cloud::run(cloud::MICROSOFT, stdin, stdout),
         homeassistant::ID => homeassistant::run(stdin, stdout),
         jellyfin::ID => jellyfin::run(stdin, stdout),
         immich::ID => immich::run(stdin, stdout),

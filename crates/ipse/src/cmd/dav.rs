@@ -183,6 +183,10 @@ pub(crate) fn disconnect(vault: &Vault, id: &str, secrets: &dyn SecretStore) -> 
     let root = vault.root();
     let mut instances = Instances::load(root)?;
     let instance = account(&instances, id)?;
+    if instance.connector != dav::ID {
+        // A Google or Microsoft account: its tokens, not a password.
+        return super::cloud::disconnect(vault, id, secrets).map(|(instance, _)| instance);
+    }
     instances.remove(id)?;
     forget(root, &instance, secrets)?;
     let history = vault.history()?;
@@ -293,7 +297,7 @@ pub(crate) fn remove(id: &str, vault: Option<PathBuf>) -> Result<()> {
     Ok(())
 }
 
-fn sync_once(
+pub(crate) fn sync_once(
     vault: &Vault,
     instance: &Instance,
     secrets: &dyn SecretStore,
@@ -365,10 +369,16 @@ fn accounts(instances: &Instances) -> impl Iterator<Item = &Instance> {
     instances.list().iter().filter(|i| i.connector == dav::ID)
 }
 
+/// Whether `connector` connects an account whose calendars and address books the
+/// person chooses: CalDAV and CardDAV, Google, Microsoft.
+pub(crate) fn is_account(connector: &str) -> bool {
+    connector == dav::ID || crate::connectors::cloud::provider(connector).is_some()
+}
+
 fn account(instances: &Instances, id: &str) -> Result<Instance> {
     instances
         .get(id)
-        .filter(|i| i.connector == dav::ID)
+        .filter(|i| is_account(&i.connector))
         .cloned()
         .ok_or_else(|| {
             Error::Refused(format!(

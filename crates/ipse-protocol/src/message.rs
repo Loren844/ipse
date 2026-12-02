@@ -127,6 +127,14 @@ pub enum ConnectorMessage {
     },
     /// A `watch` connector is still running and has nothing to send.
     Alive,
+    /// Replaces one of the secrets the session was given, in the system keychain: an
+    /// OAuth token the service renewed. Any other name is ignored.
+    Secret {
+        /// The secret's name, as in `hello.secrets`.
+        name: String,
+        /// Its new value.
+        value: Secret,
+    },
 }
 
 /// What a connector needs from the person.

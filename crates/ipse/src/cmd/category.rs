@@ -65,8 +65,9 @@ fn connector_of(source: &str) -> &str {
 
 /// The category a built-in connector writes into.
 fn manifest_category(connector: &str) -> Option<String> {
-    use crate::connectors::{calendar, contacts, dav, immich, jellyfin};
+    use crate::connectors::{calendar, cloud, contacts, dav, immich, jellyfin};
     let manifest = match connector {
+        c if cloud::provider(c).is_some() => cloud::manifest(cloud::provider(c)?),
         c if c == calendar::ID => calendar::manifest(),
         c if c == contacts::ID => contacts::manifest(),
         c if c == dav::ID => dav::manifest(),

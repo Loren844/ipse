@@ -270,15 +270,18 @@ fn events_by_external_id(root: &Path) -> Result<HashMap<String, PathBuf>> {
     Ok(by_id)
 }
 
-/// A source of events: `calendar`, `calendar-2`, an account `dav-3`…
+/// A source of events: `calendar`, `calendar-2`, an account `dav-3`, `google-2`,
+/// `microsoft-4`…
 pub(crate) fn is_calendar(instance: &str) -> bool {
-    ["calendar", "dav"].into_iter().any(|connector| {
-        instance == connector
-            || instance
-                .strip_prefix(connector)
-                .and_then(|rest| rest.strip_prefix('-'))
-                .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-    })
+    ["calendar", "dav", "google", "microsoft"]
+        .into_iter()
+        .any(|connector| {
+            instance == connector
+                || instance
+                    .strip_prefix(connector)
+                    .and_then(|rest| rest.strip_prefix('-'))
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        })
 }
 
 /// Person files by email, to link guests; the owner's emails, to leave them out.
@@ -487,7 +490,14 @@ mod tests {
 
     #[test]
     fn calendars_and_accounts_are_sources_of_events() {
-        for instance in ["calendar", "calendar-2", "dav", "dav-3"] {
+        for instance in [
+            "calendar",
+            "calendar-2",
+            "dav",
+            "dav-3",
+            "google-2",
+            "microsoft-5",
+        ] {
             assert!(is_calendar(instance), "{instance}");
         }
         for instance in [

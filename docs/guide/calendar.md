@@ -18,7 +18,11 @@ Each event becomes a file in `events/`, its guests linked to your contacts. `ips
 
 In `ipse ui`, **Sources → Follow a calendar by its link** does the same: paste the link, give it a name. The link goes to your system's keychain and is not shown again; the screen syncs a calendar now and stops following one.
 
-## Or connect your account
+## Or connect your Google or Microsoft account
+
+With a Google account, or a Microsoft one (Outlook.com, Hotmail, Microsoft 365), there is no link to copy: in `ipse ui` or the app, **Sources → Google** or **Sources → Microsoft**, then **Sign in**. The provider's own page opens in your browser: you agree to let Ipse read your calendars and contacts, the browser comes back to Ipse, and you tick what to follow. Your calendars and your contacts then stay in sync, each event with its guests. Ipse never sees your password and only reads. On the command line: `ipse google add --vault ~/Ipse` or `ipse microsoft add --vault ~/Ipse`. Details in the [Google](../connectors/google.md) and [Microsoft](../connectors/microsoft.md) connectors' pages.
+
+## Or connect a CalDAV and CardDAV account
 
 iCloud, Fastmail, Nextcloud and most self-hosted servers also speak CalDAV and CardDAV: connect the account once, and both your calendars and your contacts stay in sync, without a public link. You need the server's address, your user name and an **app password**, which these services let you create for one app and revoke at any time:
 

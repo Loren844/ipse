@@ -32,7 +32,7 @@ pub struct Syncable {
 }
 
 /// The connectors that sync, built into Ipse.
-pub const SYNCABLE: [Syncable; 5] = [
+pub const SYNCABLE: [Syncable; 7] = [
     Syncable {
         connector: "calendar",
         kinds: &["calendar.event"],
@@ -44,6 +44,20 @@ pub const SYNCABLE: [Syncable; 5] = [
         connector: "dav",
         kinds: &["calendar.event", "contact.card"],
         secrets: &["password"],
+    },
+    // A Google account, signed in with Google's page: its agenda and its contacts
+    // (`docs/connectors/google.md`). The secret holds its OAuth tokens.
+    Syncable {
+        connector: "google",
+        kinds: &["calendar.event", "contact.card"],
+        secrets: &["oauth"],
+    },
+    // A Microsoft 365 or Outlook.com account: its agenda and its contacts
+    // (`docs/connectors/microsoft.md`).
+    Syncable {
+        connector: "microsoft",
+        kinds: &["calendar.event", "contact.card"],
+        secrets: &["oauth"],
     },
     // The person's own Home Assistant: when they are at home, and in which zones, and,
     // when they ask, the stays of their phone's positions
@@ -72,6 +86,36 @@ pub const SYNCABLE: [Syncable; 5] = [
 #[must_use]
 pub fn syncable(connector: &str) -> Option<Syncable> {
     SYNCABLE.into_iter().find(|s| s.connector == connector)
+}
+
+/// How to start `instance`'s connector for a sync, with its secrets from the keychain.
+fn launch(
+    vault: &Vault,
+    instance: &Instance,
+    secrets: &dyn SecretStore,
+    options: &SyncOptions,
+    syncable: &Syncable,
+) -> Result<Launch> {
+    let mut found = BTreeMap::new();
+    for name in syncable.secrets {
+        if let Some(secret) = secrets.get(&secret_key(vault.root(), &instance.id, name))? {
+            found.insert((*name).to_owned(), secret);
+        }
+    }
+    let mut command = options.command.clone();
+    command.push(instance.connector.clone());
+    let mut launch = Launch::new(
+        command,
+        &instance.id,
+        &options.language,
+        vault.settings().time_zone_name(),
+    );
+    launch.mode = ipse_protocol::Mode::Sync;
+    launch.secrets = found;
+    launch.kinds = Some(syncable.kinds.iter().map(|&k| k.to_owned()).collect());
+    launch.config.clone_from(&instance.config);
+    launch.full = options.full;
+    Ok(launch)
 }
 
 /// What one sync did.
@@ -182,29 +226,16 @@ pub fn sync_instance(
         ))
     })?;
     let root = vault.root();
-    let mut found = BTreeMap::new();
-    for name in syncable.secrets {
-        if let Some(secret) = secrets.get(&secret_key(root, &instance.id, name))? {
-            found.insert((*name).to_owned(), secret);
-        }
-    }
-
-    let mut command = options.command.clone();
-    command.push(instance.connector.clone());
-    let mut launch = Launch::new(
-        command,
-        &instance.id,
-        &options.language,
-        vault.settings().time_zone_name(),
-    );
-    launch.mode = ipse_protocol::Mode::Sync;
-    launch.secrets = found;
-    launch.kinds = Some(syncable.kinds.iter().map(|&k| k.to_owned()).collect());
-    launch.config.clone_from(&instance.config);
-    launch.full = options.full;
+    let launch = launch(vault, instance, secrets, options, &syncable)?;
 
     let mut journal = Journal::new(root);
     let report = run_session(&mut journal, &launch)?;
+    // A token the service renewed replaces the old one, even when the session failed
+    // after: the old one may no longer work.
+    report
+        .renewed
+        .iter()
+        .try_for_each(|(name, value)| secrets.set(&secret_key(root, &instance.id, name), value))?;
 
     // The person's own edits are recorded first, so that the sync never hides them.
     let history = vault.history()?;

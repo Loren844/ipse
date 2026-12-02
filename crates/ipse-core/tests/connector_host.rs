@@ -28,7 +28,7 @@ fn main() {
         fake_connector(args.get(2).map_or("", String::as_str));
         return;
     }
-    let tests: [(&str, fn()); 12] = [
+    let tests: [(&str, fn()); 13] = [
         ("normal_session", normal_session),
         (
             "cursor_is_given_back_next_time",
@@ -59,6 +59,10 @@ fn main() {
         (
             "sync_gets_secrets_config_and_full",
             sync_gets_secrets_config_and_full,
+        ),
+        (
+            "a_renewed_secret_is_handed_back",
+            a_renewed_secret_is_handed_back,
         ),
         (
             "the_rust_helper_pipelines_its_batches",
@@ -139,6 +143,11 @@ fn fake_connector(mode: &str) {
             read();
             let complete = mode == "sync-complete";
             say(json!({"type": "done", "summary": {"upserts": 2, "complete": complete}}));
+        }
+        "renew" => {
+            say(json!({"type": "secret", "name": "oauth", "value": "renewed"}));
+            say(json!({"type": "secret", "name": "other", "value": "not given"}));
+            say(json!({"type": "error", "code": "unavailable", "message": "Plus tard."}));
         }
         "echo" => {
             say(json!({"type": "progress", "done": 0, "message": format!(
@@ -430,6 +439,19 @@ fn sync_gets_secrets_config_and_full() {
         !format!("{sync:?}").contains("private.ics"),
         "secrets never show in debug output"
     );
+}
+
+fn a_renewed_secret_is_handed_back() {
+    let vault = tempfile::tempdir().unwrap();
+    let mut journal = Journal::new(vault.path());
+    let mut sync = launch("renew");
+    sync.mode = Mode::Sync;
+    sync.secrets.insert("oauth".into(), Secret::new("old"));
+    let report = run_session(&mut journal, &sync).unwrap();
+    // Kept even though the session failed after, and only for a secret it was given.
+    assert!(matches!(report.outcome, Outcome::Failed { .. }));
+    assert_eq!(report.renewed.len(), 1);
+    assert_eq!(report.renewed["oauth"].expose(), "renewed");
 }
 
 fn the_rust_helper_pipelines_its_batches() {

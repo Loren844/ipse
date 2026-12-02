@@ -346,7 +346,7 @@ fn random() -> Result<String> {
 }
 
 /// Opens `url` in the person's browser. Returns whether it could.
-fn open_browser(url: &str) -> bool {
+pub(crate) fn open_browser(url: &str) -> bool {
     let mut command = if cfg!(target_os = "macos") {
         std::process::Command::new("open")
     } else if cfg!(windows) {
@@ -738,6 +738,19 @@ fn api_answer(request: &Request<Bytes>, path: &str, state: &State) -> Response<B
             return refused(StatusCode::UNSUPPORTED_MEDIA_TYPE);
         }
         export::prepare(state).map(|v| Some(to_json(&v)))
+    } else if method == Method::POST
+        && (path == "sources/sign-in" || path == "sources/sign-in-status")
+    {
+        // Not under the gateway: the sign-in waits on the person, in the background.
+        if !json_request(request) {
+            return refused(StatusCode::UNSUPPORTED_MEDIA_TYPE);
+        }
+        let change = if path == "sources/sign-in" {
+            sources::sign_in(state, request.body())
+        } else {
+            sources::sign_in_status(state, request.body())
+        };
+        change.map(|v| Some(to_json(&v)))
     } else if method == Method::POST && path == "sources/sync" {
         // Not under the gateway: the sync waits on the network, and the interface
         // keeps answering meanwhile.
@@ -825,7 +838,7 @@ fn json_request(request: &Request<Bytes>) -> bool {
 }
 
 /// The value of `name` in a query string, percent-decoded (`+` is a space).
-fn parameter(query: &str, name: &str) -> Option<String> {
+pub(crate) fn parameter(query: &str, name: &str) -> Option<String> {
     query
         .split('&')
         .filter_map(|pair| pair.split_once('='))
