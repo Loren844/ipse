@@ -1,0 +1,21 @@
+# The manifest Ipse reads before it starts the connector (docs/spec/connectors.md,
+# section 2). Change every value: they are the example's.
+protocol = 1
+id = "csv-events"                       # a-z, 0-9 and -, unique; not a connector built into Ipse
+name = { en = "Events from a spreadsheet", fr = "Événements d'un tableur" }
+summary = { en = "Your events, from a .csv file with one event per row.", fr = "Vos événements, depuis un fichier .csv avec un événement par ligne." }
+version = "0.1.0"
+command = ["python3", "connector.py"]   # started in this folder
+modes = ["import"]                      # import (a file the person gives), sync (on a schedule), or both
+rung = 4                                # decision 0008: 1 official API, 2 device, 3 relay, 4 file export
+kinds = ["calendar.event"]              # the record kinds it sends
+category = "agenda"                     # the rights category of what it brings
+
+[access]                                # shown to the person before installing
+network = []                            # hosts it contacts, like ["api.example.org"]; none here
+files = "picked"                        # "picked" to read the files the person gives, else "none"
+secrets = []                            # secrets the core keeps in the keychain for it, like ["token"]
+
+# For a connector with mode sync:
+# [sync]
+# default_every = "1h"

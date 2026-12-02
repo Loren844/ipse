@@ -66,6 +66,10 @@ pub struct Launch {
     pub secrets: BTreeMap<String, Secret>,
     /// Send everything, ignoring the cursor.
     pub full: bool,
+    /// The folder the connector starts in; `None` keeps the core's. A connector
+    /// installed by the person starts in its own folder, so that its `command` can name
+    /// files beside its manifest.
+    pub working_dir: Option<PathBuf>,
 }
 
 impl Launch {
@@ -86,6 +90,7 @@ impl Launch {
             config: Map::new(),
             secrets: BTreeMap::new(),
             full: false,
+            working_dir: None,
         }
     }
 }
@@ -180,6 +185,9 @@ pub fn run_session(journal: &mut Journal, launch: &Launch) -> Result<Report> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    if let Some(dir) = &launch.working_dir {
+        command.current_dir(dir);
+    }
     for key in INHERITED_ENV {
         if let Some(value) = std::env::var_os(key) {
             command.env(key, value);

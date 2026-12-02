@@ -1,0 +1,38 @@
+name: Share a connector
+description: You wrote a connector, in your own repository, and want others to find it.
+labels: ["connector"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. [Write a connector](https://github.com/Loren844/ipse/blob/main/docs/guide/write-a-connector.md) says what a connector follows. Use invented data only in this issue.
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      placeholder: "https://github.com/you/ipse-letterboxd"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it reads
+      description: The source, and what comes into the memory from it (its record kinds).
+    validations:
+      required: true
+  - type: textarea
+    id: access
+    attributes:
+      label: Rung and access
+      description: Its rung (decision 0008) and why a higher one is not possible; the hosts it contacts, the files it reads, the secrets it needs.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: "`ipse check-connector` passes on its sample data, in its CI."
+          required: true
+        - label: It logs no personal data, and its sample data is invented.
+          required: true

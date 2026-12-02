@@ -214,5 +214,6 @@ The connector exits within **5 seconds**. After that, the core stops it.
 ## 8. Writing a connector
 
 - Any language can implement this protocol. For Rust, `ipse_protocol::connector::Session` keeps the protocol's order and rules: it reads `hello` and `start`, splits records into batches of 1 000, sends up to 4 of them before their `ack` (so the connector keeps reading its source while the core writes to disk), sends the cursor with the last batch, and answers `bye`. The first-party connectors use it.
-- The repository will provide a conformance test that any connector can run.
+- `ipse check-connector <connector.toml>` is the conformance test any connector can run: it checks the manifest, runs the connector as the core does on a throwaway vault, turns what it sent into files, and runs it again to show that nothing comes in twice. [Write a connector](../guide/write-a-connector.md) and the template in `kit/connector-template-python` are the kit built on it.
+- The core starts a connector in a working directory of its own: for a community connector, the folder of its manifest, so that `command` can name files beside it.
 - A connector documents, in its own README: its rung and why a higher one is not possible (decision 0008), its kinds with the shape of their `data`, its settings, and what it sends where.

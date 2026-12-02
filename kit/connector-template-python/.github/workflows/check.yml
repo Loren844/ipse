@@ -1,0 +1,21 @@
+# Runs Ipse's conformance test on every change: the connector must follow the protocol.
+name: Check the connector
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Ipse
+        run: |
+          curl -fsSL https://github.com/Loren844/ipse/releases/latest/download/ipse-x86_64-unknown-linux-gnu.tar.xz | tar -xJ
+          echo "$PWD/ipse-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+      - name: Check the connector
+        run: ipse check-connector connector.toml --file sample/events.csv

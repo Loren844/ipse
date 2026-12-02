@@ -4,6 +4,7 @@ pub(crate) mod access;
 pub(crate) mod calendar;
 pub(crate) mod category;
 pub(crate) mod check;
+pub(crate) mod check_connector;
 pub(crate) mod client;
 pub(crate) mod dav;
 pub(crate) mod demo;

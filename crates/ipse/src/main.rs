@@ -205,6 +205,8 @@ enum Command {
         #[arg(default_value_t = crate::mcp::http::DEFAULT_PORT)]
         port: u16,
     },
+    /// Try a connector you are writing: checks its manifest, runs it as Ipse would on a throwaway memory, and says what it sent
+    CheckConnector(cmd::check_connector::Options),
     /// Run a built-in connector; started by Ipse itself
     #[command(hide = true)]
     Connector {
@@ -645,6 +647,7 @@ fn main() -> ExitCode {
         Command::AccessCode { vault } => cmd::access::run(vault),
         Command::Export { file, vault } => cmd::export::run(vault, &file),
         Command::Health { port } => cmd::health::run(port),
+        Command::CheckConnector(options) => cmd::check_connector::run(&options),
         Command::Connector { name } => connectors::run(&name),
     };
     match result {
