@@ -38,9 +38,9 @@
 Your AI forgets who your friends are, what you did last summer and what is on next week, so you tell it again and again. **Ipse** keeps that memory for it: your people, places, events and days, built from your contacts, calendars, location history and your own servers (Home Assistant, Jellyfin, Immich), in a folder of Markdown files on your computer. Any AI app that speaks MCP (Claude Desktop, Claude Code, LM Studio, Cursor, VS Code, and claude.ai through a home server) reads it with the rights you give it. When it wants to change something, it sends a proposal, and you review it like a pull request.
 
 <p align="center">
-  <a href="https://loren844.github.io/ipse/#trailer"><img alt="Ipse in 16 seconds: an AI that forgets you, then one that answers from your memory" src="docs/images/trailer.gif" width="480"></a>
+  <a href="https://getipse.com/#trailer"><img alt="Ipse in 16 seconds: an AI that forgets you, then one that answers from your memory" src="docs/images/trailer.gif" width="480"></a>
   <br>
-  <sub>Ipse in 16 seconds. <a href="https://loren844.github.io/ipse/#trailer"><strong>Watch the full trailer</strong></a> (1 min, with sound).</sub>
+  <sub>Ipse in 16 seconds. <a href="https://getipse.com/#trailer"><strong>Watch the full trailer</strong></a> (1 min, with sound).</sub>
 </p>
 
 ## ✨ What it does

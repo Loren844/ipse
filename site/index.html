@@ -5,18 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ipse: the memory of your life, on your own computer</title>
 <meta name="description" content="Ipse keeps your people, your days and your places in a folder of Markdown files you own. Your AI reads what you open to it through MCP, and changes nothing without your yes. Free and open source.">
-<meta name="theme-color" content="#9b2c3a">
+<meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171314" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://getipse.com/">
+<link rel="alternate" hreflang="en" href="https://getipse.com/?lang=en">
+<link rel="alternate" hreflang="fr" href="https://getipse.com/?lang=fr">
+<link rel="alternate" hreflang="x-default" href="https://getipse.com/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ipse">
+<meta property="og:url" content="https://getipse.com/">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:title" content="Ipse: the memory of your life, on your own computer">
 <meta property="og:description" content="Your people, days and places as files you own. Your AI reads what you allow through MCP. Nothing is written until you say yes.">
-<meta property="og:image" content="https://loren844.github.io/ipse/og.png">
+<meta property="og:image" content="https://getipse.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Ipse: the memory of your life, on your own computer">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Ipse", "url": "https://getipse.com/",
+ "description": "A local, open memory of your life that any AI can read through MCP, with per-category rights.",
+ "applicationCategory": "ProductivityApplication", "operatingSystem": "macOS, Windows, Linux",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://www.apache.org/licenses/LICENSE-2.0",
+ "image": "https://getipse.com/og.png", "downloadUrl": "https://github.com/Loren844/ipse/releases/latest", "codeRepository": "https://github.com/Loren844/ipse"}
+</script>
 <!-- GoatCounter: privacy-friendly visit counts, no cookies. Create the "ipse" site at goatcounter.com, or change the code below. -->
 <script data-goatcounter="https://ipse.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -299,19 +314,20 @@ footer a { color: var(--muted); }
 			<a class="link" href="https://github.com/Loren844/ipse">GitHub</a>
 			<label for="lang" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)" data-t="langLabel">Language</label>
 			<select class="lang" id="lang"><option value="en">English</option><option value="fr">Français</option></select>
-			<a class="button primary" href="https://github.com/Loren844/ipse/releases/latest" data-t="download">Download</a>
+			<a class="button primary" href="#download" data-t="download" data-goatcounter-click="download-top">Download</a>
 		</nav>
 	</div>
 </header>
 
-<main class="wrap story">
+<main>
+<div class="wrap story">
 	<section class="knot opening here" id="ouverture" aria-labelledby="t-open">
 		<div class="lead">
 			<p class="kicker" data-t="kicker">For Windows, macOS and Linux · open source and free</p>
 			<h1 id="t-open" data-t="h1">The memory of your life, on your own computer.</h1>
 			<p class="say" data-t="sub">Ipse keeps your people, your days and your places in a folder you own. Your AI reads what you open to it, remembers what you tell it, and changes nothing without your yes.</p>
 			<div class="actions">
-				<a class="button primary" id="dl-main" href="https://github.com/Loren844/ipse/releases/latest">Download Ipse</a>
+				<a class="button primary" id="dl-main" href="#download">Download Ipse</a>
 				<a class="button" href="#trailer" data-t="more">Watch the trailer · 1 min</a>
 			</div>
 		</div>
@@ -328,11 +344,11 @@ footer a { color: var(--muted); }
 			</ol>
 		</aside>
 	</section>
-</main>
+</div>
 
 <div class="wrap"><p class="with"><b data-t="worksWith">Works with</b><span>Claude</span><span>Claude Code</span><span>LM Studio</span><span>Cursor</span><span>VS Code</span><span>Obsidian</span><span>Google Calendar</span><span>iCloud</span><span>Outlook</span><span>Fastmail</span><span>Nextcloud</span><span>Google Maps</span><span>Home Assistant</span><span>Jellyfin</span><span>Immich</span><span>Docker</span></p></div>
 
-<main class="wrap story" style="padding-top:0">
+<div class="wrap story" style="padding-top:0">
 	<section class="knot" id="trailer" aria-labelledby="t-trailer">
 		<h2 id="t-trailer" data-t="h2trailer">Ipse in one minute.</h2>
 		<figure class="trailer">
@@ -469,11 +485,11 @@ footer a { color: var(--muted); }
 		<p class="kicker" data-t="k4">The app</p>
 		<h2 id="t-see" data-t="h2see">See Ipse.</h2>
 		<p class="say" data-t="see">The app as it is today, on the demo memory: invented people and invented days. Try it yourself: on first launch, pick “Try with an invented memory”.</p>
-		<figure class="shot"><img data-shot="home" width="1920" height="1320" alt="Ipse's home screen: what is coming up, proposals waiting, and the next events on a red thread."></figure>
+		<figure class="shot"><img data-shot="home" src="img/home-en-light.webp" loading="lazy" decoding="async" width="1920" height="1320" alt="Ipse's home screen: what is coming up, proposals waiting, and the next events on a red thread."></figure>
 		<div class="gallery">
-			<figure><div class="shot"><img data-shot="memory" width="1560" height="600" alt="The memory, by kind of file."></div><figcaption data-t="g1">Your whole memory</figcaption></figure>
-			<figure><div class="shot"><img data-shot="proposal" width="1560" height="760" alt="A proposal to accept or refuse."></div><figcaption data-t="g2">A proposal to review</figcaption></figure>
-			<figure><div class="shot"><img data-shot="rights" width="1560" height="840" alt="An AI's rights, category by category."></div><figcaption data-t="g3">An AI's rights</figcaption></figure>
+			<figure><div class="shot"><img data-shot="memory" src="img/memory-en-light.webp" loading="lazy" decoding="async" width="1560" height="600" alt="The memory, by kind of file."></div><figcaption data-t="g1">Your whole memory</figcaption></figure>
+			<figure><div class="shot"><img data-shot="proposal" src="img/proposal-en-light.webp" loading="lazy" decoding="async" width="1560" height="760" alt="A proposal to accept or refuse."></div><figcaption data-t="g2">A proposal to review</figcaption></figure>
+			<figure><div class="shot"><img data-shot="rights" src="img/rights-en-light.webp" loading="lazy" decoding="async" width="1560" height="840" alt="An AI's rights, category by category."></div><figcaption data-t="g3">An AI's rights</figcaption></figure>
 		</div>
 	</section>
 
@@ -531,12 +547,14 @@ footer a { color: var(--muted); }
 		<h2 id="t-end" data-t="h2end">Your memory is waiting.</h2>
 		<p class="say" data-t="end">One install, one folder, and your AI connects in one click. Free, no account.</p>
 		<ul class="systems">
-			<li><a class="button" href="https://github.com/Loren844/ipse/releases/latest">macOS</a><span data-t="mac">Apple silicon and Intel</span></li>
-			<li><a class="button" href="https://github.com/Loren844/ipse/releases/latest">Windows</a><span>10, 11</span></li>
-			<li><a class="button" href="https://github.com/Loren844/ipse/releases/latest">Linux</a><span>.deb, AppImage</span></li>
+			<li><a class="button" data-os="macOS" data-asset="macos-apple-silicon.dmg" data-goatcounter-click="download-mac-arm" href="https://github.com/Loren844/ipse/releases/latest">macOS</a><span><span data-t="macArm">Apple silicon (M1 and later)</span> · <a data-asset="macos-intel.dmg" data-goatcounter-click="download-mac-intel" href="https://github.com/Loren844/ipse/releases/latest">Intel</a></span></li>
+			<li><a class="button" data-os="Windows" data-asset="windows-x64.msi" data-goatcounter-click="download-windows" href="https://github.com/Loren844/ipse/releases/latest">Windows</a><span>10, 11</span></li>
+			<li><a class="button" data-os="Linux" data-asset="linux-x64.deb" data-goatcounter-click="download-linux-deb" href="https://github.com/Loren844/ipse/releases/latest">Linux</a><span><span>.deb</span> · <a data-asset="linux-x64.AppImage" data-goatcounter-click="download-linux-appimage" href="https://github.com/Loren844/ipse/releases/latest">AppImage</a></span></li>
 		</ul>
+		<p class="small" id="version" hidden></p>
 		<p class="signed small" data-t="unsigned">The installers are not signed yet (signing costs money, and Ipse is free). The first time, macOS or Windows warns you: on macOS, open System Settings → Privacy &amp; Security and click Open Anyway; on Windows, click More info, then Run anyway. <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/install.md">Install guide</a></p>
 	</section>
+</div>
 </main>
 
 <footer>
@@ -612,17 +630,17 @@ footer a { color: var(--muted); }
 		q3s: 'Qu’est-ce que mon IA écrit, exactement ?', q3a: 'Des propositions seulement : un fait, un résumé, une fusion. Rien n’est écrit avant votre accord, tout reste dans l’historique, et tout s’annule.',
 		q4s: 'Que se passe-t-il si j’arrête Ipse ?', q4a: 'Vos fichiers restent où ils sont, lisibles dans n’importe quel éditeur de texte.',
 		q5s: 'Est-ce gratuit ?', q5a: 'Oui. Le code est ouvert, sous licence Apache 2.0.',
-		h2end: 'Votre mémoire vous attend.', end: 'Une installation, un dossier, et votre IA se branche en un clic. Gratuit, sans compte.', mac: 'Apple Silicon et Intel',
+		h2end: 'Votre mémoire vous attend.', end: 'Une installation, un dossier, et votre IA se branche en un clic. Gratuit, sans compte.', macArm: 'Apple Silicon (M1 et suivants)',
 		foot: 'Ipse, du latin « soi-même ». Code ouvert, licence Apache 2.0.', privacy: 'Confidentialité', devs: 'Pour les développeurs', community: 'Communauté', bug: 'Signaler un bug',
 		unsigned: 'Les installeurs ne sont pas encore signés (la signature est payante, et Ipse est gratuit). La première fois, macOS ou Windows vous avertit : sur macOS, ouvrez Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même ; sur Windows, cliquez sur Informations complémentaires, puis Exécuter quand même. <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/install.md">Guide d’installation</a>',
 		q6s: 'Pourquoi mon système affiche-t-il un avertissement ?', q6a: 'Les installeurs ne sont pas encore signés, car les certificats sont payants. Le code est ouvert et chaque version est construite publiquement par GitHub Actions à partir de ce code ; le guide d’installation montre comment ouvrir Ipse malgré l’avertissement.',
 		q7s: 'Comment donner mon avis ou aider ?', q7a: 'Posez vos questions et vos idées dans les <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, signalez un bug dans les <a href="https://github.com/Loren844/ipse/issues">issues</a>. Les contributions de code s’ouvrent avec les connecteurs : <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/write-a-connector.md">écrivez le vôtre</a>, dans le langage de votre choix, pour que ce que vous utilisez nourrisse votre mémoire.'
 	};
 	const DYN = {
-		en: { dl: (os) => os ? `Download for ${os}` : 'Download Ipse', accepted: 'Added to Aaron’s file.', refused: 'Refused: nothing was written.',
+		en: { title: document.title, desc: document.querySelector('meta[name=description]').content, version: (v) => `Version ${v}. Other files on the <a href="https://github.com/Loren844/ipse/releases/latest">release page</a>.`, dl: (os) => os ? `Download for ${os}` : 'Download Ipse', accepted: 'Added to Aaron’s file.', refused: 'Refused: nothing was written.',
 			both: 'On Saturday night you were at Isabella’s, for dinner with Nora.', cal: 'Your calendar says “Dinner at Isabella” on Saturday at 8 pm. I can’t see your location.',
 			loc: 'Your location puts you at Isabella’s on Saturday night. I can’t see your calendar.', none: 'I have access to neither your calendar nor your location.' },
-		fr: { dl: (os) => os ? `Télécharger pour ${os}` : 'Télécharger Ipse', accepted: 'Ajouté à la fiche de Bastien.', refused: 'Refusée : rien n’a été écrit.',
+		fr: { title: 'Ipse : la mémoire de votre vie, sur votre ordinateur', desc: 'Ipse garde vos proches, vos journées et vos lieux dans un dossier de fichiers Markdown qui vous appartient. Votre IA lit ce que vous lui ouvrez, par MCP, et ne change rien sans votre accord. Gratuit et open source.', version: (v) => `Version ${v}. Les autres fichiers sont sur la <a href="https://github.com/Loren844/ipse/releases/latest">page de la version</a>.`, dl: (os) => os ? `Télécharger pour ${os}` : 'Télécharger Ipse', accepted: 'Ajouté à la fiche de Bastien.', refused: 'Refusée : rien n’a été écrit.',
 			both: 'Samedi soir, vous étiez chez Jade, pour le dîner avec Margaux.', cal: 'Votre agenda dit « Dîner chez Jade » samedi à 20 h. Je ne vois pas votre position.',
 			loc: 'Votre position vous place chez Jade samedi soir. Je ne vois pas votre agenda.', none: 'Je n’ai accès ni à votre agenda ni à votre position.' }
 	};
@@ -639,7 +657,30 @@ footer a { color: var(--muted); }
 
 	const ua = navigator.userAgent;
 	const os = /Mac/.test(ua) ? 'macOS' : /Win/.test(ua) ? 'Windows' : /Linux/.test(ua) && !/Android/.test(ua) ? 'Linux' : null;
-	if (os) document.querySelectorAll(".systems .button").forEach((a) => a.textContent === os && a.classList.add("primary"));
+	if (os) document.querySelectorAll('.systems .button').forEach((a) => a.dataset.os === os && a.classList.add('primary'));
+
+	// Download links go straight to the installer of the latest release; the release page stays the fallback.
+	let release = null;
+	function links() {
+		if (release) {
+			document.querySelectorAll('[data-asset]').forEach((a) => {
+				const asset = release.assets.find((f) => f.name.endsWith(a.dataset.asset));
+				if (asset) a.href = asset.browser_download_url;
+			});
+			const v = document.getElementById('version');
+			v.innerHTML = DYN[lang].version(release.tag_name.replace(/^v/, ''));
+			v.hidden = false;
+		}
+		// On Windows the main button downloads; elsewhere it leads to the choice of installer.
+		const main = document.getElementById('dl-main');
+		const win = document.querySelector('.systems [data-os="Windows"]');
+		main.href = os === 'Windows' && release ? win.href : '#download';
+		main.dataset.goatcounterClick = os === 'Windows' && release ? 'download-windows-hero' : 'download-hero';
+	}
+	fetch('https://api.github.com/repos/Loren844/ipse/releases/latest')
+		.then((r) => (r.ok ? r.json() : null))
+		.then((r) => { if (r && Array.isArray(r.assets)) { release = r; links(); } })
+		.catch(() => {});
 
 	const themeNow = () => {
 		const t = document.documentElement.dataset.theme;
@@ -658,6 +699,9 @@ footer a { color: var(--muted); }
 		});
 		document.querySelectorAll('[data-t]').forEach((n) => (n.innerHTML = l === 'fr' ? FR[n.dataset.t] ?? EN[n.dataset.t] : EN[n.dataset.t]));
 		document.getElementById('dl-main').textContent = DYN[l].dl(os);
+		document.title = DYN[l].title;
+		document.querySelector('meta[name=description]').content = DYN[l].desc;
+		links();
 		decide(proposal.dataset.state, false);
 		reply();
 		shots();
@@ -712,8 +756,12 @@ footer a { color: var(--muted); }
 
 	const select = document.getElementById('lang');
 	select.addEventListener('change', () => setLang(select.value));
-	let saved = 'en';
-	try { saved = localStorage.getItem('lang') || 'en'; } catch {}
+	// A ?lang= link wins, then the visitor's last choice, then the browser's language.
+	const asked = new URLSearchParams(location.search).get('lang');
+	let saved = null;
+	try { saved = localStorage.getItem('lang'); } catch {}
+	if (asked === 'en' || asked === 'fr') saved = asked;
+	if (saved !== 'en' && saved !== 'fr') saved = ((navigator.languages || [navigator.language]).find((l) => /^(en|fr)\b/i.test(l || '')) || 'en').slice(0, 2).toLowerCase();
 	select.value = saved;
 	setLang(saved);
 </script>
