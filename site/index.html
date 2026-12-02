@@ -34,10 +34,16 @@
 </script>
 <!-- GoatCounter: privacy-friendly visit counts, no cookies. Create the "ipse" site at goatcounter.com, or change the code below. -->
 <script data-goatcounter="https://ipse.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<link rel="preload" href="fonts/bricolage-grotesque-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fonts are served with the page (SIL Open Font License, see fonts/): no request leaves for a third party. */
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-display: swap; src: url(fonts/bricolage-grotesque-latin-opsz-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/atkinson-hyperlegible-next-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/atkinson-hyperlegible-next-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-display: swap; src: url(fonts/bricolage-grotesque-latin-ext-opsz-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/atkinson-hyperlegible-next-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/atkinson-hyperlegible-next-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 /* Layout: one column hung on a vertical thread; each section is a knot on it. Tokens from docs/design/charter.md. */
 :root {
 	--ground: #fbfaf8; --surface: #ffffff; --text: #231d1e; --muted: #6e6466;
@@ -180,8 +186,10 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
 .noted span { color: var(--muted); display: block; }
 
 /* Works with */
-.with { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem 1.75rem; padding-block: 1.25rem; border-block: 1px solid var(--line); margin-left: var(--rail); }
-.with b { font-size: var(--step--1); color: var(--muted); font-weight: 700; margin-right: 0.25rem; }
+.with { display: grid; gap: 0.75rem; padding-block: 1.25rem; border-block: 1px solid var(--line); margin-left: var(--rail); }
+.with p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.5rem; }
+.with b { font-size: var(--step--1); color: var(--muted); font-weight: 700; min-width: 6.5rem; }
+.with span[data-t] { font-family: var(--text-font); font-weight: 400; font-size: var(--step--1); color: var(--muted); }
 .with span { font-family: var(--display); font-weight: 700; font-size: var(--step-1); letter-spacing: -0.01em; }
 
 /* The trailer */
@@ -330,6 +338,7 @@ footer a { color: var(--muted); }
 				<a class="button primary" id="dl-main" href="#download">Download Ipse</a>
 				<a class="button" href="#trailer" data-t="more">Watch the trailer · 1 min</a>
 			</div>
+			<p class="small" id="on-phone" data-t="onPhone" hidden>Ipse installs on a computer. Send yourself the link to install it later.</p>
 		</div>
 		<aside class="life-card" aria-label="A week on the thread">
 			<header><b data-t="weekTitle">This week</b><span class="small" data-t="weekNote">invented, as Ipse keeps it</span></header>
@@ -346,7 +355,10 @@ footer a { color: var(--muted); }
 	</section>
 </div>
 
-<div class="wrap"><p class="with"><b data-t="worksWith">Works with</b><span>Claude</span><span>Claude Code</span><span>LM Studio</span><span>Cursor</span><span>VS Code</span><span>Obsidian</span><span>Google Calendar</span><span>iCloud</span><span>Outlook</span><span>Fastmail</span><span>Nextcloud</span><span>Google Maps</span><span>Home Assistant</span><span>Jellyfin</span><span>Immich</span><span>Docker</span></p></div>
+<div class="wrap"><div class="with">
+	<p><b data-t="withAi">Your AI</b><span>Claude</span><span>Claude Code</span><span>LM Studio</span><span>Cursor</span><span>VS Code</span><span data-t="withAny">and any MCP app</span></p>
+	<p><b data-t="withData">Your data</b><span>Google Calendar</span><span>iCloud</span><span>Outlook</span><span>Fastmail</span><span>Nextcloud</span><span>Google Maps</span><span>Home Assistant</span><span>Jellyfin</span><span>Immich</span><span>Obsidian</span></p>
+</div></div>
 
 <div class="wrap story" style="padding-top:0">
 	<section class="knot" id="trailer" aria-labelledby="t-trailer">
@@ -575,10 +587,10 @@ footer a { color: var(--muted); }
 		kicker: 'Pour Windows, macOS et Linux · ouvert et gratuit',
 		h1: 'La mémoire de votre vie, sur votre ordinateur.',
 		sub: 'Ipse garde vos proches, vos journées et vos lieux dans un dossier qui vous appartient. Votre IA lit ce que vous lui ouvrez, retient ce que vous lui dites, et ne change rien sans votre accord.',
-		more: 'Voir la vidéo · 1 min', weekTitle: 'Cette semaine', weekNote: 'inventée, telle qu’Ipse la garde',
+		more: 'Voir la vidéo · 1 min', onPhone: 'Ipse s’installe sur un ordinateur. Envoyez-vous le lien pour l’installer plus tard.', weekTitle: 'Cette semaine', weekNote: 'inventée, telle qu’Ipse la garde',
 		l1d: 'Jeu. 19 novembre', l1t: 'Déjeuner avec Bastien', l1n1: 'Noté par Claude, accepté', l1n2: 'Bastien prépare un marathon au printemps.',
 		l2d: 'Aujourd’hui', l2t: 'Point d’équipe, 9 h 30', l3d: 'Sam. 28 novembre', l3t: 'Dîner chez Jade', l4d: 'Dim. 29 novembre', l4t: 'Déjeuner chez Maman',
-		worksWith: 'Fonctionne avec',
+		withAi: 'Votre IA', withAny: 'et toute app MCP', withData: 'Vos données',
 		h2trailer: 'Ipse en une minute.', trailerNote: 'Avec le son. Les personnes sont inventées, comme celles de la mémoire de démonstration.',
 		asksTitle: 'Ce qu’on lui demande',
 		ask1: 'Qu’est-ce que je fais ce week-end, et avec qui ?', ask1s: 'Votre agenda, les personnes qui seront là, et ce que vous savez d’elles.',
@@ -637,10 +649,10 @@ footer a { color: var(--muted); }
 		q7s: 'Comment donner mon avis ou aider ?', q7a: 'Posez vos questions et vos idées dans les <a href="https://github.com/Loren844/ipse/discussions">Discussions</a>, signalez un bug dans les <a href="https://github.com/Loren844/ipse/issues">issues</a>. Les contributions de code s’ouvrent avec les connecteurs : <a href="https://github.com/Loren844/ipse/blob/main/docs/guide/write-a-connector.md">écrivez le vôtre</a>, dans le langage de votre choix, pour que ce que vous utilisez nourrisse votre mémoire.'
 	};
 	const DYN = {
-		en: { title: document.title, desc: document.querySelector('meta[name=description]').content, version: (v) => `Version ${v}. Other files on the <a href="https://github.com/Loren844/ipse/releases/latest">release page</a>.`, dl: (os) => os ? `Download for ${os}` : 'Download Ipse', accepted: 'Added to Aaron’s file.', refused: 'Refused: nothing was written.',
+		en: { send: 'Send me the link', copied: 'Link copied', title: document.title, desc: document.querySelector('meta[name=description]').content, version: (v) => `Version ${v}. Other files on the <a href="https://github.com/Loren844/ipse/releases/latest">release page</a>.`, dl: (os) => os ? `Download for ${os}` : 'Download Ipse', accepted: 'Added to Aaron’s file.', refused: 'Refused: nothing was written.',
 			both: 'On Saturday night you were at Isabella’s, for dinner with Nora.', cal: 'Your calendar says “Dinner at Isabella” on Saturday at 8 pm. I can’t see your location.',
 			loc: 'Your location puts you at Isabella’s on Saturday night. I can’t see your calendar.', none: 'I have access to neither your calendar nor your location.' },
-		fr: { title: 'Ipse : la mémoire de votre vie, sur votre ordinateur', desc: 'Ipse garde vos proches, vos journées et vos lieux dans un dossier de fichiers Markdown qui vous appartient. Votre IA lit ce que vous lui ouvrez, par MCP, et ne change rien sans votre accord. Gratuit et open source.', version: (v) => `Version ${v}. Les autres fichiers sont sur la <a href="https://github.com/Loren844/ipse/releases/latest">page de la version</a>.`, dl: (os) => os ? `Télécharger pour ${os}` : 'Télécharger Ipse', accepted: 'Ajouté à la fiche de Bastien.', refused: 'Refusée : rien n’a été écrit.',
+		fr: { send: 'M’envoyer le lien', copied: 'Lien copié', title: 'Ipse : la mémoire de votre vie, sur votre ordinateur', desc: 'Ipse garde vos proches, vos journées et vos lieux dans un dossier de fichiers Markdown qui vous appartient. Votre IA lit ce que vous lui ouvrez, par MCP, et ne change rien sans votre accord. Gratuit et open source.', version: (v) => `Version ${v}. Les autres fichiers sont sur la <a href="https://github.com/Loren844/ipse/releases/latest">page de la version</a>.`, dl: (os) => os ? `Télécharger pour ${os}` : 'Télécharger Ipse', accepted: 'Ajouté à la fiche de Bastien.', refused: 'Refusée : rien n’a été écrit.',
 			both: 'Samedi soir, vous étiez chez Jade, pour le dîner avec Margaux.', cal: 'Votre agenda dit « Dîner chez Jade » samedi à 20 h. Je ne vois pas votre position.',
 			loc: 'Votre position vous place chez Jade samedi soir. Je ne vois pas votre agenda.', none: 'Je n’ai accès ni à votre agenda ni à votre position.' }
 	};
@@ -656,7 +668,8 @@ footer a { color: var(--muted); }
 	let lang = 'en';
 
 	const ua = navigator.userAgent;
-	const os = /Mac/.test(ua) ? 'macOS' : /Win/.test(ua) ? 'Windows' : /Linux/.test(ua) && !/Android/.test(ua) ? 'Linux' : null;
+	const phone = /Android|iPhone|iPod|Mobile/.test(ua);
+	const os = phone ? null : /Mac/.test(ua) ? 'macOS' : /Win/.test(ua) ? 'Windows' : /Linux/.test(ua) && !/Android/.test(ua) ? 'Linux' : null;
 	if (os) document.querySelectorAll('.systems .button').forEach((a) => a.dataset.os === os && a.classList.add('primary'));
 
 	// Download links go straight to the installer of the latest release; the release page stays the fallback.
@@ -671,8 +684,9 @@ footer a { color: var(--muted); }
 			v.innerHTML = DYN[lang].version(release.tag_name.replace(/^v/, ''));
 			v.hidden = false;
 		}
-		// On Windows the main button downloads; elsewhere it leads to the choice of installer.
+		// On Windows the main button downloads; on a phone it shares the link; elsewhere it leads to the choice of installer.
 		const main = document.getElementById('dl-main');
+		if (phone) return;
 		const win = document.querySelector('.systems [data-os="Windows"]');
 		main.href = os === 'Windows' && release ? win.href : '#download';
 		main.dataset.goatcounterClick = os === 'Windows' && release ? 'download-windows-hero' : 'download-hero';
@@ -698,7 +712,7 @@ footer a { color: var(--muted); }
 			n.innerHTML = h;
 		});
 		document.querySelectorAll('[data-t]').forEach((n) => (n.innerHTML = l === 'fr' ? FR[n.dataset.t] ?? EN[n.dataset.t] : EN[n.dataset.t]));
-		document.getElementById('dl-main').textContent = DYN[l].dl(os);
+		document.getElementById('dl-main').textContent = phone ? DYN[l].send : DYN[l].dl(os);
 		document.title = DYN[l].title;
 		document.querySelector('meta[name=description]').content = DYN[l].desc;
 		links();
@@ -717,6 +731,21 @@ footer a { color: var(--muted); }
 		video.poster = `video/trailer-${lang}.webp`;
 		video.querySelector('source').src = src;
 		video.load();
+	}
+
+	// On a phone there is nothing to install: the main button sends the link to the visitor instead.
+	if (phone) {
+		document.getElementById('on-phone').hidden = false;
+		const main = document.getElementById('dl-main');
+		main.dataset.goatcounterClick = 'share-link';
+		main.addEventListener('click', async (e) => {
+			e.preventDefault();
+			const url = `https://getipse.com/?lang=${lang}`;
+			try {
+				if (navigator.share) await navigator.share({ title: 'Ipse', url });
+				else { await navigator.clipboard.writeText(url); main.textContent = DYN[lang].copied; }
+			} catch {}
+		});
 	}
 
 	// The proposal: accept or refuse, then undo.

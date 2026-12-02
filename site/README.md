@@ -9,6 +9,8 @@ The public site, a single static page: `index.html` with its screenshots in `img
 - **Language**: English by default, French when the browser prefers it; `?lang=fr` or `?lang=en` forces one, and the choice is remembered.
 - **Downloads** link to the installers of the latest release, read from the GitHub API when the page loads; without it they lead to the release page. GoatCounter counts the clicks as `download-*` events.
 - **Sharing image** `og.png` (1200 × 630).
+- **Fonts** in `fonts/` (Bricolage Grotesque and Atkinson Hyperlegible Next, SIL Open Font License, from Fontsource): the page asks nothing of Google.
+- **On a phone** the main button shares the link instead of offering a download.
 - **404.html** is the page for a missing address.
 
 To preview, open `index.html` in a browser.
