@@ -573,7 +573,7 @@ footer a { color: var(--muted); }
 	<div class="wrap">
 		<span data-t="foot">Ipse, Latin for “oneself”. Open source, Apache 2.0.</span>
 		<nav aria-label="Footer">
-			<a href="#rights" data-t="privacy">Privacy</a>
+			<a href="/privacy" id="privacy-link" data-t="privacy">Privacy</a>
 			<a href="https://github.com/Loren844/ipse" data-t="devs">For developers</a>
 			<a href="https://github.com/Loren844/ipse/discussions" data-t="community">Community</a>
 			<a href="https://github.com/Loren844/ipse/issues/new" data-t="bug">Report a bug</a>
@@ -713,6 +713,7 @@ footer a { color: var(--muted); }
 		});
 		document.querySelectorAll('[data-t]').forEach((n) => (n.innerHTML = l === 'fr' ? FR[n.dataset.t] ?? EN[n.dataset.t] : EN[n.dataset.t]));
 		document.getElementById('dl-main').textContent = phone ? DYN[l].send : DYN[l].dl(os);
+		document.getElementById('privacy-link').href = l === 'fr' ? '/privacy#fr' : '/privacy';
 		document.title = DYN[l].title;
 		document.querySelector('meta[name=description]').content = DYN[l].desc;
 		links();

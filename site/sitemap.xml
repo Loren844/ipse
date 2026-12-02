@@ -5,4 +5,7 @@
 		<xhtml:link rel="alternate" hreflang="en" href="https://getipse.com/?lang=en"/>
 		<xhtml:link rel="alternate" hreflang="fr" href="https://getipse.com/?lang=fr"/>
 	</url>
+	<url>
+		<loc>https://getipse.com/privacy</loc>
+	</url>
 </urlset>
