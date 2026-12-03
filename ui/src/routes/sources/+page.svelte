@@ -90,8 +90,10 @@
 		(view?.sources ?? []).some((s) =>
 			card === 'link' ? s.connector === 'calendar' && s.followed : card === 'account' ? isAccount(s) : s.connector === card
 		);
+	/** Opened from the welcome guide (issue #356): the way back to it stays in view. */
+	const fromWelcome = $derived(page.url.searchParams.get('from') === 'welcome');
 	/** Back to the catalogue once a source is added: it is now at the top, under the notice. */
-	const added = () => goto('/sources');
+	const added = () => goto(fromWelcome ? '/sources?from=welcome' : '/sources');
 	/** Whom is picked on each server, before it is sent. */
 	let persons: Record<string, string> = $state({});
 	/** The collections ticked on each account, before they are sent. */
@@ -339,7 +341,11 @@
 		<h1>{i18n.t.sourcesNav}</h1>
 		<p class="intro">{i18n.t.sourcesLead}</p>
 	</header>
-	<FirstVisit screen="sources" />
+	{#if fromWelcome}
+		<p class="welcome-back"><a class="button primary" href="/welcome?step=1">{i18n.t.welcome.back}</a></p>
+	{:else}
+		<FirstVisit screen="sources" />
+	{/if}
 
 	<div class="live" role="status" aria-live="polite">
 		{#if working?.kind === 'import'}
@@ -361,7 +367,7 @@
 	</div>
 
 	{#if adding}
-		<p class="quiet-link back"><a href="/sources" onclick={() => (outcome = null)}>← {i18n.t.backToSources}</a></p>
+		<p class="quiet-link back"><a href={fromWelcome ? '/welcome?step=1' : '/sources'} onclick={() => (outcome = null)}>← {fromWelcome ? i18n.t.welcome.back : i18n.t.backToSources}</a></p>
 		<div class="add">
 			{#if adding === 'file'}
 			<section aria-labelledby="import">

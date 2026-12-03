@@ -5029,3 +5029,131 @@ p.automatic a {
 .day-note-lines li {
 	line-height: 1.6;
 }
+
+/* The welcome guide of a new memory (issue #356): three knots on a thread across the
+   top, the one to do now filled, then the step itself. */
+.first-steps-head .how-link + .how-link {
+	margin-left: 0;
+}
+
+.welcome-progress {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.75rem 1.5rem;
+	margin: 0.5rem 0 2rem;
+}
+
+.welcome-progress ol {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex: 1 1 auto;
+	gap: 0;
+	min-width: 0;
+}
+
+.welcome-progress li {
+	position: relative;
+	flex: 1 1 0;
+	padding-top: 1.5rem;
+	min-width: 0;
+	font-size: var(--step--1);
+	color: var(--muted);
+}
+
+/* The thread, from this knot to the next. */
+.welcome-progress li::before {
+	content: '';
+	position: absolute;
+	left: 0.45rem;
+	right: -0.45rem;
+	top: 0.4rem;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--thread-faint);
+}
+
+.welcome-progress li:last-child::before {
+	display: none;
+}
+
+.welcome-progress li::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0.9rem;
+	height: 0.9rem;
+	border-radius: 50%;
+	border: 2.5px solid var(--thread);
+	background: var(--ground);
+	box-sizing: border-box;
+}
+
+.welcome-progress li.done::after {
+	border-color: var(--thread-faint);
+	background: var(--thread-faint);
+}
+
+.welcome-progress li.now {
+	color: var(--text);
+	font-weight: 700;
+}
+
+.welcome-progress li.now::after {
+	background: var(--thread);
+}
+
+.welcome-progress li span {
+	display: block;
+	padding-right: 0.75rem;
+}
+
+.welcome-progress > .link-button {
+	margin-left: auto;
+	font-size: var(--step--1);
+}
+
+.welcome-step {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	max-width: 52rem;
+}
+
+.welcome-step h2,
+.welcome-step h3 {
+	margin: 0;
+}
+
+.welcome-step > .quiet {
+	margin: 0;
+	max-width: 62ch;
+}
+
+.welcome-step > .actions {
+	margin-top: 0.75rem;
+}
+
+.welcome-form {
+	margin: 0.5rem 0 0;
+	max-width: 32rem;
+}
+
+.welcome-form .live:empty {
+	display: none;
+}
+
+.welcome-kept {
+	margin: 0;
+	padding-left: 1.2rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.welcome-back {
+	margin: 0 0 1rem;
+}
