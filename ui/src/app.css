@@ -5023,6 +5023,12 @@ p.automatic a {
 	font-size: 0.9rem;
 }
 
+/* Not a column with a gap to cancel: the empty announcement keeps no margin, or the
+   lines below would be drawn over the hint (issue #355). */
+.day-note .live:empty {
+	margin-top: 0;
+}
+
 .day-note-lines {
 	list-style: none;
 	margin: 1rem 0 0;
