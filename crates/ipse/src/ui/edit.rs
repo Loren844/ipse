@@ -78,6 +78,10 @@ pub(crate) struct EditView {
     notes: Option<String>,
     /// The other files that link to it, which deleting it leaves with a name only.
     links: Vec<LinkView>,
+    /// Its category: `people`, `health`, `etudes`…
+    category: String,
+    /// The memory's categories, to move it to another (issue #359).
+    categories: Vec<super::ais::CategoryView>,
 }
 
 /// `POST /api/file/<id>/edit`.
@@ -250,6 +254,8 @@ pub(crate) fn view(gateway: &mut Gateway, id: &str) -> Result<Option<EditView>> 
             .collect(),
         notes: sections.notes,
         links,
+        category: common.category.as_str().to_owned(),
+        categories: Vec::new(),
     };
     if let Some(entity) = read.entity() {
         view.owner = entity.owner || root.join(&file) == owner_file;
@@ -274,6 +280,7 @@ pub(crate) fn view(gateway: &mut Gateway, id: &str) -> Result<Option<EditView>> 
     } else {
         return Ok(None);
     }
+    view.categories = super::ais::categories(gateway.settings());
     Ok(Some(view))
 }
 

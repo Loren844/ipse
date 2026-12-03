@@ -93,6 +93,7 @@ fn draft() -> Draft {
             display: None,
         }]),
         notes: Some("Rencontrée au club.\n\nAppelle le dimanche.".to_owned()),
+        category: None,
     }
 }
 
@@ -157,11 +158,49 @@ fn saving_the_same_values_changes_nothing() {
             display: None,
         }]),
         notes: Some("Rencontrée au club.\n".to_owned()),
+        category: Some("people".to_owned()),
     };
     let saved = Proposals::new(&vault)
         .edit(FILE, &now(dir.path(), FILE), &same)
         .unwrap();
     assert_eq!(saved, None);
+    assert_eq!(read(dir.path(), FILE), MARIE);
+}
+
+#[test]
+fn the_person_moves_a_file_to_another_category() {
+    // Issue #359: from the file's form, to one of the memory's categories only.
+    let dir = tempfile::tempdir().unwrap();
+    let vault = vault(dir.path());
+    let unknown = Draft {
+        category: Some("nowhere".to_owned()),
+        ..Draft::default()
+    };
+    let Err(Error::Refused(message)) =
+        Proposals::new(&vault).edit(FILE, &now(dir.path(), FILE), &unknown)
+    else {
+        panic!("moved to a category the memory does not have")
+    };
+    assert!(message.contains("`category`"), "{message}");
+    assert_eq!(read(dir.path(), FILE), MARIE);
+
+    let to_health = Draft {
+        category: Some("health".to_owned()),
+        notes: Some("Rencontrée au club.\n\nSuivie pour son dos.".to_owned()),
+        ..Draft::default()
+    };
+    let change = Proposals::new(&vault)
+        .edit(FILE, &now(dir.path(), FILE), &to_health)
+        .unwrap()
+        .expect("the file moved");
+    let after = read(dir.path(), FILE);
+    assert!(after.contains("category: health"), "{after}");
+    assert!(after.contains("Suivie pour son dos."));
+    let history = vault.history().unwrap();
+    assert_eq!(history.entries(10).unwrap()[0].id, change, "one change");
+    history
+        .undo(&change, Source::Person, "Undo a change")
+        .unwrap();
     assert_eq!(read(dir.path(), FILE), MARIE);
 }
 

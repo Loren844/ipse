@@ -16,7 +16,7 @@ use super::change::{self, Change, NewRelation, existing, memory_path};
 use super::key;
 use crate::slug::to_file_stem;
 use crate::vault::body::{Fact, Relation};
-use crate::vault::{DateTime, FileType, MemoryFile, Source};
+use crate::vault::{Category, DateTime, FileType, MemoryFile, Source};
 use crate::{Error, Result};
 
 /// What the person wants a file to say, from the interface's form.
@@ -35,6 +35,10 @@ pub struct Draft {
     /// Its notes, empty for none; `None` leaves them as they are.
     #[serde(default)]
     pub notes: Option<String>,
+    /// The category it moves to, one of the memory's (issue #359); `None` leaves it
+    /// where it is. Only the person moves a file: no proposal carries it.
+    #[serde(default)]
+    pub category: Option<String>,
 }
 
 /// One fact of a [`Draft`].
@@ -103,11 +107,20 @@ impl Proposals<'_> {
         if version(&path)? != version_read {
             return Err(changed_meanwhile());
         }
+        let moved = self.moved_to(&current, draft.category.as_deref())?;
         let history = self.vault.history()?;
         let mut record = history.change(Source::Person)?;
         // Facts written in an editor may have no identifier yet: they get one first,
-        // in the same change, so that each can be edited.
-        if draft.facts.is_some() && current.sections().facts.iter().any(|f| f.id.is_none()) {
+        // in the same change, so that each can be edited. A file that moves to another
+        // category is written there first too, encrypted if that category is.
+        let unnamed =
+            draft.facts.is_some() && current.sections().facts.iter().any(|f| f.id.is_none());
+        if unnamed || moved.is_some() {
+            if let Some(category) = moved {
+                let common = current.common_mut();
+                common.category = category;
+                common.updated = DateTime::now(self.vault.settings().time_zone());
+            }
             current.write()?;
             record.touched(&path);
             current = MemoryFile::read(&path)?;
@@ -125,6 +138,29 @@ impl Proposals<'_> {
         }
         apply::write(self.vault, plan.files, &mut record)?;
         Ok(record.commit("Edit a file")?.map(|e| e.id))
+    }
+
+    /// The category `file` moves to when the person chose `to`; `None` when it stays
+    /// where it is.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Refused`] when `to` is not one of the memory's categories.
+    fn moved_to(&self, file: &MemoryFile, to: Option<&str>) -> Result<Option<Category>> {
+        let Some(to) = to
+            .map(str::trim)
+            .filter(|t| *t != file.common().category.as_str())
+        else {
+            return Ok(None);
+        };
+        let known = crate::rights::Categories::of(self.vault.settings());
+        match Category::new(to).filter(|_| known.all().contains(&to)) {
+            Some(category) => Ok(Some(category)),
+            None => Err(Error::Refused(format!(
+                "The `category` must be one of this memory's categories: {}.",
+                known.all().join(", ")
+            ))),
+        }
     }
 
     /// Writes `text` as the whole of `file` (relative to the vault), read at `version`,

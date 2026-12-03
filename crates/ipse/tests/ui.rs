@@ -1240,6 +1240,63 @@ fn editing_creating_and_deleting_through_the_api() {
 }
 
 #[test]
+fn moving_a_file_to_a_category_through_the_api() {
+    // Issue #359: a category the person added, chosen in the file's form.
+    let ui = start_with(|vault| {
+        std::fs::write(
+            vault.join("people/marie-durand.md"),
+            "---\nid: 01jcx8m2p4q6r8t0v2w4y6z801\ntype: person\ncategory: people\nname: Marie Durand\ncreated: 2026-01-10T09:00:00+01:00\nupdated: 2026-01-10T09:00:00+01:00\n---\n",
+        )
+        .unwrap();
+    });
+    let cookie = login(&ui);
+    let id = "01jcx8m2p4q6r8t0v2w4y6z801";
+    let (status, _) = post(
+        &ui,
+        &cookie,
+        "/api/categories",
+        r#"{"label": "Études", "sensitive": false}"#,
+    );
+    assert_eq!(status, 200);
+
+    let (_, form) = api(&ui, &cookie, &format!("/api/file/{id}/edit"));
+    assert_eq!(form["category"], "people", "{form}");
+    let names: Vec<&str> = form["categories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["name"].as_str().unwrap())
+        .collect();
+    assert!(
+        names.contains(&"etudes") && names.contains(&"health"),
+        "{names:?}"
+    );
+
+    let body = |category: &str, version: &serde_json::Value| {
+        serde_json::json!({"version": version, "keys": {}, "category": category}).to_string()
+    };
+    let (status, refused) = post(
+        &ui,
+        &cookie,
+        &format!("/api/file/{id}/edit"),
+        &body("nowhere", &form["version"]),
+    );
+    assert_eq!(status, 409, "{refused}");
+    let (status, file) = post(
+        &ui,
+        &cookie,
+        &format!("/api/file/{id}/edit"),
+        &body("etudes", &form["version"]),
+    );
+    assert_eq!(status, 200, "{file}");
+    assert_eq!(file["value"]["category"], "etudes");
+    let text = std::fs::read_to_string(ui.vault.join("people/marie-durand.md")).unwrap();
+    assert!(text.contains("category: etudes"), "{text}");
+    let (_, history) = api(&ui, &cookie, "/api/history");
+    assert_eq!(history["changes"][0]["summary"], "Edit a file", "{history}");
+}
+
+#[test]
 fn editing_a_file_as_markdown_through_the_api() {
     let ui = start_with(|vault| {
         std::fs::write(
