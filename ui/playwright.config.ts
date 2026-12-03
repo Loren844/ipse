@@ -2,9 +2,9 @@ import { defineConfig } from '@playwright/test';
 
 // The interface is tested as the person uses it: `ipse ui` started on an invented
 // memory, in a real browser. Build `ipse` first (`cargo build -p ipse`).
-// The large memory's measurement (graph-scale) runs alone, after the others: writing
+// The large memory's measurement (around-scale) runs alone, after the others: writing
 // and reading 22 000 files would slow the tests that time how fast a screen opens.
-const SCALE = /graph-scale\.spec\.ts/;
+const SCALE = /around-scale\.spec\.ts/;
 // The desktop app shows the interface in WebKit on macOS. IPSE_WEBKIT=1 runs the suite
 // there too (CI does): `npx playwright install webkit` first.
 const webkit = process.env.IPSE_WEBKIT
