@@ -163,6 +163,8 @@ test('in the desktop app, settings say what runs in the background and change it
 	await expect(start).toBeChecked();
 	await notifications.uncheck();
 	await expect(notifications).not.toBeChecked();
+	// The test ends once the app has answered, not while its answer is still on its way.
+	await expect.poll(() => page.evaluate(() => window.ipseApp!.settings!.notifications)).toBe(false);
 	expect(asked).toEqual(['?start=on', '?notifications=off']);
 });
 
