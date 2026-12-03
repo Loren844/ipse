@@ -104,6 +104,13 @@ for (const t of notes) {
 			await expect(lines.first()).toContainText(/^\d\d:\d\d ?: Vu .*Aaron Petit au marché\.$/);
 			await expect(lines.first().getByRole('link', { name: 'Aaron Petit' })).toBeVisible();
 
+			// Opened again, without the message, the line stays below the hint (issue #355).
+			await page.reload();
+			const hint = page.getByTestId('day-note').locator('.hint');
+			await expect(lines).toHaveCount(1);
+			const [below, line] = [await hint.boundingBox(), await lines.first().boundingBox()];
+			expect(line!.y).toBeGreaterThanOrEqual(below!.y + below!.height);
+
 			const file = readFileSync(join(day.vault, `notes/${today().slice(0, 4)}/${today()}.md`), 'utf8');
 			expect(file).toContain('type: note');
 			expect(file).toMatch(/- \d\d:\d\d ?: Vu \[\[aaron-petit\|Aaron Petit\]\] au marché\.\n/);
