@@ -342,7 +342,7 @@
 		<p class="intro">{i18n.t.sourcesLead}</p>
 	</header>
 	{#if fromWelcome}
-		<p class="welcome-back"><a class="button primary" href="/welcome?step=1">{i18n.t.welcome.back}</a></p>
+		<p class="welcome-back"><a class="button primary" href="/welcome?step=sources">{i18n.t.welcome.back}</a></p>
 	{:else}
 		<FirstVisit screen="sources" />
 	{/if}
@@ -367,7 +367,7 @@
 	</div>
 
 	{#if adding}
-		<p class="quiet-link back"><a href={fromWelcome ? '/welcome?step=1' : '/sources'} onclick={() => (outcome = null)}>← {fromWelcome ? i18n.t.welcome.back : i18n.t.backToSources}</a></p>
+		<p class="quiet-link back"><a href={fromWelcome ? '/welcome?step=sources' : '/sources'} onclick={() => (outcome = null)}>← {fromWelcome ? i18n.t.welcome.back : i18n.t.backToSources}</a></p>
 		<div class="add">
 			{#if adding === 'file'}
 			<section aria-labelledby="import">

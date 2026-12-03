@@ -196,6 +196,29 @@ h1 {
 	font-weight: 700;
 }
 
+/* Folder, language and time zone have good values already: folded away (issue #356). */
+.options {
+	display: grid;
+	gap: 1.1rem;
+}
+
+.options[open] > summary {
+	margin-bottom: 0.25rem;
+}
+
+.options > summary {
+	cursor: pointer;
+	color: var(--muted);
+	font-size: 0.95rem;
+	width: fit-content;
+}
+
+.options > summary:focus-visible {
+	outline: 2px solid var(--thread);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
 .pair {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
