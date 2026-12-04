@@ -218,6 +218,23 @@ fn main() {
     measure(&mut gateway, &token, "get by name", |a| {
         a.get_by_name("Personne Numéro 42").len()
     });
+    // The links between files (issue #335): event i has people i and 7i, so person 42
+    // is one shared event from person 294, and three from person 4406.
+    measure(&mut gateway, &token, "around (person)", |a| {
+        a.near(&person).map_or(0, |n| n.events.len())
+    });
+    let one = id('p', 294);
+    let three = id('p', 4406);
+    let other = id('p', 9_001);
+    measure(&mut gateway, &token, "path, 1 step", |a| {
+        a.path(&person, &one, 3).map_or(0, |p| p.paths.len())
+    });
+    measure(&mut gateway, &token, "path, 3 steps", |a| {
+        a.path(&person, &three, 3).map_or(0, |p| p.paths.len())
+    });
+    measure(&mut gateway, &token, "path, 4 steps at most", |a| {
+        a.path(&person, &other, 4).map_or(0, |p| p.paths.len())
+    });
     measure(&mut gateway, &token, "events tomorrow", |a| {
         a.events(&day(1), &day(1), None, 200).events.len()
     });

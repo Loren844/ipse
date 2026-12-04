@@ -74,7 +74,7 @@ impl Access<'_> {
     #[must_use]
     pub fn surroundings(&self, id: &str) -> Option<SurroundingsOut> {
         let id = Id::parse(id)?;
-        let me = self.about_me().and_then(|me| Id::parse(&me.id));
+        let me = self.owner_id();
         let found = self
             .gateway
             .index
@@ -118,6 +118,15 @@ impl Access<'_> {
                 .map(|(n, word)| (node(n), word.map(str::to_owned)))
                 .collect(),
         })
+    }
+
+    /// The id of the person's own file, when this client may read it; read without
+    /// counting it as returned, since it only serves to leave them out of lists.
+    pub(super) fn owner_id(&self) -> Option<Id> {
+        let file = MemoryFile::read(self.gateway.vault.owner_file()).ok()?;
+        let common = file.common();
+        self.reads(common.category.as_str())
+            .then(|| common.id.clone())
     }
 
     /// What the state logs of `topic` (`photos`, `location`, `home`), every year, say
