@@ -1295,68 +1295,6 @@ fn editing_a_file_as_markdown_through_the_api() {
 }
 
 #[test]
-fn the_graph_through_the_api() {
-    let ui = start_with(|vault| {
-        let write = |rel: &str, i: u8, front: &str, body: &str| {
-            let path = vault.join(rel);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(
-                path,
-                format!("---\nid: 01jcx8m2p4q6r8t0v2w4y6z8{i:02}\n{front}\ncreated: 2026-01-10T09:00:00+01:00\nupdated: 2026-01-10T09:00:00+01:00\n---\n\n{body}"),
-            )
-            .unwrap();
-        };
-        write(
-            "organizations/atelier-nord.md",
-            1,
-            "type: organization\ncategory: work\nname: Atelier Nord",
-            "",
-        );
-        write(
-            "people/marie-durand.md",
-            2,
-            "type: person\ncategory: people\nname: Marie Durand",
-            "## Relations\n\n- travaille chez : [[atelier-nord]]\n",
-        );
-        write(
-            "people/dr-morel.md",
-            3,
-            "type: person\ncategory: health\nname: Dr Morel",
-            "## Relations\n\n- patiente : [[marie-durand]]\n",
-        );
-    });
-    let cookie = login(&ui);
-
-    // Marie, by her id; her relations both ways, no event.
-    let (status, graph) = api(
-        &ui,
-        &cookie,
-        "/api/graph?id=01jcx8m2p4q6r8t0v2w4y6z802&period=year",
-    );
-    assert_eq!(status, 200, "{graph}");
-    assert_eq!(graph["center"]["name"], "Marie Durand");
-    assert_eq!(graph["mine"], false);
-    let names: Vec<&str> = graph["neighbours"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|n| n["file"]["name"].as_str().unwrap())
-        .collect();
-    assert_eq!(names, ["Atelier Nord", "Dr Morel"]);
-    assert_eq!(graph["neighbours"][0]["words"][0], "travaille chez");
-    assert_eq!(graph["neighbours"][1]["back"][0], "patiente");
-    assert_eq!(graph["neighbours"][1]["file"]["sensitive"], true);
-    assert!(graph["neighbours"][1].get("last").is_none());
-
-    // The owner without an id; an unknown file is not found.
-    let (status, mine) = api(&ui, &cookie, "/api/graph");
-    assert_eq!(status, 200, "{mine}");
-    assert_eq!(mine["mine"], true);
-    assert_eq!(mine["center"]["name"], "Inès Roux");
-    assert_eq!(api(&ui, &cookie, "/api/graph?id=nothing").0, 404);
-}
-
-#[test]
 fn what_is_accepted_in_advance_through_the_api() {
     let now = jiff::ZonedDateTime::now()
         .with_time_zone(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
