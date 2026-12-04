@@ -12,4 +12,8 @@ demo: boolean,
 /**
  * In order.
  */
-steps: Array<StepView>, };
+steps: Array<StepView>, 
+/**
+ * A new memory: the welcome guide opens before the home screen (issue #356).
+ */
+welcome: boolean, };

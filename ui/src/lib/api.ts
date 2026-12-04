@@ -53,7 +53,10 @@ import type { DiskView } from './types/DiskView.ts';
 export type { DiskView };
 import type { GuideView } from './types/GuideView.ts';
 import type { NotesView } from './types/NotesView.ts';
-export type { GuideView, NotesView };
+import type { AboutView } from './types/AboutView.ts';
+export type { AboutView, GuideView, NotesView };
+/** What the person says about themselves in the welcome guide (issue #356). */
+export type About = { birthday?: string; city?: string; work?: string; projects?: string[]; interests?: string };
 export type { StepView } from './types/StepView.ts';
 import type { MemoryView } from './types/MemoryView.ts';
 import type { ListView } from './types/ListView.ts';
@@ -256,5 +259,7 @@ export const api = {
 	ownId: (file: string) => post<MemoryView>('/api/files/copies', { file }),
 	changeSettings: (language: string, time_zone: string) => post<SettingsView>('/api/settings', { language, time_zone }),
 	hideFirstSteps: () => post<NotesView>('/api/guide', { hide: true }),
-	sawScreen: (screen: string) => post<NotesView>('/api/guide', { seen: screen })
+	sawScreen: (screen: string) => post<NotesView>('/api/guide', { seen: screen }),
+	welcomed: () => post<NotesView>('/api/guide', { welcomed: true }),
+	aboutMe: (about: About) => post<AboutView>('/api/guide/about', about)
 };

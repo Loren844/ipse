@@ -614,6 +614,8 @@ fn change(gateway: &mut Gateway, path: &str, body: &[u8], served: bool) -> Resul
         notes::add(gateway, body).map(|v| Some(to_json(&v)))
     } else if path == "guide" {
         guide::change(gateway, body).map(|v| Some(to_json(&v)))
+    } else if path == "guide/about" {
+        guide::about(gateway, body).map(|v| Some(to_json(&v)))
     } else if let Some(action) = path.strip_prefix("sources/") {
         sources::change(gateway, action, body).map(|v| v.map(|v| to_json(&v)))
     } else if path == "files" || path == "files/copies" || path.starts_with("file/") {
@@ -789,6 +791,7 @@ fn api_answer(request: &Request<Bytes>, path: &str, state: &State) -> Response<B
                 || path.starts_with("file/")
                 || path == "settings"
                 || path == "guide"
+                || path == "guide/about"
                 || path == "notes"
                 || path.starts_with("sources/"))
         {

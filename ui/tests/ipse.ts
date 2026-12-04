@@ -1,6 +1,6 @@
 // Starts `ipse ui --no-open` on a new invented memory and gives its one-time address.
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -14,16 +14,19 @@ export type Running = { url: string; origin: string; vault: string; home: string
 const FIXTURES = resolve(import.meta.dirname, '../../crates/ipse/tests/fixtures');
 
 /** Starts `ipse ui` on a new memory; with `imported`, the test contacts and calendar in
- * it; `prepare` completes the memory folder before `ipse ui` starts. */
+ * it; `prepare` completes the memory folder before `ipse ui` starts. The welcome guide
+ * a new memory opens on (issue #356) is put off, unless `welcome`. */
 export async function startIpse(
 	name = 'Inès Roux',
 	language = 'fr',
 	imported = false,
-	prepare: (vault: string) => void = () => {}
+	prepare: (vault: string) => void = () => {},
+	welcome = false
 ): Promise<Running> {
 	const dir = mkdtempSync(join(tmpdir(), 'ipse-ui-'));
 	const vault = join(dir, 'memoire');
 	execFileSync(IPSE, ['init', vault, '--name', name, '--language', language, '--time-zone', 'Europe/Paris']);
+	if (!welcome) writeFileSync(join(vault, '.ipse/guide.json'), JSON.stringify({ welcomed: true }));
 	if (imported) {
 		for (const file of ['contacts/google-v3.vcf', 'calendar/google.ics'])
 			execFileSync(IPSE, ['import', join(FIXTURES, file), '--vault', vault]);
