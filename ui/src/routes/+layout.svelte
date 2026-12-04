@@ -39,8 +39,8 @@
 	});
 
 	// The side bar in three (issue #265): what the person looks at; what waits for
-	// them; what they manage, at the bottom by their name. The graph is reached from a
-	// file (#244), the settings from the menu under their name (#176).
+	// them; what they manage, at the bottom by their name. Around a file is reached
+	// from it (#244), the settings from the menu under their name (#176).
 	const look = $derived([
 		{ href: '/', label: i18n.t.home, icon: icons.home },
 		{ href: '/memory', label: i18n.t.memory, icon: icons.memory },
@@ -154,8 +154,8 @@
 	/** The section a page belongs to: a person's page is under Memory. */
 	function isCurrent(href: string): boolean {
 		const path = page.url.pathname;
-		// Around a file and its graph are reached from the memory's files (issue #244).
-		if (href === '/memory' && (path === '/around' || path === '/graph')) return true;
+		// Around a file is reached from the memory's files (issue #244).
+		if (href === '/memory' && path === '/around') return true;
 		return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 	}
 

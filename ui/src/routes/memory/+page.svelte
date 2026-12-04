@@ -37,10 +37,10 @@
 	}
 
 	onMount(() => {
-		// The graph has a screen of its own again (issue #213): an old address leads there.
-		if (page.url.searchParams.get('graph') === '1') {
-			const id = page.url.searchParams.get('id');
-			goto(`/graph${id ? `?id=${encodeURIComponent(id)}` : ''}`, { replace: true });
+		// The graph is gone (issue #358): an old address to it around a file leads around it.
+		const id = page.url.searchParams.get('graph') === '1' ? page.url.searchParams.get('id') : null;
+		if (id) {
+			goto(`/around?id=${encodeURIComponent(id)}`, { replace: true });
 			return;
 		}
 		memory.load(() => api.memory());

@@ -1,8 +1,7 @@
 <script lang="ts">
 	// The view around someone (issue #244): one person or place, `?id=`, and everything
 	// the memory holds about them, by kind and by time. Each section shows its first
-	// items and how many there are; "see all" pages through the rest. The graph is one
-	// click away.
+	// items and how many there are; "see all" pages through the rest.
 	import { page } from '$app/state';
 	import { api, NotFound, SessionEnded, type AroundEventView, type AroundView, type LinkedView, type SharedView } from '#lib/api.ts';
 	import { app } from '#lib/app.svelte.ts';
@@ -130,7 +129,7 @@
 		{#each list as shared (shared.file.id)}
 			<li>
 				<Mention link={link(shared.file)} />{@render hidden(shared.file.sensitive)}
-				<span class="quiet">{i18n.t.aroundTimes(shared.events)} · {i18n.t.graphLast(day(shared.last))}</span>
+				<span class="quiet">{i18n.t.aroundTimes(shared.events)} · {i18n.t.aroundLast(day(shared.last))}</span>
 			</li>
 		{/each}
 	</ul>
@@ -174,12 +173,11 @@
 			<div>
 				<h1>{view.center.name}</h1>
 				<p class="date" data-testid="around-what">
-					{[view.mine ? i18n.t.graphYourFile : kindName(view.center.kind), ...view.relation].join(' · ')}
+					{[view.mine ? i18n.t.aroundYourFile : kindName(view.center.kind), ...view.relation].join(' · ')}
 				</p>
 			</div>
 			<div class="head-actions">
 				{#if hrefOf(link(view.center))}<a class="button small" href={hrefOf(link(view.center))}>{i18n.t.aroundOpenFile}</a>{/if}
-				<a class="button small" href="/graph?id={view.center.id}" aria-label={i18n.t.aroundInGraphLabel(view.center.name)}>{i18n.t.aroundInGraph}</a>
 			</div>
 		</header>
 

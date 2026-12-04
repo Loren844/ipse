@@ -79,8 +79,6 @@ import type { EditView } from './types/EditView.ts';
 import type { TextView } from './types/TextView.ts';
 import type { SavedView } from './types/SavedView.ts';
 export type { EditView, SavedView };
-import type { GraphView } from './types/GraphView.ts';
-export type { GraphView };
 import type { AroundView } from './types/AroundView.ts';
 export type { AroundView };
 export type { AroundEventView } from './types/AroundEventView.ts';
@@ -89,7 +87,6 @@ export type { LinkedView } from './types/LinkedView.ts';
 export type { AroundReminderView } from './types/AroundReminderView.ts';
 export type { SectionView } from './types/SectionView.ts';
 export type { NodeView } from './types/NodeView.ts';
-export type { NeighbourView } from './types/NeighbourView.ts';
 export type { LinkField } from './types/LinkField.ts';
 export type { RelationField } from './types/RelationField.ts';
 
@@ -236,7 +233,6 @@ export const api = {
 	list: (folder: string, q?: string, offset?: number) => get<ListView>(`/api/memory/${encodeURIComponent(folder)}`, { q, offset }),
 	/** The memory's files matching `q`, by kind; with `few`, a few of each kind. */
 	search: (q: string, few = false) => get<SearchView>('/api/search', { q, few: few ? 1 : undefined }),
-	graph: (id?: string, period?: 'year' | 'all') => get<GraphView>('/api/graph', { id, period }),
 	/** Everything around a file; with `section`, that section's items from `offset`. */
 	around: (id: string, section?: string, offset?: number) => get<AroundView>('/api/around', { id, section, offset }),
 	editForm: (id: string) => get<EditView>(`/api/file/${encodeURIComponent(id)}/edit`),

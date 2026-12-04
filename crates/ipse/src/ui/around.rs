@@ -4,11 +4,55 @@
 //! asks for one section page by page.
 
 use ipse_core::Result;
-use ipse_core::rights::{Gateway, HappenedOut, SeenOut, SharedOut};
+use ipse_core::rights::{Gateway, HappenedOut, NodeOut, SeenOut, SharedOut};
 use ipse_core::vault::{EventTime, MemoryFile};
 use serde::Serialize;
 
-use super::graph::NodeView;
+/// One file of the memory, as a view links to it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../ui/src/lib/types/")
+)]
+pub(crate) struct NodeView {
+    id: String,
+    name: String,
+    /// `person`, `place`… or `event`.
+    kind: String,
+    category: String,
+    /// Closed to AIs unless the person opens its category.
+    sensitive: bool,
+    /// For an event, when it starts: `YYYY-MM-DD`, or RFC 3339.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
+    start: Option<String>,
+}
+
+impl NodeView {
+    /// Its id.
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// `person`, `place`… or `event`.
+    pub(crate) fn kind(&self) -> &str {
+        &self.kind
+    }
+}
+
+impl From<NodeOut> for NodeView {
+    fn from(n: NodeOut) -> Self {
+        Self {
+            id: n.id,
+            name: n.name,
+            kind: n.file_type,
+            category: n.category,
+            sensitive: n.sensitive,
+            start: n.start,
+        }
+    }
+}
 
 /// Items a section shows before "see all".
 const SHOWN: usize = 5;

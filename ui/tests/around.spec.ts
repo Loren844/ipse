@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { startDemo, type Running } from './ipse.ts';
 
 // The view around someone (issue #244), on the demo memory: a close friend with
-// something in every section, her years in the agenda, a place, and the graph one click
-// away.
+// something in every section, her years in the agenda, a place; and no button to it
+// from a file with nothing around (issue #358).
 let ipse: Running;
 test.afterEach(() => ipse.stop());
 
@@ -20,6 +20,7 @@ test('everything around a person, by kind and by time', async ({ page }) => {
 	await openFile(page, 'Capucine Moreau');
 	await page.getByRole('link', { name: 'Tout ce qui touche Capucine Moreau' }).click();
 	await expect(page).toHaveURL(/\/around\?id=/);
+	const id = new URL(page.url()).searchParams.get('id');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Capucine Moreau');
 	await expect(page).toHaveTitle('Autour de Capucine Moreau · Ipse');
 	// Reached from the memory: Mémoire stays the current section.
@@ -55,11 +56,20 @@ test('everything around a person, by kind and by time', async ({ page }) => {
 	await page.getByTestId('timeline-with').getByRole('link', { name: 'Toute votre vie' }).click();
 	await expect(page.getByTestId('timeline-with')).toHaveCount(0);
 
-	// The graph, one click away.
-	await page.goBack();
-	await page.goBack();
-	await page.getByRole('link', { name: 'Voir Capucine Moreau dans le graphe' }).click();
-	await expect(page.getByTestId('graph-panel').getByRole('heading', { level: 2 })).toHaveText('Capucine Moreau');
+	// The graph is gone (issue #358): an old address to it leads around the file.
+	await page.goto(`${ipse.origin}/memory?graph=1&id=${id}`);
+	await expect(page).toHaveURL(/\/around\?id=/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Capucine Moreau');
+	await expect(page.getByRole('link', { name: /graphe/ })).toHaveCount(0);
+});
+
+test('no way around a file with nothing around it', async ({ page }) => {
+	// Issue #358: a contact just imported, no event, no link.
+	ipse = await startDemo('fr');
+	await page.goto(ipse.url);
+	await openFile(page, 'Adam Durand');
+	await expect(page.getByRole('button', { name: 'Modifier' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Tout ce qui touche Adam Durand' })).toHaveCount(0);
 });
 
 test('around a place, on a phone, in English', async ({ page }) => {
