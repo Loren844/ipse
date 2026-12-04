@@ -6,6 +6,8 @@
 
 Every AI connected to Ipse sees only the categories the person allowed it. Rights are **enforced by the software**, in the code path that returns data, never by an instruction in a prompt. An AI that is denied a category gets the same answer as if that data did not exist.
 
+Rights are enforced on the path through Ipse's MCP server. An agent that can read the vault's files or run commands on the same computer can open the folder directly, outside anything Ipse controls; the threat model says so and how to prevent it ([AIs that can read your files](../guide/threat-model.md#ais-that-can-read-your-files)).
+
 ## Choices settled by the project owner
 
 Settled on 2026-11-12.

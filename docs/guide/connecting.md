@@ -30,6 +30,8 @@ What each app needs after that:
 - **Zed**: nothing, it reloads its settings; Ipse is among the Agent panel's context servers.
 - **Goose**: start a new session; Ipse is among its extensions.
 
+Claude Code, Cursor, VS Code, Windsurf, Zed and Goose can also read files and run commands. Ipse's rights bind what they ask through Ipse, not the files they open themselves: keep your memory's folder outside their working folder, or run them in a sandbox ([AIs that can read your files](threat-model.md#ais-that-can-read-your-files)).
+
 ## An app set up by hand
 
 ```sh
@@ -72,7 +74,7 @@ To reach your memory from other machines, run it on a home server instead: [Ipse
 
 ## A skill for agents
 
-Agents that load skills (OpenClaw, Claude Code, Codex, Gemini CLI and others) can take Ipse's own: [`skills/ipse/SKILL.md`](../../skills/ipse/SKILL.md). It makes the agent the keeper of your memory: it looks there before answering about your life, proposes changes instead of claiming they are written, leaves alone what it may not see, and keeps what it reads out of group chats, web searches and other tools unless you ask.
+Agents that load skills (OpenClaw, Claude Code, Codex, Gemini CLI and others) can take Ipse's own: [`skills/ipse/SKILL.md`](../../skills/ipse/SKILL.md). It makes the agent the keeper of your memory: it looks there before answering about your life, proposes changes instead of claiming they are written, leaves alone what it may not see, and keeps what it reads out of group chats, web searches and other tools unless you ask. It also tells the agent never to open your memory's folder directly. That is a request the agent follows, not a rule Ipse can enforce: keep the folder out of its reach too ([AIs that can read your files](threat-model.md#ais-that-can-read-your-files)).
 
 Connect the agent to Ipse first, as above: the skill only tells it how to use Ipse's tools. Then copy the `skills/ipse` folder into the agent's skills folder, as its documentation says (for Claude Code, `~/.claude/skills/ipse`). The skill comes from this repository only: a copy found elsewhere may have been changed.
 
