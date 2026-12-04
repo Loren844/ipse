@@ -368,7 +368,10 @@ secrets = []
         let folder = Path::new("/connectors/csv");
         assert_eq!(
             command_in(&["./run".to_owned(), "x".to_owned()], folder),
-            ["/connectors/csv/./run", "x"]
+            [
+                folder.join("./run").to_string_lossy().into_owned(),
+                "x".to_owned()
+            ]
         );
         assert_eq!(command_in(&["python3".to_owned()], folder), ["python3"]);
     }
