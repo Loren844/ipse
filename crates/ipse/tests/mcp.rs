@@ -1356,3 +1356,72 @@ async fn ready_made_prompts_on_the_demo_memory() {
     assert!(missing.is_err());
     ai.cancel().await.unwrap();
 }
+
+/// The skill for agents (issue #375): its front matter as agents read it, its map naming
+/// every tool exactly once, and no other word in backticks that looks like a tool.
+#[tokio::test]
+async fn the_skill_names_only_real_tools() {
+    let skill = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/ipse/SKILL.md"),
+    )
+    .unwrap()
+    // A Windows checkout may end its lines with CRLF.
+    .replace("\r\n", "\n");
+
+    let front = skill
+        .strip_prefix("---\n")
+        .and_then(|rest| rest.split_once("\n---\n"))
+        .map(|(front, _)| front)
+        .expect("the skill starts with a front matter");
+    let field = |key: &str| {
+        front
+            .lines()
+            .find_map(|line| line.strip_prefix(&format!("{key}: ")))
+            .unwrap_or_default()
+            .trim()
+            .to_owned()
+    };
+    assert_eq!(field("name"), "ipse");
+    let description = field("description");
+    assert!(!description.is_empty());
+    assert!(description.chars().count() < 1024, "{description}");
+
+    let f = fixture();
+    let ai = connect(&f.root, Some(&f.allowed)).await;
+    let mut tools: Vec<String> = ai
+        .list_all_tools()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|t| t.name.into_owned())
+        .collect();
+    tools.sort();
+    ai.cancel().await.unwrap();
+
+    let section = skill
+        .split("## Which tool for which ask")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .expect("the skill maps asks to tools");
+    let mut mapped: Vec<String> = section
+        .lines()
+        .filter_map(|line| line.strip_prefix("- `"))
+        .filter_map(|rest| rest.split_once("`:"))
+        .map(|(name, _)| name.to_owned())
+        .collect();
+    mapped.sort();
+    assert_eq!(mapped, tools);
+
+    // Words of `propose`'s answers and arguments, which are not tools.
+    let not_tools = ["accepted", "reason"];
+    for word in skill.split('`').skip(1).step_by(2) {
+        let looks_like_a_tool =
+            !word.is_empty() && word.chars().all(|c| c.is_ascii_lowercase() || c == '_');
+        if looks_like_a_tool {
+            assert!(
+                tools.iter().any(|t| t == word) || not_tools.contains(&word),
+                "`{word}` is not a tool"
+            );
+        }
+    }
+}
