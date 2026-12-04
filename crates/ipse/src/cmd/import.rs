@@ -57,12 +57,57 @@ impl Kind {
 }
 
 /// Imports `file` into the memory in `vault` (the current folder by default).
-pub(crate) fn run(file: &std::path::Path, vault: Option<PathBuf>) -> Result<()> {
+pub(crate) fn run(
+    file: &std::path::Path,
+    connector: Option<&str>,
+    vault: Option<PathBuf>,
+) -> Result<()> {
     let vault = Vault::open(&vault.unwrap_or_else(|| PathBuf::from(".")))?;
-    for line in import_into(&vault, file)? {
+    let lines = match connector {
+        Some(connector) => import_with_connector(&vault, file, connector, "en")?,
+        None => import_into(&vault, file)?,
+    };
+    for line in lines {
         println!("{line}");
     }
     Ok(())
+}
+
+/// Imports `file` into `vault` with the community connector `connector` the person
+/// installed (issue #331); returns what to tell the person.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when it is not a file, the connector is not installed, changed
+/// since it was, or failed; errors writing the journal, the files or the history.
+pub(crate) fn import_with_connector(
+    vault: &Vault,
+    file: &std::path::Path,
+    connector: &str,
+    language: &str,
+) -> Result<Vec<String>> {
+    let file = std::fs::canonicalize(file)
+        .ok()
+        .filter(|p| p.is_file())
+        .ok_or_else(|| Error::Refused(format!("{} is not a file.", file.display())))?;
+    let synced =
+        ipse_core::sync::import_with(vault, connector, &file, language, jiff::Timestamp::now())?;
+    match &synced.outcome {
+        Outcome::Done(_) => {}
+        Outcome::Failed { message, .. } | Outcome::Needs { message, .. } => {
+            return Err(Error::Refused(message.clone()));
+        }
+        Outcome::Stopped(reason) => {
+            return Err(Error::Refused(format!(
+                "The import stopped: {reason}. Nothing already imported is lost; try again."
+            )));
+        }
+    }
+    let mut lines = super::sync::outcome_lines(&synced);
+    if lines.is_empty() {
+        lines.push("Imported: what it sent is in the journal.".to_owned());
+    }
+    Ok(lines)
 }
 
 /// Imports `file` into `vault` as `ipse import` does; returns what to tell the person.

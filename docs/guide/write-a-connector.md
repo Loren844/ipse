@@ -83,6 +83,6 @@ It fails, with the reason, when the connector breaks the protocol (something on 
 
 ## 5. Share it
 
-Open an issue with the **Share a connector** form: what it reads, its rung and access, and its repository. Connectors that pass the check are listed for others to find. Installing a connector from outside Ipse, in the app, with the list of what it can reach shown first, comes in a next version ([#331](https://github.com/Loren844/ipse/issues/331)); until then the check is how to run it.
+Open an issue with the **Share a connector** form: what it reads, its rung and access, and its repository. Connectors that pass the check are listed for others to find. To use it, **Sources → A community connector** takes the folder that holds `connector.toml`, or `ipse connector add <folder>`. Ipse shows its name, author, rung and what it can reach (network, files, secrets, what it brings) with a warning that it does not come from Ipse, and installs it only once you agree. A connector that syncs runs with the others; one that reads a file gets an **Import a file** button in the list of community connectors, or `ipse import <file> --connector <id>`. If its manifest changes or its folder moves, Ipse stops running it until you add it again. `ipse connector list` and `ipse connector remove <id>` list and remove them.
 
 To pick something to write, the [connector issues labelled `help wanted`](https://github.com/Loren844/ipse/issues?q=is%3Aopen+label%3A%22help+wanted%22) describe sources people asked for, what each gives and how to reach it.

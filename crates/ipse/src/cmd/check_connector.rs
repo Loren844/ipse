@@ -414,7 +414,7 @@ fn command(command: &[String], folder: &Path) -> Vec<String> {
 }
 
 /// Settings given as `name=value`: `true` and `false` are booleans, the rest text.
-fn config(pairs: &[String]) -> Result<Map<String, Value>> {
+pub(crate) fn config(pairs: &[String]) -> Result<Map<String, Value>> {
     let mut config = Map::new();
     for pair in pairs {
         let (name, value) = pair
@@ -432,7 +432,7 @@ fn config(pairs: &[String]) -> Result<Map<String, Value>> {
 
 /// The environment variable holding the secret `name`: `IPSE_SECRET_API_KEY` for
 /// `api-key`.
-fn secret_variable(name: &str) -> String {
+pub(crate) fn secret_variable(name: &str) -> String {
     let name: String = name
         .chars()
         .map(|c| {

@@ -8,8 +8,8 @@ use jiff::Timestamp;
 
 use crate::Result;
 use crate::connector::{
-    Instance, Launch, Outcome, RunRecord, SecretStore, SyncState, record_run, run_session,
-    secret_key,
+    Community, Instance, Launch, Outcome, RunRecord, SecretStore, SyncState, record_run,
+    run_session, secret_key,
 };
 use crate::journal::Journal;
 use crate::materialize::{
@@ -118,6 +118,42 @@ fn launch(
     Ok(launch)
 }
 
+/// How to start the community connector behind `instance` (issue #331), as the person
+/// approved it, with the record kinds it declared and its version.
+fn community_launch(
+    vault: &Vault,
+    instance: &Instance,
+    secrets: &dyn SecretStore,
+    options: &SyncOptions,
+) -> Result<(Launch, Vec<String>, Option<String>)> {
+    let community = Community::load(vault.root())?;
+    let installed = community.get(&instance.connector).ok_or_else(|| {
+        crate::Error::Refused(format!(
+            "Ipse cannot sync {} sources: no such connector is installed.",
+            instance.connector
+        ))
+    })?;
+    let mut launch = installed.launch(
+        ipse_protocol::Mode::Sync,
+        &instance.id,
+        &options.language,
+        vault.settings().time_zone_name(),
+    )?;
+    // Only the secrets the person saw in the manifest they approved.
+    for name in &installed.manifest.access.secrets {
+        if let Some(secret) = secrets.get(&secret_key(vault.root(), &instance.id, name))? {
+            launch.secrets.insert(name.clone(), secret);
+        }
+    }
+    launch.config.clone_from(&instance.config);
+    launch.full = options.full;
+    Ok((
+        launch,
+        installed.manifest.kinds.clone(),
+        Some(installed.manifest.version.clone()),
+    ))
+}
+
 /// What one sync did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Synced {
@@ -219,14 +255,15 @@ pub fn sync_instance(
     secrets: &dyn SecretStore,
     options: &SyncOptions,
 ) -> Result<Synced> {
-    let syncable = syncable(&instance.connector).ok_or_else(|| {
-        crate::Error::Refused(format!(
-            "Ipse cannot sync {} sources: they are imported from files.",
-            instance.connector
-        ))
-    })?;
     let root = vault.root();
-    let launch = launch(vault, instance, secrets, options, &syncable)?;
+    let (launch, kinds, community) = match syncable(&instance.connector) {
+        Some(syncable) => (
+            launch(vault, instance, secrets, options, &syncable)?,
+            syncable.kinds.iter().map(|&k| k.to_owned()).collect(),
+            None,
+        ),
+        None => community_launch(vault, instance, secrets, options)?,
+    };
 
     let mut journal = Journal::new(root);
     let report = run_session(&mut journal, &launch)?;
@@ -237,51 +274,127 @@ pub fn sync_instance(
         .iter()
         .try_for_each(|(name, value)| secrets.set(&secret_key(root, &instance.id, name), value))?;
 
+    let message = match &community {
+        Some(version) => format!(
+            "Sync {} (community connector {} {version})",
+            instance.id, instance.connector
+        ),
+        None => format!("Sync {}", instance.id),
+    };
+    let synced = into_vault(
+        vault,
+        &journal,
+        report,
+        (&instance.id, "sync"),
+        &kinds,
+        &message,
+        options.now,
+    )?;
+    SyncState::load(root)?.record(&instance.id, options.now, synced.succeeded())?;
+    Ok(synced)
+}
+
+/// Imports `file` with the community connector `connector` the person installed (issue
+/// #331), as the person approved it: its records go to the journal under the
+/// connector's id, then to the vault, and the run is recorded in the log of runs.
+///
+/// # Errors
+///
+/// [`Error::Refused`](crate::Error::Refused) when no such connector is installed, its
+/// manifest changed since it was, or it reads no file; [`Error::Io`](crate::Error::Io)
+/// when the connector cannot start or the journal, the vault or its history cannot be
+/// written. A failure of the connector itself is in [`Synced::outcome`].
+pub fn import_with(
+    vault: &Vault,
+    connector: &str,
+    file: &std::path::Path,
+    language: &str,
+    now: Timestamp,
+) -> Result<Synced> {
+    let community = Community::load(vault.root())?;
+    let installed = community.get(connector).ok_or_else(|| {
+        crate::Error::Refused(format!(
+            "No connector {connector} is installed: `ipse connector list` shows those that are."
+        ))
+    })?;
+    if installed.manifest.access.files != ipse_protocol::FileAccess::Picked {
+        return Err(crate::Error::Refused(format!(
+            "The connector {connector} reads no file: it was not given access to any."
+        )));
+    }
+    let mut launch = installed.launch(
+        ipse_protocol::Mode::Import,
+        connector,
+        language,
+        vault.settings().time_zone_name(),
+    )?;
+    launch.files = vec![file.to_owned()];
+    let mut journal = Journal::new(vault.root());
+    let report = run_session(&mut journal, &launch)?;
+    let message = format!(
+        "Import {connector} (community connector {} {})",
+        installed.manifest.name.get("en"),
+        installed.manifest.version
+    );
+    into_vault(
+        vault,
+        &journal,
+        report,
+        (connector, "import"),
+        &installed.manifest.kinds,
+        &message,
+        now,
+    )
+}
+
+/// Turns what the session of `source` (its journal source, and `import` or `sync`)
+/// wrote into files of the kinds Ipse knows among `kinds`, commits them with `message`,
+/// finds the tasks and duplicates they bring, and records the run.
+fn into_vault(
+    vault: &Vault,
+    journal: &Journal,
+    report: crate::connector::Report,
+    (source, mode): (&str, &str),
+    kinds: &[String],
+    message: &str,
+    now: Timestamp,
+) -> Result<Synced> {
+    let root = vault.root();
+    let kinds: Vec<&str> = kinds.iter().map(String::as_str).collect();
+    let kinds = kinds.as_slice();
     // The person's own edits are recorded first, so that the sync never hides them.
     let history = vault.history()?;
-    let mut change = history.change(Source::Connector(instance.id.clone()))?;
-    let kinds = syncable.kinds;
+    let mut change = history.change(Source::Connector(source.to_owned()))?;
     let events = if kinds.contains(&"calendar.event") {
         Some(calendar_to_events(
             vault,
-            &journal,
-            &instance.id,
+            journal,
+            source,
             &mut change,
-            options.now,
+            now,
         )?)
     } else {
         None
     };
     let people = if kinds.contains(&"contact.card") {
-        Some(contacts_to_people(
-            vault,
-            &journal,
-            &instance.id,
-            &mut change,
-        )?)
+        Some(contacts_to_people(vault, journal, source, &mut change)?)
     } else {
         None
     };
-    let (home, watching, photos) =
-        to_state_logs(vault, &journal, &instance.id, kinds, &mut change)?;
+    let (home, watching, photos) = to_state_logs(vault, journal, source, kinds, &mut change)?;
     let location = if kinds.contains(&VISIT) {
-        Some(location_to_vault(
-            vault,
-            &journal,
-            &instance.id,
-            &mut change,
-        )?)
+        Some(location_to_vault(vault, journal, source, &mut change)?)
     } else {
         None
     };
     let touched = change.paths();
-    change.commit(&format!("Sync {}", instance.id))?;
+    change.commit(message)?;
     let tasks = Tasks::new(vault).extract_from(&touched)?;
 
     let mut run = RunRecord::new(
-        DateTime::at(options.now, vault.settings().time_zone()).to_string(),
-        &instance.id,
-        "sync",
+        DateTime::at(now, vault.settings().time_zone()).to_string(),
+        source,
+        mode,
         &report,
         journal.recovered(),
     );
@@ -295,7 +408,7 @@ pub fn sync_instance(
     record_run(root, &run)?;
 
     let duplicates = crate::duplicates::propose(vault)?;
-    let synced = Synced {
+    Ok(Synced {
         duplicates,
         outcome: report.outcome,
         removed: report.removed,
@@ -307,7 +420,5 @@ pub fn sync_instance(
         photos,
         location,
         tasks,
-    };
-    SyncState::load(root)?.record(&instance.id, options.now, synced.succeeded())?;
-    Ok(synced)
+    })
 }

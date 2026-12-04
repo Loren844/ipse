@@ -6,6 +6,7 @@ What changed in each version of Ipse, for the people who use it. The format foll
 
 ### Added
 
+- **Install a community connector**: **Sources → A community connector** takes the folder of a connector written with the kit, shows who wrote it, its rung and everything it can reach, with a warning that it does not come from Ipse, and installs it only once you agree. It then syncs with the others, or imports a file with its **Import a file** button, and shows a **Community** badge in Sources and in the history. Ipse stops running it if its manifest changes. Also `ipse connector add | list | remove` and `ipse import <file> --connector <id>` ([#331](https://github.com/Loren844/ipse/issues/331)).
 - **Google and Microsoft accounts, without exporting a file**: **Sources → Google** or **Sources → Microsoft** opens the provider's own sign-in page in your browser; you agree, and your calendars and contacts stay in sync, each event with its guests, only what changed read each time. Ipse never sees your password, only reads, and keeps its access in your system's keychain; disconnecting forgets it (and revokes it at Google). Events and contacts already imported from a file are found again, not doubled. Also `ipse google add | list | remove` and `ipse microsoft add | list | remove` ([#271](https://github.com/Loren844/ipse/issues/271)).
 
 ## 0.5.2 - 2026-12-02

@@ -5,10 +5,14 @@
 //! environment, talks to it in JSON Lines on its standard input and output, writes each
 //! batch to the journal, and acknowledges a batch only once it is on disk.
 
+mod community;
 mod host;
 mod instances;
 mod runs;
 
+pub use community::{
+    Community, INSTALLED_FILE, Installed, MANIFEST_FILE, command_in, read_manifest,
+};
 pub use host::{Launch, Outcome, Report, StopReason, run_session};
 pub use instances::{
     INSTANCES_FILE, Instance, Instances, MemorySecrets, Run, STATE_FILE, SecretStore, SyncState,

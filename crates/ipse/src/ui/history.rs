@@ -156,6 +156,8 @@ pub(crate) struct RunsView {
     runs: Vec<RunView>,
     /// The instances that have diagnostics kept.
     diagnosed: Vec<String>,
+    /// The instances of community connectors the person installed (issue #331).
+    community: Vec<String>,
 }
 
 /// A connector's last diagnostic lines.
@@ -378,7 +380,22 @@ pub(crate) fn runs_view(gateway: &mut Gateway) -> Result<RunsView> {
             diagnosed.push(run.instance.clone());
         }
     }
-    Ok(RunsView { runs, diagnosed })
+    let installed = ipse_core::connector::Community::load(root)?;
+    let mut community: Vec<String> = Vec::new();
+    for run in &runs {
+        if !community.contains(&run.instance)
+            && installed
+                .get(super::sources::connector_of(&run.instance))
+                .is_some()
+        {
+            community.push(run.instance.clone());
+        }
+    }
+    Ok(RunsView {
+        runs,
+        diagnosed,
+        community,
+    })
 }
 
 /// A count for the interface, where numbers are JavaScript's: saturated at

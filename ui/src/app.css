@@ -3486,6 +3486,39 @@ a.kind-tag:hover {
 	margin: 0.5rem 0 0;
 }
 
+/* A community connector (issue #331): what it asks for, read before installing it. */
+.offer {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	margin-top: 1.5rem;
+	padding: 1.25rem;
+	border: 1.5px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--surface);
+	max-width: 42rem;
+}
+
+.offer h3,
+.offer h4,
+.offer p {
+	margin: 0;
+}
+
+.access,
+.problems {
+	margin: 0;
+	padding-left: 1.2rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.source h3 .badge {
+	margin-left: 0.4rem;
+	vertical-align: 0.15em;
+}
+
 /* The calendars and address books of an account, ticked to be followed. */
 .collections {
 	display: flex;

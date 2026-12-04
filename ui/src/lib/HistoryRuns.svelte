@@ -43,6 +43,7 @@
 			<li class="run" class:failed={run.outcome !== 'done'}>
 				<p class="run-head">
 					<strong>{capitalize(sources([run.instance]))}</strong>
+					{#if view.community.includes(run.instance)}<span class="badge">{i18n.t.community.badge}</span>{/if}
 					<span class="quiet">{run.mode === 'sync' ? i18n.t.modeSync : i18n.t.modeImport}, {ago(run.at)}</span>
 				</p>
 				{#if run.outcome === 'done'}

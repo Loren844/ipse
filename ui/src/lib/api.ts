@@ -36,7 +36,9 @@ import type { ConnectedView } from './types/ConnectedView.ts';
 import type { EventKindView } from './types/EventKindView.ts';
 import type { SourcesChange } from './types/SourcesChange.ts';
 import type { SourcesView } from './types/SourcesView.ts';
-export type { EventKindView, SourcesChange, SourcesView };
+import type { CommunityOffer } from './types/CommunityOffer.ts';
+import type { CommunityView } from './types/CommunityView.ts';
+export type { EventKindView, SourcesChange, SourcesView, CommunityOffer, CommunityView };
 export type { SourceView } from './types/SourceView.ts';
 import type { HistoryView } from './types/HistoryView.ts';
 import type { AccessesView } from './types/AccessesView.ts';
@@ -140,8 +142,9 @@ async function post<T>(path: string, body: unknown = {}): Promise<T> {
 }
 
 /** Sends a file to import, as it is; the server writes it to disk as it arrives. */
-async function upload(file: File): Promise<SourcesChange> {
-	const response = await fetch(`/api/sources/import?${new URLSearchParams({ name: file.name })}`, {
+async function upload(file: File, connector?: string): Promise<SourcesChange> {
+	const query = new URLSearchParams({ name: file.name, ...(connector ? { connector } : {}) });
+	const response = await fetch(`/api/sources/import?${query}`, {
 		method: 'POST',
 		headers: { accept: 'application/json', 'content-type': 'application/octet-stream' },
 		body: file
@@ -218,6 +221,10 @@ export const api = {
 		post<SourcesChange>('/api/sources/choose', { instance, collections }),
 	syncSource: (instance: string) => post<SourcesChange>('/api/sources/sync', { instance }),
 	unfollow: (instance: string) => post<SourcesChange>('/api/sources/unfollow', { instance }),
+	inspectConnector: (folder: string) => post<CommunityOffer>('/api/sources/community/inspect', { folder }),
+	installConnector: (folder: string, fingerprint: string, secrets: Record<string, string>) =>
+		post<SourcesChange>('/api/sources/community/install', { folder, fingerprint, secrets }),
+	removeConnector: (id: string) => post<SourcesChange>('/api/sources/community/remove', { id }),
 	diagnostics: (instance: string) => get<DiagnosticsView>(`/api/runs/${encodeURIComponent(instance)}/diagnostics`),
 	summaries: (period: string, offset?: number, before?: string) => get<SummariesView>('/api/summaries', { period, offset, before }),
 	correctSummary: (period: string, start: string, text: string) =>

@@ -5,9 +5,19 @@
 	// one of their people: Home Assistant (issue #225), Jellyfin (issue #227), Immich (issue
 	// #226). Connected sources first, then a catalogue of cards by category; a card opens
 	// its form alone, in place of the catalogue, at `/sources?add=<card>` (issue #245).
+	// Community connectors (issue #331): installed from a folder after the person saw
+	// everything they can access, listed with their version, removed in one click.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, SessionEnded, type SourcesChange, type SourcesView, type SourceView } from '#lib/api.ts';
+	import {
+		api,
+		SessionEnded,
+		type CommunityOffer,
+		type CommunityView,
+		type SourcesChange,
+		type SourcesView,
+		type SourceView
+	} from '#lib/api.ts';
 	import { app, actionFailed } from '#lib/app.svelte.ts';
 	import Confirm, { type Question } from '#lib/Confirm.svelte';
 	import { ago, runCounts } from '#lib/format.ts';
@@ -39,7 +49,17 @@
 		| { kind: 'sync'; instance: string }
 		| { kind: 'choose'; instance: string }
 		| { kind: 'positions'; instance: string }
+		| { kind: 'inspect' }
+		| { kind: 'install' }
+		| { kind: 'community-import'; id: string; name: string }
+		| { kind: 'remove'; id: string }
 		| null = $state(null);
+	/** The folder typed, the connector found in it, and the secrets typed for it. */
+	let folder = $state('');
+	let offer: CommunityOffer | null = $state(null);
+	let given: Record<string, string> = $state({});
+	/** The file pickers of the installed connectors, by id. */
+	let pickers: Record<string, HTMLInputElement> = $state({});
 	let over = $state(false);
 	let picker: HTMLInputElement | undefined = $state();
 	let calendarName = $state('');
@@ -61,11 +81,12 @@
 		immich: { name: '', address: '', token: '' }
 	});
 	/** What can be added, one card each, under the heading of its category. */
-	type Card = 'file' | 'link' | 'account' | Provider | Server;
-	const CATEGORIES: { id: 'calendars' | 'home' | 'media'; cards: Card[] }[] = [
+	type Card = 'file' | 'link' | 'account' | Provider | Server | 'community';
+	const CATEGORIES: { id: 'calendars' | 'home' | 'media' | 'community'; cards: Card[] }[] = [
 		{ id: 'calendars', cards: ['google', 'microsoft', 'account', 'link', 'file'] },
 		{ id: 'home', cards: ['homeassistant'] },
-		{ id: 'media', cards: ['immich', 'jellyfin'] }
+		{ id: 'media', cards: ['immich', 'jellyfin'] },
+		{ id: 'community', cards: ['community'] }
 	];
 	const CARDS: Card[] = CATEGORIES.flatMap((c) => c.cards);
 	const ICONS: Record<Card, string> = {
@@ -76,7 +97,8 @@
 		microsoft: icons.agenda,
 		homeassistant: icons.home,
 		immich: icons.photo,
-		jellyfin: icons.play
+		jellyfin: icons.play,
+		community: icons.more
 	};
 	/** The card whose form is open, from the address; none shows the catalogue. */
 	const adding: Card | null = $derived.by(() => {
@@ -86,6 +108,7 @@
 	/** Whether one of the sources came from this card: a file can be imported again and again. */
 	const connected = (card: Card) =>
 		card !== 'file' &&
+		card !== 'community' &&
 		(view?.sources ?? []).some((s) =>
 			card === 'link' ? s.connector === 'calendar' && s.followed : card === 'account' ? isAccount(s) : s.connector === card
 		);
@@ -320,6 +343,81 @@
 		if (await ask(source)) run({ kind: 'sync', instance: source.instance }, () => api.unfollow(source.instance));
 	}
 
+	/** Reads the connector in the folder typed, to show what it asks for. */
+	async function inspect(event: SubmitEvent) {
+		event.preventDefault();
+		if (working || !folder.trim()) return;
+		working = { kind: 'inspect' };
+		outcome = null;
+		offer = null;
+		given = {};
+		try {
+			const found = await api.inspectConnector(folder.trim());
+			if (found.outcome === 'found' || found.outcome === 'problems') offer = found;
+			if (found.outcome !== 'found') {
+				const words = i18n.t.community as unknown as Record<string, string>;
+				outcome = { tone: 'warn', text: words[found.outcome] ?? actionFailed() };
+			}
+		} catch (error) {
+			if (error instanceof SessionEnded) app.state = { kind: 'ended' };
+			outcome = { tone: 'warn', text: actionFailed() };
+		}
+		working = null;
+	}
+
+	/** The secrets a connector that syncs needs before it is installed. */
+	const needed = (connector: CommunityView) => (connector.modes.includes('sync') ? connector.secrets : []);
+
+	async function install(event: SubmitEvent) {
+		event.preventDefault();
+		const shown = offer?.connector;
+		if (!offer?.fingerprint || !shown) return;
+		const fingerprint = offer.fingerprint;
+		const change = await run({ kind: 'install' }, () => api.installConnector(folder.trim(), fingerprint, given));
+		if (change?.outcome === 'installed') {
+			outcome = { tone: 'done', text: i18n.t.community.installed(shown.name) };
+			offer = null;
+			folder = '';
+			given = {};
+			added();
+		} else if (change) {
+			const words = i18n.t.community as unknown as Record<string, string>;
+			outcome = { tone: 'warn', text: words[change.outcome] ?? actionFailed() };
+			if (change.outcome === 'changed') offer = null;
+		}
+	}
+
+	/** Imports a file with an installed connector. */
+	function importWith(connector: CommunityView, files: FileList | null | undefined) {
+		const file = files?.[0];
+		if (!file || working) return;
+		run({ kind: 'community-import', id: connector.id, name: connector.name }, () => api.importFile(file, connector.id)).then(
+			(change) => {
+				if (change?.outcome === 'failed') outcome = { tone: 'warn', text: `${i18n.t.sourceOutcomes.failed} ${change.detail ?? ''}`.trim() };
+			}
+		);
+		const picker = pickers[connector.id];
+		if (picker) picker.value = '';
+	}
+
+	async function removeConnector(connector: CommunityView) {
+		const t = i18n.t.community;
+		const yes = await new Promise<boolean>(
+			(resolve) =>
+				(question = { title: t.removeTitle(connector.name), body: t.removeBody, yes: t.remove, no: t.keep, resolve })
+		);
+		if (!yes) return;
+		const change = await run({ kind: 'remove', id: connector.id }, () => api.removeConnector(connector.id));
+		if (change?.outcome === 'removed') outcome = { tone: 'done', text: t.removed(connector.name) };
+	}
+
+	/** What a connector can access, one line each. */
+	function accessLines(connector: CommunityView): string[] {
+		const t = i18n.t.community;
+		const hosts = connector.network.map((h) => (h === '*' ? t.given : h));
+		return [t.network(hosts), t.files(connector.files), t.secrets(connector.secrets), t.brings(connector.kinds, connector.category)];
+	}
+
 	/** "Importé 2 fois, dernier import il y a 3 minutes." */
 	function status(source: SourceView): string {
 		const t = i18n.t;
@@ -358,6 +456,10 @@
 			</p>
 		{:else if working?.kind === 'connect-server'}
 			<p class="quiet">{i18n.t.servers[working.connector].connecting}</p>
+		{:else if working?.kind === 'inspect'}
+			<p class="quiet">{i18n.t.community.looking}</p>
+		{:else if working?.kind === 'community-import'}
+			<p class="quiet">{i18n.t.community.importing(working.name)}</p>
 		{:else if outcome}
 			<Notice tone={outcome.tone}>{outcome.text}</Notice>
 		{/if}
@@ -405,6 +507,66 @@
 						</ul>
 					{/each}
 				</details>
+			</section>
+			{:else if adding === 'community'}
+			{@const t = i18n.t.community}
+			<section aria-labelledby="community">
+				<h2 id="community">{t.title}</h2>
+				<p class="quiet">{t.hint}</p>
+				<form class="setting-form" onsubmit={inspect}>
+					<div class="form-field">
+						<label for="community-folder">{t.folder}</label>
+						<input
+							id="community-folder"
+							type="text"
+							bind:value={folder}
+							required
+							autocomplete="off"
+							spellcheck="false"
+							aria-describedby="community-folder-hint"
+							oninput={() => (offer = null)}
+						/>
+						<p class="quiet" id="community-folder-hint">{t.folderHint}</p>
+					</div>
+					<div class="actions">
+						<button type="submit" class="button" disabled={working !== null || !folder.trim()}>
+							{working?.kind === 'inspect' ? t.looking : t.look}
+						</button>
+					</div>
+				</form>
+				{#if offer?.connector}
+					{@const connector = offer.connector}
+					<form class="offer" aria-labelledby="offer-name" data-testid="offer" onsubmit={install}>
+						<h3 id="offer-name">{connector.name} <span class="quiet">· {t.version(connector.version)}</span></h3>
+						<p>{connector.summary}</p>
+						<Notice tone="warn">{t.warning}</Notice>
+						<h4>{t.access}</h4>
+						<ul class="access">
+							<li>{t.rungs[connector.rung - 1] ?? t.rungs[3]}</li>
+							{#each accessLines(connector) as line (line)}<li>{line}</li>{/each}
+						</ul>
+						<p class="quiet">{t.from(connector.folder)}</p>
+						{#if offer.problems.length}
+							<Notice tone="warn">{t.problems}</Notice>
+							<ul class="problems">
+								{#each offer.problems as problem (problem)}<li><code>{problem}</code></li>{/each}
+							</ul>
+						{:else}
+							{#each needed(connector) as name (name)}
+								<div class="form-field">
+									<label for={`secret-${name}`}>{t.secret(name)}</label>
+									<input id={`secret-${name}`} type="password" bind:value={given[name]} required autocomplete="off" />
+								</div>
+							{/each}
+							<div class="actions">
+								<button type="submit" class="button primary" disabled={working !== null}>
+									{working?.kind === 'install' ? t.installing : t.install}
+								</button>
+								<button type="button" class="button" disabled={working !== null} onclick={() => (offer = null)}>{t.cancel}</button>
+							</div>
+						{/if}
+					</form>
+				{/if}
 			</section>
 			{:else if adding === 'link'}
 			<section aria-labelledby="follow">
@@ -553,7 +715,10 @@
 					{#each view.sources as source (source.instance)}
 						<li class="source">
 							<div class="source-text">
-								<h3>{title(source)}</h3>
+								<h3>
+									{title(source)}
+									{#if source.community}<span class="badge">{i18n.t.community.badge}</span>{/if}
+								</h3>
 								<p class="quiet">{status(source)}</p>
 								{#if source.last && source.last.outcome !== 'done'}
 									<Notice tone="warn">{problem(source, source.last.code)}</Notice>
@@ -675,6 +840,54 @@
 				<p class="quiet">{i18n.t.failed}</p>
 			{/if}
 		</section>
+		{/if}
+
+		{#if view?.community.length}
+			{@const t = i18n.t.community}
+			<section aria-labelledby="community-installed">
+				<h2 id="community-installed">{t.yours}</h2>
+				<ul class="source-list" data-testid="community">
+					{#each view.community as connector (connector.id)}
+						<li class="source">
+							<div class="source-text">
+								<h3>
+									{connector.name}
+									<span class="badge">{t.badge}</span>
+								</h3>
+								<p class="quiet">{t.version(connector.version)} · {connector.summary}</p>
+								{#if connector.problem}
+									<Notice tone="warn">{t.state[connector.problem] ?? actionFailed()}</Notice>
+								{:else if connector.modes.includes('sync')}
+									<p class="quiet">{t.syncs}</p>
+								{/if}
+								<details class="exports">
+									<summary>{t.access}</summary>
+									<ul class="access">
+										{#each accessLines(connector) as line (line)}<li>{line}</li>{/each}
+									</ul>
+									<p class="quiet">{t.from(connector.folder)}</p>
+								</details>
+							</div>
+							<div class="actions">
+								{#if connector.modes.includes('import') && connector.files && !connector.problem}
+									<label class="button small" for={`import-${connector.id}`}>{t.importWith}</label>
+									<input
+										id={`import-${connector.id}`}
+										class="visually-hidden"
+										type="file"
+										bind:this={pickers[connector.id]}
+										disabled={working !== null}
+										onchange={(e) => importWith(connector, e.currentTarget.files)}
+									/>
+								{/if}
+								<button type="button" class="button small" disabled={working !== null} onclick={() => removeConnector(connector)}
+									>{t.remove}</button
+								>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</section>
 		{/if}
 
 		<section aria-labelledby="add">
