@@ -412,10 +412,18 @@
 	}
 
 	/** What a connector can access, one line each. */
-	function accessLines(connector: CommunityView): string[] {
+	/** What a community connector can reach, one row each, read before installing it. */
+	function accessRows(connector: CommunityView): [string, string][] {
 		const t = i18n.t.community;
 		const hosts = connector.network.map((h) => (h === '*' ? t.given : h));
-		return [t.network(hosts), t.files(connector.files), t.secrets(connector.secrets), t.brings(connector.kinds, connector.category)];
+		const category = i18n.t.categories[connector.category] ?? connector.category;
+		return [
+			[t.labels.source, t.rungs[connector.rung - 1] ?? t.rungs[3]],
+			[t.labels.network, t.network(hosts)],
+			[t.labels.files, t.files(connector.files)],
+			[t.labels.secrets, t.secrets(connector.secrets)],
+			[t.labels.brings, t.brings(category)]
+		];
 	}
 
 	/** "Importé 2 fois, dernier import il y a 3 minutes." */
@@ -430,6 +438,21 @@
 		return `${t.importedFiles(source.runs)}${when ? `, ${t.lastImport(when)}` : ''}.`;
 	}
 </script>
+
+{#snippet access(connector: CommunityView)}
+	<dl class="permissions">
+		{#each accessRows(connector) as [label, value] (label)}
+			<div>
+				<dt>{label}</dt>
+				<dd>{value}</dd>
+			</div>
+		{/each}
+		<div>
+			<dt>{i18n.t.community.labels.folder}</dt>
+			<dd><code>{connector.folder}</code></dd>
+		</div>
+	</dl>
+{/snippet}
 
 <svelte:head><title>{i18n.t.sourcesNav} · Ipse</title></svelte:head>
 
@@ -536,16 +559,14 @@
 				</form>
 				{#if offer?.connector}
 					{@const connector = offer.connector}
-					<form class="offer" aria-labelledby="offer-name" data-testid="offer" onsubmit={install}>
-						<h3 id="offer-name">{connector.name} <span class="quiet">· {t.version(connector.version)}</span></h3>
-						<p>{connector.summary}</p>
+					<form class="connector-offer" aria-labelledby="offer-name" data-testid="offer" onsubmit={install}>
+						<header>
+							<h3 id="offer-name">{connector.name}</h3>
+							<p class="quiet">{t.version(connector.version)} · {connector.summary}</p>
+						</header>
 						<Notice tone="warn">{t.warning}</Notice>
 						<h4>{t.access}</h4>
-						<ul class="access">
-							<li>{t.rungs[connector.rung - 1] ?? t.rungs[3]}</li>
-							{#each accessLines(connector) as line (line)}<li>{line}</li>{/each}
-						</ul>
-						<p class="quiet">{t.from(connector.folder)}</p>
+						{@render access(connector)}
 						{#if offer.problems.length}
 							<Notice tone="warn">{t.problems}</Notice>
 							<ul class="problems">
@@ -862,10 +883,7 @@
 								{/if}
 								<details class="exports">
 									<summary>{t.access}</summary>
-									<ul class="access">
-										{#each accessLines(connector) as line (line)}<li>{line}</li>{/each}
-									</ul>
-									<p class="quiet">{t.from(connector.folder)}</p>
+									{@render access(connector)}
 								</details>
 							</div>
 							<div class="actions">

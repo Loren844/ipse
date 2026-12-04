@@ -2,7 +2,7 @@
 // screen after its accesses were shown, importing its sample, marked as community in
 // Sources and in the history, stopped when its manifest changes, removed in one click
 // with what it brought left in the memory. Data invented (the kit's sample).
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -27,6 +27,11 @@ function addHost() {
 	writeFileSync(manifest, readFileSync(manifest, 'utf8').replace('network = []', 'network = ["api.example.org"]'));
 }
 
+/** One row of what a connector can reach. */
+function row(scope: Locator, label: string) {
+	return scope.locator('dl > div').filter({ has: scope.page().getByRole('term').filter({ hasText: label }) });
+}
+
 async function look(page: Page) {
 	await page.goto(`${ipse.url}`);
 	await page.goto(new URL('/sources?add=community', ipse.url).href);
@@ -44,13 +49,14 @@ test('install the kit’s template from the app, import its sample, remove it', 
 
 	// Everything it can access, before anything is installed.
 	const offer = page.getByTestId('offer');
-	await expect(offer.getByRole('heading', { name: /Événements d’un tableur|Événements d'un tableur/ })).toContainText('Version 0.1.0');
+	await expect(offer.getByRole('heading', { name: /Événements d’un tableur|Événements d'un tableur/ })).toBeVisible();
+	await expect(offer).toContainText('Version 0.1.0');
 	await expect(offer).toContainText('pas vérifié par Ipse');
-	await expect(offer).toContainText('Il lit un fichier que vous exportez.');
-	await expect(offer).toContainText('Internet : aucun accès.');
-	await expect(offer).toContainText('Fichiers : seulement ceux que vous lui donnez.');
-	await expect(offer).toContainText('Secrets : aucun.');
-	await expect(offer).toContainText('calendar.event, dans la catégorie « agenda »');
+	await expect(row(offer, 'Ce qu’il lit')).toContainText('Un fichier que vous exportez');
+	await expect(row(offer, 'Internet')).toContainText('Aucun accès');
+	await expect(row(offer, 'Fichiers')).toContainText('Seulement ceux que vous lui donnez');
+	await expect(row(offer, 'Secrets')).toContainText('Aucun');
+	await expect(offer).toContainText('Des fiches dans la catégorie « agenda »');
 	await offer.getByRole('button', { name: 'Installer' }).click();
 	await expect(page.getByRole('status')).toContainText('est installé');
 
@@ -83,7 +89,7 @@ test('install the kit’s template from the app, import its sample, remove it', 
 test('an access the person did not see is never granted', async ({ page }) => {
 	// Changed between reading it and installing it: shown again, not installed.
 	await look(page);
-	await expect(page.getByTestId('offer')).toContainText('Internet : aucun accès.');
+	await expect(row(page.getByTestId('offer'), 'Internet')).toContainText('Aucun accès');
 	addHost();
 	await page.getByTestId('offer').getByRole('button', { name: 'Installer' }).click();
 	await expect(page.getByRole('status')).toContainText('a changé pendant que vous le regardiez');
@@ -91,7 +97,7 @@ test('an access the person did not see is never granted', async ({ page }) => {
 
 	// Read again: the new host is shown; installed.
 	await page.getByRole('button', { name: 'Voir ce qu’il demande' }).click();
-	await expect(page.getByTestId('offer')).toContainText('Internet : api.example.org.');
+	await expect(row(page.getByTestId('offer'), 'Internet')).toContainText('api.example.org');
 	await page.getByTestId('offer').getByRole('button', { name: 'Installer' }).click();
 	await expect(page.getByRole('status')).toContainText('est installé');
 
