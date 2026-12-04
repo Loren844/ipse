@@ -17,7 +17,7 @@ test('a disk that is not encrypted: said once at home, with the steps in Setting
 	const note = page.getByTestId('disk-note');
 	await expect(note.getByRole('heading', { name: 'Chiffrement du disque : désactivé' })).toBeVisible();
 	await expect(note).toContainText('n’est pas chiffré');
-	await note.getByRole('button', { name: 'C’est noté' }).click();
+	await note.getByRole('button', { name: 'Compris' }).click();
 	await expect(note).toBeHidden();
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -51,11 +51,14 @@ test('opening a sensitive category for the first time warns of a disk not encryp
 	await expect(home).not.toContainText('n’est pas chiffré');
 });
 
-test('an encrypted disk is said once, without steps', async ({ page }) => {
+test('an encrypted disk is good news kept in Settings, not on the home screen', async ({ page }) => {
 	process.env.IPSE_DISK_ENCRYPTION = 'on';
 	ipse = await startIpse('Inès Roux', 'en');
 	await page.goto(ipse.url);
-	const note = page.getByTestId('disk-note');
-	await expect(note.getByRole('heading', { name: 'Disk encryption: on' })).toBeVisible();
-	await expect(note).not.toContainText('To encrypt it');
+	await expect(page.getByTestId('first-steps')).toBeVisible();
+	await expect(page.getByTestId('disk-note')).toHaveCount(0);
+	await page.goto(`${ipse.origin}/settings`);
+	const disk = page.getByTestId('disk');
+	await expect(disk).toHaveAttribute('data-state', 'on');
+	await expect(disk).not.toContainText('To encrypt it');
 });
