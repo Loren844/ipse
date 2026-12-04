@@ -9,6 +9,10 @@ What changed in each version of Ipse, for the people who use it. The format foll
 - **Install a community connector**: **Sources → A community connector** takes the folder of a connector written with the kit, shows who wrote it, its rung and everything it can reach, with a warning that it does not come from Ipse, and installs it only once you agree. It then syncs with the others, or imports a file with its **Import a file** button, and shows a **Community** badge in Sources and in the history. Ipse stops running it if its manifest changes. Also `ipse connector add | list | remove` and `ipse import <file> --connector <id>` ([#331](https://github.com/Loren844/ipse/issues/331)).
 - **Google and Microsoft accounts, without exporting a file**: **Sources → Google** or **Sources → Microsoft** opens the provider's own sign-in page in your browser; you agree, and your calendars and contacts stay in sync, each event with its guests, only what changed read each time. Ipse never sees your password, only reads, and keeps its access in your system's keychain; disconnecting forgets it (and revokes it at Google). Events and contacts already imported from a file are found again, not doubled. Also `ipse google add | list | remove` and `ipse microsoft add | list | remove` ([#271](https://github.com/Loren844/ipse/issues/271)).
 
+### Fixed
+
+- **Connector kit on Windows**: the Python template now writes its messages in UTF-8, so a title with an accent no longer stops the connector with "not a protocol message" ([#331](https://github.com/Loren844/ipse/issues/331)).
+
 ## 0.5.2 - 2026-12-02
 
 Connectors open to everyone: a kit to write one in any language, with a template in Python and `ipse check-connector`, which says whether it follows the protocol. The desktop app opens a memory kept on a home server, your memory leaves as one .zip, and a sensitive category can be encrypted on disk, with a recovery phrase. The memory's format does not change: a 0.5.1 memory opens as it is, and a category is encrypted only when you ask. 0.5.1 offers this version in the app.
