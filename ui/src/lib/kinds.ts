@@ -21,6 +21,9 @@ export const folderOf = (kind: string | null | undefined) => KINDS.find((k) => k
 /** The kind whose folder this is. */
 export const kindOf = (folder: string) => KINDS.find((k) => k.folder === folder) ?? null;
 
-/** The icon of a kind of file. */
+/** The icon of one file of a kind: a person is one silhouette, the people folder a group. */
 export const iconOf = (kind: string | null | undefined) =>
-	KINDS.find((k) => k.kind === kind)?.icon ?? (kind === 'event' ? icons.agenda : kind === 'summary' ? icons.summaries : icons.memory);
+	kind === 'person'
+		? icons.person
+		: (KINDS.find((k) => k.kind === kind)?.icon ??
+			(kind === 'event' ? icons.agenda : kind === 'summary' ? icons.summaries : icons.memory));
