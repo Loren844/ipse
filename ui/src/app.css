@@ -4954,3 +4954,25 @@ p.automatic a {
 .welcome-back {
 	margin: 0 0 1rem;
 }
+
+/* The categories on Connected AIs, folded until an AI is connected (issue #364). */
+.categories-fold {
+	margin-top: 2.5rem;
+}
+
+.categories-fold > summary {
+	cursor: pointer;
+	width: fit-content;
+	margin-bottom: 0.75rem;
+}
+
+.categories-fold > summary h2 {
+	display: inline;
+	margin: 0;
+}
+
+.categories-fold > summary:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 4px;
+	border-radius: 4px;
+}

@@ -31,6 +31,8 @@ const healthRow = (page: Page) => page.getByTestId('categories').getByRole('list
 async function encryptHealth(page: Page): Promise<string[]> {
 	await page.goto(ipse.url);
 	await page.getByRole('navigation').getByRole('link', { name: 'IA connectées' }).click();
+	// No AI yet: the categories are folded under their heading (issue #364).
+	await page.getByText('Catégories', { exact: true }).click();
 	await healthRow(page).getByRole('button', { name: 'Chiffrer' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Chiffrer Santé' });
 	await expect(dialog).toContainText('Le nom des fichiers reste visible');

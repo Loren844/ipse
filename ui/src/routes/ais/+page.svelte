@@ -193,7 +193,7 @@
 				</div>
 			{/if}
 		</header>
-		<FirstVisit screen="ais" />
+		{#if view.ais.length}<FirstVisit screen="ais" />{/if}
 
 		<div class="live" role="status" aria-live="polite">
 			{#if outcome}<Notice tone={outcome.tone}>{outcome.text}</Notice>{/if}
@@ -229,8 +229,14 @@
 			</div>
 		{/if}
 
-		<section aria-labelledby="categories">
-			<h2 id="categories">{i18n.t.categoriesTitle}</h2>
+		<!-- Folded until an AI is connected, or a category is encrypted: the first thing to
+		     do is to connect one (issue #364). -->
+		<details
+			class="categories-fold"
+			open={view.ais.length > 0 || view.key === 'missing' || view.categories.some((c) => c.encrypted)}
+			data-testid="categories-fold"
+		>
+			<summary><h2 id="categories">{i18n.t.categoriesTitle}</h2></summary>
 			<p class="quiet">{i18n.t.categoriesLead}</p>
 			<ul class="categories" data-testid="categories">
 				{#each view.categories as category (category.name)}
@@ -302,7 +308,7 @@
 			{#if encrypting}
 				<Encrypt category={encrypting.name} label={name(encrypting)} key={view.key} ondone={encrypted} oncancel={() => (encrypting = null)} />
 			{/if}
-		</section>
+		</details>
 	</div>
 	<Confirm bind:question />
 {:else if screen.state.kind === 'failed'}
