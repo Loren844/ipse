@@ -73,9 +73,7 @@ pub(crate) fn build<R: Runtime>(app: &AppHandle<R>, words: &Words) -> tauri::Res
     if cfg!(target_os = "macos") {
         // A menu bar icon is a template: macOS draws its shape in the bar's own
         // colour, white or black, like the icons beside it.
-        tray = tray
-            .icon(Image::from_bytes(MENU_BAR_ICON)?)
-            .icon_as_template(true);
+        tray = tray.icon_templated(Image::from_bytes(MENU_BAR_ICON)?);
     } else if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
     }
