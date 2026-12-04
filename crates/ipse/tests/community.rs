@@ -296,7 +296,7 @@ fn a_connector_that_syncs_runs_on_its_own_with_its_secret() {
 
     let out = memory.ipse(&["sync"]);
     assert!(out.status.success(), "{}", text(&out));
-    assert_eq!(memory.events(), 1);
+    assert_eq!(memory.events(), 1, "{}", text(&out));
     let event = std::fs::read_dir(memory.root.join("events/2026"))
         .unwrap()
         .next()
