@@ -2,16 +2,35 @@
 
 What changed in each version of Ipse, for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the format of memory files; Ipse then says what to do.
 
-## Unreleased
+## 0.6.0 - 2026-12-04
+
+Ready for the launch. Your Google and Microsoft calendars and contacts come in without exporting a file, a new memory starts with a short welcome that asks who you are, and community connectors install from the app after showing what they can reach. Your AIs see how people and things are linked, and a skill makes any agent the keeper of your memory. The memory's format does not change: a 0.5.2 memory opens as it is. 0.5.2 offers this version in the app.
 
 ### Added
 
 - **Install a community connector**: **Sources → A community connector** takes the folder of a connector written with the kit, shows who wrote it, its rung and everything it can reach, with a warning that it does not come from Ipse, and installs it only once you agree. It then syncs with the others, or imports a file with its **Import a file** button, and shows a **Community** badge in Sources and in the history. Ipse stops running it if its manifest changes. Also `ipse connector add | list | remove` and `ipse import <file> --connector <id>` ([#331](https://github.com/Loren844/ipse/issues/331)).
 - **Google and Microsoft accounts, without exporting a file**: **Sources → Google** or **Sources → Microsoft** opens the provider's own sign-in page in your browser; you agree, and your calendars and contacts stay in sync, each event with its guests, only what changed read each time. Ipse never sees your password, only reads, and keeps its access in your system's keychain; disconnecting forgets it (and revokes it at Google). Events and contacts already imported from a file are found again, not doubled. Also `ipse google add | list | remove` and `ipse microsoft add | list | remove` ([#271](https://github.com/Loren844/ipse/issues/271)).
 - **Your AIs see how things are linked**: an AI now sees who points to a file, not only what the file itself says, so it can answer "who works at Acme?" or "who are Marie's children?" when the link is written on the other file. Two new tools: `around`, everything around someone (their events, the people and places they share, their reminders), and `path`, the shortest chains of links between two people or things ("how do I know Paul?"). Nothing is written in your memory, and a file the AI may not read is never used ([#335](https://github.com/Loren844/ipse/issues/335)).
+- **A welcome for a new memory**: the desktop app asks only for your name, then a full-screen intro asks five optional questions (birthday, where you live, what you do, your projects, your interests), written in your own file, and lets you connect Google, Microsoft or a contacts or calendar file in place. It ends on what your memory already knows. Your file, when empty, offers the questions again ([#356](https://github.com/Loren844/ipse/issues/356)).
+- **Add a category, and file into it**: **Connected AIs → Add a category** says what a category is for, and a file's form (**Edit**) has a **Category** field to move it there, encrypted if the category is. Only you can move a file: an AI cannot ([#359](https://github.com/Loren844/ipse/issues/359)).
+- **A skill for agents**: [`skills/ipse`](skills/ipse/SKILL.md) makes any agent that reads skills (OpenClaw, Claude Code, Codex, Gemini CLI…) the keeper of your memory: look before answering, propose rather than claim it is written, leave closed categories alone, and keep your memory out of other tools ([#375](https://github.com/Loren844/ipse/issues/375)).
+- **The app keeps a log**: the desktop app writes its errors to a log file, at most two of 1 MB, and **Settings → In the background → Open the log** shows it. An error message now says where to look ([#337](https://github.com/Loren844/ipse/issues/337)).
+
+### Changed
+
+- **A calmer home screen**: on a new memory, the first steps show only the one to do now; the disk note appears only when your disk is not encrypted, as a warning; first-visit notes are grey, red is kept for warnings ([#363](https://github.com/Loren844/ipse/issues/363)).
+- **Empty screens that invite**: **Sources** opens on the catalogue, **Connected AIs** on a single **Connect an AI** with the categories folded below, and your own file, when empty, on **Tell your memory who you are** ([#364](https://github.com/Loren844/ipse/issues/364)).
+- **The graph leaves the interface**: **See all around** shows the same links more clearly, and now appears only when there is something around. The graph stays for your AIs (decision 0022, [#358](https://github.com/Loren844/ipse/issues/358)).
+- **Rights bind AIs that go through Ipse**: the [threat model](docs/guide/threat-model.md) says it plainly: an agent that can read your files or run commands can read every category. The README, the guides and the site say so too ([#377](https://github.com/Loren844/ipse/issues/377)).
+- **Connecting an AI app keeps its settings file as it was**: only Ipse's entry is written, every other key keeps its place and text ([#338](https://github.com/Loren844/ipse/issues/338)).
+- **The website** moves to [getipse.com](https://getipse.com), in your browser's language, with a download button for your system, a privacy page, and a new page along the red thread ([#341](https://github.com/Loren844/ipse/issues/341), [#344](https://github.com/Loren844/ipse/issues/344), [#353](https://github.com/Loren844/ipse/issues/353)).
 
 ### Fixed
 
+- **Search results in the side bar** open above the page: the home screen's thread was drawn over them. A person in the results shows one silhouette, not the People folder's group ([#379](https://github.com/Loren844/ipse/issues/379)).
+- **Today's note** on the home screen no longer covers the hint below its field ([#355](https://github.com/Loren844/ipse/issues/355)).
+- **A person named "Con" or "Nul"** gets a file Windows can open: names Windows reserves for devices are never used ([#339](https://github.com/Loren844/ipse/issues/339)).
+- **`ipse serve`** forgets ended sessions, keeps an AI app whose approval is under way when many register at once, and bounds an AI's name to 80 characters ([#340](https://github.com/Loren844/ipse/issues/340)).
 - **Connector kit on Windows**: the Python template now writes its messages in UTF-8, so a title with an accent no longer stops the connector with "not a protocol message" ([#331](https://github.com/Loren844/ipse/issues/331)).
 
 ## 0.5.2 - 2026-12-02
