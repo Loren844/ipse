@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, type HomeView } from '#lib/api.ts';
 	import DayNote from '#lib/DayNote.svelte';
@@ -16,6 +17,11 @@
 	const home = new Loader<HomeView>();
 	onMount(async () => {
 		await home.load(api.home);
+		// A new memory opens on its welcome guide first (issue #356).
+		if (home.state.kind === 'ready' && home.state.value.guide?.welcome) {
+			await goto('/welcome', { replaceState: true });
+			return;
+		}
 		// From the tray menu's "Note of the day" (issue #277): straight to the field.
 		if (page.url.searchParams.has('note')) {
 			await tick();

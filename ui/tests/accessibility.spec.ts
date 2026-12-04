@@ -29,7 +29,12 @@ const screens = [
 	'/ais',
 	'/history',
 	'/settings',
-	'/how'
+	'/how',
+	'/welcome',
+	'/welcome?step=birthday',
+	'/welcome?step=projects',
+	'/welcome?step=sources',
+	'/welcome?step=ready'
 ];
 
 for (const scheme of ['light', 'dark'] as const) {
