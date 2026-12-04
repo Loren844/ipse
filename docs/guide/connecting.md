@@ -30,6 +30,8 @@ What each app needs after that:
 - **Zed**: nothing, it reloads its settings; Ipse is among the Agent panel's context servers.
 - **Goose**: start a new session; Ipse is among its extensions.
 
+Claude Code, Cursor, VS Code, Windsurf, Zed and Goose can also read files and run commands. Ipse's rights bind what they ask through Ipse, not the files they open themselves: keep your memory's folder outside their working folder, or run them in a sandbox ([AIs that can read your files](threat-model.md#ais-that-can-read-your-files)).
+
 ## An app set up by hand
 
 ```sh

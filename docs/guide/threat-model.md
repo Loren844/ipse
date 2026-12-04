@@ -18,13 +18,31 @@ Ipse holds a lot about your life. This page says plainly who can see what, what 
 
 ## What an AI sees
 
-- **Only what you allowed**, category by category, for each AI. A category it may not read does not exist for it: no result, no count, no hint. Sensitive categories (location, home, health, private) are closed until you open them.
+- **Only what you allowed**, category by category, for each AI that reaches your memory through Ipse. A category it may not read does not exist for it: no result, no count, no hint. Sensitive categories (location, home, health, private) are closed until you open them. An AI that can open your files itself is another matter: see [AIs that can read your files](#ais-that-can-read-your-files).
 - **An AI that runs online sends what it reads to its maker.** If you connect Claude, ChatGPT or another online AI, what Ipse shows it leaves your computer, under that company's terms. For sensitive categories, prefer an AI that runs on your computer, such as one in LM Studio (`ipse client add "LM Studio" --local`).
 - **Every read is logged** in `.ipse/access/<month>.jsonl`: which AI, which tool, which categories, how many results; never what it asked or what it got. **Connected AIs** shows each AI's last access, and **History** what each one read, day by day.
 
 ## What an AI can change
 
-Nothing, on its own. Everything an AI wants to add or change is a proposal you accept, refuse or undo (decision 0005), whatever rights you gave it, even an AI on your computer. Every accepted change is in **History** and can be undone.
+Nothing, on its own. Everything an AI wants to add or change is a proposal you accept, refuse or undo (decision 0005), whatever rights you gave it, even an AI on your computer, as long as it goes through Ipse ([below](#ais-that-can-read-your-files)). Every accepted change is in **History** and can be undone.
+
+## AIs that can read your files
+
+Ipse checks rights in its MCP server, so they bind every AI that asks Ipse. They cannot bind an AI that does not ask: your memory is a folder of plain files, and an agent that can read files or run commands on your computer can open it like any other folder. Coding agents work this way (Claude Code, Codex, Cursor, VS Code in agent mode, Windsurf, Zed, Goose), as do agents such as OpenClaw, and any AI app you gave a file-system server.
+
+If such an agent can reach your memory's folder:
+
+- **It can read every category**, closed ones included, and Ipse does not know: these reads are not in the access log.
+- **It can edit files directly** instead of proposing: the change does not go through **To review**, and shows up in **History** as an edit by hand.
+- **Disk encryption changes nothing**: it protects a computer that is off, not a session that is running.
+- **Encrypted categories help only in part**: the agent finds the encrypted block, not the content, but one that can run commands as you can run `ipse` too, which reads the key from your keychain.
+
+Connecting it to Ipse is still the right way for it to use your memory; just keep the folder out of its reach:
+
+- **Start it in a working folder that does not hold your memory**, not your home folder when your memory is `~/Ipse`, and do not add your memory's folder to its projects or allowed paths.
+- **Deny the folder in its own settings** where it has them (Claude Code, for example, takes deny rules on paths), and keep its commands asking for your approval.
+- **Run it in a sandbox** that cannot see your memory: the sandbox modes of Claude Code or Codex, a dev container, a virtual machine.
+- **For sensitive categories**, use an AI app with no access to your files (Claude Desktop without a file-system server, LM Studio), or keep your memory on a [home server](self-hosting.md), where only Ipse's MCP server reaches it from your computer.
 
 ## Text written by others
 

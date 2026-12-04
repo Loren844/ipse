@@ -128,7 +128,7 @@ In a memory of 22 000 files, the view around someone opens in under half a secon
 2. **Local first.** Nothing leaves your computer without an explicit action from you ([threat model](docs/guide/threat-model.md)).
 3. **Open formats.** Markdown and YAML, never a proprietary format.
 4. **The human keeps control.** Every AI change is a proposal: visible, reversible, recorded.
-5. **Rights enforced by the software**, never by a line in a prompt.
+5. **Rights enforced by the software**, never by a line in a prompt, for every AI that goes through Ipse ([an AI that can read your files is another case](docs/guide/threat-model.md#ais-that-can-read-your-files)).
 6. **Model-independent.** Any AI app that speaks MCP, local or online.
 
 ## 🗺️ Roadmap
