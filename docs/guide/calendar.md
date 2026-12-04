@@ -20,8 +20,6 @@ In `ipse ui`, **Sources → Follow a calendar by its link** does the same: paste
 
 ## Or connect your Google or Microsoft account
 
-Coming in the next version: 0.5.2 does not offer it yet.
-
 With a Google account, or a Microsoft one (Outlook.com, Hotmail, Microsoft 365), there is no link to copy: in `ipse ui` or the app, **Sources → Google** or **Sources → Microsoft**, then **Sign in**. The provider's own page opens in your browser: you agree to let Ipse read your calendars and contacts, the browser comes back to Ipse, and you tick what to follow. Your calendars and your contacts then stay in sync, each event with its guests. Ipse never sees your password and only reads. On the command line: `ipse google add --vault ~/Ipse` or `ipse microsoft add --vault ~/Ipse`. Details in the [Google](../connectors/google.md) and [Microsoft](../connectors/microsoft.md) connectors' pages.
 
 ## Or connect a CalDAV and CardDAV account
