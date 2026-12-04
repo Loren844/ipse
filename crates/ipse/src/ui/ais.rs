@@ -226,10 +226,20 @@ pub(crate) fn view(gateway: &mut Gateway) -> Result<AisView> {
             ai_view(c, last.remove(&c.id), &offers)
         })
         .collect();
-    let settings = gateway.settings();
+    Ok(AisView {
+        ais,
+        categories: categories(gateway.settings()),
+        apps: apps(),
+        disk: super::settings::disk(gateway),
+        key: super::encryption::key_state(gateway),
+    })
+}
+
+/// The memory's categories, built in and declared, as the interface shows them.
+pub(crate) fn categories(settings: &ipse_core::vault::Settings) -> Vec<CategoryView> {
     let categories = Categories::of(settings);
     let sensitive = categories.sensitive();
-    let categories = categories
+    categories
         .all()
         .into_iter()
         .map(|name| {
@@ -243,14 +253,7 @@ pub(crate) fn view(gateway: &mut Gateway) -> Result<AisView> {
                 encrypted: settings.encrypted().iter().any(|c| c == name),
             }
         })
-        .collect();
-    Ok(AisView {
-        ais,
-        categories,
-        apps: apps(),
-        disk: super::settings::disk(gateway),
-        key: super::encryption::key_state(gateway),
-    })
+        .collect()
 }
 
 /// The apps Ipse can set up, each found on this computer or not.

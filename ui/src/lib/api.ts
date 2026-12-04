@@ -97,6 +97,8 @@ export type Draft = {
 	facts?: { was: number | null; text: string }[];
 	relations?: { word: string; target: string; display?: string | null }[];
 	notes?: string;
+	/** The category it moves to (issue #359); left out, it stays where it is. */
+	category?: string;
 };
 
 /** The session ended (the server was restarted, or the cookie is gone). */

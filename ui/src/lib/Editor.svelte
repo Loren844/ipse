@@ -25,7 +25,9 @@
 			facts: [],
 			relations: [],
 			notes: null,
-			links: []
+			links: [],
+			category: '',
+			categories: []
 		};
 	}
 </script>
@@ -37,6 +39,7 @@
 	import { tick, untrack } from 'svelte';
 	import { Conflict, SessionEnded, type Draft } from './api.ts';
 	import { app, actionFailed } from './app.svelte.ts';
+	import { capitalize } from './format.ts';
 	import { i18n } from './i18n.svelte.ts';
 	import LinkPicker, { type Picked } from './LinkPicker.svelte';
 	import ListInput from './ListInput.svelte';
@@ -95,6 +98,10 @@
 		initial.relations.map((r) => ({ word: r.word, target: r.target, display: r.display, name: r.link.name, key: key++ }))
 	);
 	let notes = $state(initial.notes ?? '');
+	// Where the file is filed (issue #359): one of the memory's categories.
+	let category = $state(initial.category);
+	const categoryName = (c: EditView['categories'][number]) =>
+		(c.label ?? capitalize(i18n.category(c.name))) + (c.sensitive ? i18n.t.sensitiveSuffix : '');
 	let busy = $state(false);
 	let problem: string | null = $state(null);
 	let factList: HTMLElement | undefined = $state();
@@ -133,7 +140,8 @@
 			keys,
 			facts: event ? undefined : facts,
 			relations: event ? undefined : relations.filter((r) => r.target).map((r) => ({ word: r.word, target: r.target, display: r.display })),
-			notes
+			notes,
+			category: category && category !== initial.category ? category : undefined
 		};
 	}
 
@@ -361,6 +369,16 @@
 			</ul>
 			<button type="button" class="link-button add" onclick={addRelation}>+ {i18n.t.addRelation}</button>
 		</fieldset>
+	{/if}
+
+	{#if !isNew && initial.categories.length}
+		<div class="form-field">
+			<label for="edit-category">{i18n.t.fileCategory}</label>
+			<select id="edit-category" bind:value={category} aria-describedby="category-hint">
+				{#each initial.categories as c (c.name)}<option value={c.name}>{categoryName(c)}</option>{/each}
+			</select>
+			<p class="hint" id="category-hint">{i18n.t.fileCategoryHint}</p>
+		</div>
 	{/if}
 
 	<div class="form-field">

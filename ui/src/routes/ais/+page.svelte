@@ -25,6 +25,24 @@
 	let label = $state('');
 	let shared = $state(false);
 	let openTo: string[] = $state([]);
+	// The form to add a category opens from its button (issue #359).
+	let adding = $state(false);
+	let addButton: HTMLButtonElement | undefined = $state();
+
+	async function openAdding() {
+		adding = true;
+		await tick();
+		document.getElementById('category-name')?.focus();
+	}
+
+	async function closeAdding() {
+		adding = false;
+		label = '';
+		shared = false;
+		openTo = [];
+		await tick();
+		addButton?.focus();
+	}
 
 	const view = $derived(screen.state.kind === 'ready' ? screen.state.value : null);
 	const name = (c: CategoryView) => c.label ?? capitalize(i18n.category(c.name));
@@ -126,9 +144,7 @@
 		const next = await run(() => api.addCategory(added, !shared, shared ? openTo : []), () => i18n.t.categoryAdded(added));
 		if (next) {
 			show(next);
-			label = '';
-			shared = false;
-			openTo = [];
+			await closeAdding();
 		}
 	}
 
@@ -243,6 +259,43 @@
 					</li>
 				{/each}
 			</ul>
+			{#if !adding}
+				<div class="actions add-category">
+					<button type="button" class="button" bind:this={addButton} onclick={openAdding}>+ {i18n.t.addCategory}</button>
+				</div>
+			{:else}
+				<form class="form add-category" onsubmit={addCategory}>
+					<h3>{i18n.t.addCategory}</h3>
+					<p class="quiet">{i18n.t.addCategoryLead}</p>
+					<div class="form-field">
+						<label for="category-name">{i18n.t.categoryName}</label>
+						<input id="category-name" type="text" bind:value={label} required maxlength="80" aria-describedby="category-name-hint" autocomplete="off" />
+						<p class="hint" id="category-name-hint">{i18n.t.categoryNameHint}</p>
+					</div>
+					<fieldset>
+						<legend>{i18n.t.mayAisSee}</legend>
+						<div class="choices column">
+							<label class="choice"><input type="radio" name="shared" checked={!shared} onchange={() => (shared = false)} />{i18n.t.noSensitive}</label>
+							<label class="choice"><input type="radio" name="shared" checked={shared} onchange={() => (shared = true)} />{i18n.t.yesShared}</label>
+						</div>
+					</fieldset>
+					{#if shared && view.ais.length}
+						<fieldset>
+							<legend>{i18n.t.openTo}</legend>
+							<div class="choices">
+								{#each view.ais as ai (ai.id)}
+									<label class="choice"><input type="checkbox" bind:group={openTo} value={ai.id} />{ai.name}</label>
+								{/each}
+							</div>
+							<p class="hint">{i18n.t.openToHint}</p>
+						</fieldset>
+					{/if}
+					<div class="actions">
+						<button type="submit" class="button primary" disabled={busy || !label.trim()}>{i18n.t.addCategory}</button>
+						<button type="button" class="button" onclick={closeAdding}>{i18n.t.cancelForm}</button>
+					</div>
+				</form>
+			{/if}
 			<p class="quiet">{i18n.t.encryptionLead}</p>
 			{#if view.key === 'missing'}
 				<Unlock
@@ -255,36 +308,6 @@
 			{#if encrypting}
 				<Encrypt category={encrypting.name} label={name(encrypting)} key={view.key} ondone={encrypted} oncancel={() => (encrypting = null)} />
 			{/if}
-
-			<form class="form add-category" onsubmit={addCategory}>
-				<h3>{i18n.t.addCategory}</h3>
-				<div class="form-field">
-					<label for="category-name">{i18n.t.categoryName}</label>
-					<input id="category-name" type="text" bind:value={label} required maxlength="80" aria-describedby="category-name-hint" autocomplete="off" />
-					<p class="hint" id="category-name-hint">{i18n.t.categoryNameHint}</p>
-				</div>
-				<fieldset>
-					<legend>{i18n.t.mayAisSee}</legend>
-					<div class="choices column">
-						<label class="choice"><input type="radio" name="shared" checked={!shared} onchange={() => (shared = false)} />{i18n.t.noSensitive}</label>
-						<label class="choice"><input type="radio" name="shared" checked={shared} onchange={() => (shared = true)} />{i18n.t.yesShared}</label>
-					</div>
-				</fieldset>
-				{#if shared && view.ais.length}
-					<fieldset>
-						<legend>{i18n.t.openTo}</legend>
-						<div class="choices">
-							{#each view.ais as ai (ai.id)}
-								<label class="choice"><input type="checkbox" bind:group={openTo} value={ai.id} />{ai.name}</label>
-							{/each}
-						</div>
-						<p class="hint">{i18n.t.openToHint}</p>
-					</fieldset>
-				{/if}
-				<div class="actions">
-					<button type="submit" class="button" disabled={busy || !label.trim()}>{i18n.t.addCategory}</button>
-				</div>
-			</form>
 		</details>
 	</div>
 	<Confirm bind:question />

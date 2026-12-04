@@ -65,24 +65,54 @@ test('open a sensitive category to one AI, close it, and let it propose', async 
 	expect(clients()).toContain('propose = []');
 });
 
-test('add a category of your own, open it to the AIs you choose', async ({ page }) => {
+test('add a category of your own, open it to the AIs you choose, file into it', async ({ page }) => {
 	await page.goto(ipse.url);
 	await page.getByRole('navigation').getByRole('link', { name: 'IA connectées' }).click();
+	// The form opens from its button, under the categories (issue #359).
+	const open = page.getByRole('button', { name: '+ Ajouter une catégorie' });
+	const add = page.getByRole('button', { name: 'Ajouter une catégorie', exact: true });
+	await expect(add).toHaveCount(0);
+	await open.click();
+	await expect(page.getByLabel('Son nom', { exact: true }).last()).toBeFocused();
+	await expect(page.getByText('rangez-y une fiche depuis sa page')).toBeVisible();
 	await page.getByLabel('Son nom', { exact: true }).last().fill('Études');
 	await page.getByLabel('Oui : comme vos contacts ou votre agenda').check();
 	await page.getByRole('checkbox', { name: 'Claude Desktop', exact: true }).check();
-	await page.getByRole('button', { name: 'Ajouter une catégorie' }).click();
-	await expect(page.getByRole('status')).toContainText('Catégorie « Études » ajoutée.');
+	await add.click();
+	await expect(page.getByRole('status')).toContainText('Catégorie « Études » ajoutée. Pour y ranger une fiche');
 	expect(settings()).toContain('[categories.etudes]\nname = "Études"\nsensitive = false\n');
 	expect(readList()).toContain('"etudes"');
 	await expect(page.getByTestId('ai').getByRole('switch', { name: 'Claude Desktop peut lire : Études' })).toBeChecked();
+	await expect(open).toBeFocused();
+	await expect(add).toHaveCount(0);
 
+	// Annuler closes it, leaving nothing behind.
+	await open.click();
+	await page.getByLabel('Son nom', { exact: true }).last().fill('Brouillon');
+	await page.getByRole('button', { name: 'Annuler' }).click();
+	await expect(open).toBeFocused();
+	expect(settings()).not.toContain('Brouillon');
+
+	await open.click();
 	await page.getByLabel('Son nom', { exact: true }).last().fill('Thérapie');
-	await page.getByRole('button', { name: 'Ajouter une catégorie' }).click();
+	await add.click();
 	await expect(page.getByRole('status')).toContainText('Catégorie « Thérapie » ajoutée.');
 	expect(settings()).toContain('[categories.therapie]\nname = "Thérapie"\nsensitive = true\n');
 	expect(readList()).not.toContain('therapie');
 	await expect(page.getByTestId('ai').getByRole('row', { name: /Thérapie/ })).toContainText('Sensible');
+
+	// A file moves to it from its own form.
+	await page.goto(`${ipse.origin}/memory?q=${encodeURIComponent('Inès Roux')}`);
+	await page.getByRole('link', { name: /Inès Roux/ }).first().click();
+	await page.getByRole('button', { name: 'Modifier' }).click();
+	const category = page.getByLabel('Catégorie', { exact: true });
+	await expect(category).toHaveValue('identity');
+	await expect(category.locator('option', { hasText: 'Thérapie (sensible)' })).toHaveCount(1);
+	await category.selectOption('etudes');
+	await page.getByRole('button', { name: 'Enregistrer' }).click();
+	await expect(page.getByRole('button', { name: 'Modifier' })).toBeVisible();
+	const own = execFileSync('grep', ['-rl', 'name: Inès Roux', join(ipse.vault, 'people')]).toString().trim();
+	expect(readFileSync(own, 'utf8')).toContain('category: etudes');
 });
 
 test('connect an AI, see its code once, and disconnect it', async ({ page }) => {
