@@ -4262,8 +4262,13 @@ p.automatic a {
 	gap: 1rem;
 	margin: 0 0 1.75rem;
 	padding: 0.1rem 0 0.1rem 0.9rem;
-	border-left: 2px solid var(--thread);
+	border-left: 2px solid var(--line-strong);
 	max-width: 46rem;
+}
+
+/* A note that warns, not one that explains (issue #363): the thread's red. */
+.first-visit.warn {
+	border-left-color: var(--thread);
 }
 
 .first-visit p {
@@ -4275,14 +4280,6 @@ p.automatic a {
 	flex: none;
 }
 
-.first-steps-head .how-link {
-	margin-left: auto;
-	font-size: var(--step--1);
-}
-
-.first-steps-head .how-link + .button {
-	margin-left: 0;
-}
 
 /* How it works (issue #172): four knots on the thread, each with a small drawing. */
 .how-parts {
@@ -4697,10 +4694,6 @@ p.automatic a {
 
 /* The welcome of a new memory (issue #356): full screen, without the app around it, one
    question at a time on a calm card, the thread across the top saying where one is. */
-.first-steps-head .how-link + .how-link {
-	margin-left: 0;
-}
-
 .welcome-main {
 	min-height: 100vh;
 	min-height: 100dvh;
