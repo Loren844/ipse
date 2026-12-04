@@ -11,8 +11,11 @@
 	let hidden = $state(false);
 
 	const LINKS: Record<string, string> = { sources: '/sources', ai: '/ais', review: '/review' };
-	const done = $derived(guide.steps.filter((s) => s.done).length);
-	const next = $derived(guide.steps.find((s) => !s.done)?.id);
+	/** A first question needs an AI to ask it to: that step waits for one (issue #363). */
+	const aiDone = $derived(guide.steps.some((s) => s.id === 'ai' && s.done));
+	const steps = $derived(guide.steps.filter((s) => s.id !== 'question' || aiDone));
+	const done = $derived(steps.filter((s) => s.done).length);
+	const next = $derived(steps.find((s) => !s.done)?.id);
 
 	async function hide() {
 		hidden = true;
@@ -28,9 +31,7 @@
 	<section class="first-steps" aria-labelledby="first-steps" data-testid="first-steps">
 		<div class="first-steps-head">
 			<h2 id="first-steps">{guide.demo ? i18n.t.demoTitle : i18n.t.firstSteps}</h2>
-			{#if !guide.demo}<span class="steps-count">{i18n.t.firstStepsCount(done, guide.steps.length)}</span>{/if}
-			{#if !guide.demo}<a class="how-link" href="/welcome">{i18n.t.welcome.again}</a>{/if}
-			<a class="how-link" href="/how">{i18n.t.how.title}</a>
+			{#if !guide.demo}<span class="steps-count">{i18n.t.firstStepsCount(done, steps.length)}</span>{/if}
 			<button type="button" class="button small" onclick={hide}>{i18n.t.firstStepsHide}</button>
 		</div>
 		{#if guide.demo}
@@ -45,13 +46,14 @@
 			</div>
 		{:else}
 			<ol aria-label={i18n.t.firstStepsList}>
-				{#each guide.steps as step (step.id)}
+				{#each steps as step (step.id)}
 					{@const words = i18n.t.steps[step.id]}
 					<li class:done={step.done} class:now={step.id === next} data-step={step.id}>
 						<h3>
 							{words.title}{#if step.done}<span class="visually-hidden"> ({i18n.t.stepDone})</span>{/if}
 						</h3>
-						{#if !step.done}
+						<!-- Only the step to do now says more: the ones after it wait, folded to their title. -->
+						{#if step.id === next}
 							<p>{words.text}</p>
 							{#if step.id === 'question'}
 								<Copy text={i18n.t.firstQuestion} label={i18n.t.firstQuestionLabel} />

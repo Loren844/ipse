@@ -684,7 +684,6 @@ const fr = {
 	} as Record<string, string>,
 	diskUnknown: 'Ipse n’a pas pu savoir si le disque qui contient votre mémoire est chiffré. Vérifiez-le dans les réglages de votre système : FileVault sur Mac, BitLocker sur Windows, LUKS sur Linux.',
 	diskWhy: 'Vos fichiers restent du Markdown, lisible dans n’importe quel éditeur : c’est le chiffrement du disque qui les protège. Ipse le vérifie sans rien changer.',
-	diskNoteDone: 'C’est noté',
 	openDiskOff: 'Attention : le disque de cet ordinateur n’est pas chiffré, ce qui est classé ici reste lisible par quiconque a l’ordinateur. Réglages, « Votre mémoire », explique comment le chiffrer.',
 	firstVisit: {
 		sources: 'Pour commencer, importez le fichier de vos contacts (.vcf) ou de votre agenda (.ics), ou suivez un agenda par son lien secret : Ipse le relit de lui-même tant que l’app tourne. Ce qui vient d’une source est recopié tel quel.',
@@ -1927,7 +1926,6 @@ const en = {
 	} as Record<string, string>,
 	diskUnknown: 'Ipse could not tell whether the disk that holds your memory is encrypted. Check it in your system’s settings: FileVault on a Mac, BitLocker on Windows, LUKS on Linux.',
 	diskWhy: 'Your files stay Markdown, readable in any editor: the disk’s encryption is what protects them. Ipse checks it and changes nothing.',
-	diskNoteDone: 'Noted',
 	openDiskOff: 'Note: this computer’s disk is not encrypted, so what is filed here stays readable by anyone with the computer. Settings, “Your memory”, explains how to encrypt it.',
 	firstVisit: {
 		sources: 'To begin, import the file of your contacts (.vcf) or of your calendar (.ics), or follow a calendar by its secret link: Ipse reads it again on its own while the app runs. What comes from a source is copied as it is.',
