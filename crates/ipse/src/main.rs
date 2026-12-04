@@ -47,6 +47,9 @@ enum Command {
     Import {
         /// The file to import
         file: PathBuf,
+        /// Import it with this installed connector (`ipse connector list`)
+        #[arg(long)]
+        connector: Option<String>,
         /// Folder of the memory (default: the current folder)
         #[arg(long)]
         vault: Option<PathBuf>,
@@ -217,12 +220,46 @@ enum Command {
     },
     /// Try a connector you are writing: checks its manifest, runs it as Ipse would on a throwaway memory, and says what it sent
     CheckConnector(cmd::check_connector::Options),
-    /// Run a built-in connector; started by Ipse itself
-    #[command(hide = true)]
+    /// Install, list or remove community connectors: written by someone else, run like built-in ones
     Connector {
-        /// The connector to run, like `contacts`
-        name: String,
+        #[command(subcommand)]
+        action: ConnectorAction,
     },
+}
+
+#[derive(Debug, Subcommand)]
+enum ConnectorAction {
+    /// Install a connector from its folder, after showing what it can access
+    Add {
+        /// Its folder, or its `connector.toml`
+        folder: PathBuf,
+        /// Install without asking (for scripts); its secrets then come from `IPSE_SECRET_<NAME>`
+        #[arg(long)]
+        yes: bool,
+        /// A setting of its source that syncs, as name=value (repeat for several)
+        #[arg(long = "config", value_name = "NAME=VALUE")]
+        config: Vec<String>,
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+    /// List the installed connectors
+    List {
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+    /// Remove a connector; what it brought stays in the memory
+    Remove {
+        /// Its id, as `ipse connector list` shows it
+        id: String,
+        /// Folder of the memory (default: the current folder)
+        #[arg(long)]
+        vault: Option<PathBuf>,
+    },
+    /// Run a built-in connector, like `contacts`; started by Ipse itself
+    #[command(external_subcommand)]
+    Run(Vec<String>),
 }
 
 #[derive(Debug, Subcommand)]
@@ -610,7 +647,11 @@ fn main() -> ExitCode {
             time_zone.as_deref(),
             demo,
         ),
-        Command::Import { file, vault } => cmd::import::run(&file, vault),
+        Command::Import {
+            file,
+            connector,
+            vault,
+        } => cmd::import::run(&file, connector.as_deref(), vault),
         Command::Calendar { action } => match action {
             CalendarAction::Subscribe {
                 link,
@@ -642,24 +683,7 @@ fn main() -> ExitCode {
             TasksAction::List { all, vault } => cmd::tasks::list(all, vault),
             TasksAction::Show { id, vault } => cmd::tasks::show(&id, vault),
         },
-        Command::Client { action } => match action {
-            ClientAction::Add {
-                name,
-                local,
-                propose,
-                install,
-                vault,
-            } => cmd::client::add(&name, local, &propose, install.as_deref(), vault),
-            ClientAction::Set {
-                id,
-                read,
-                propose,
-                note_on_its_own,
-                vault,
-            } => cmd::client::set(&id, read, propose, note_on_its_own.as_deref(), vault),
-            ClientAction::List { vault } => cmd::client::list(vault),
-            ClientAction::Remove { id, vault } => cmd::client::remove(&id, vault),
-        },
+        Command::Client { action } => client(action),
         Command::Mcp { http, vault } => mcp::run(vault, http.as_deref()),
         Command::Ui {
             no_open,
@@ -684,7 +708,7 @@ fn main() -> ExitCode {
         Command::Export { file, vault } => cmd::export::run(vault, &file),
         Command::Health { port } => cmd::health::run(port),
         Command::CheckConnector(options) => cmd::check_connector::run(&options),
-        Command::Connector { name } => connectors::run(&name),
+        Command::Connector { action } => connector(action),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -692,6 +716,49 @@ fn main() -> ExitCode {
             eprintln!("{err}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// `ipse connector`.
+fn connector(action: ConnectorAction) -> ipse_core::Result<()> {
+    match action {
+        ConnectorAction::Add {
+            folder,
+            yes,
+            config,
+            vault,
+        } => cmd::connector::add(&folder, yes, &config, vault),
+        ConnectorAction::List { vault } => cmd::connector::list(vault),
+        ConnectorAction::Remove { id, vault } => cmd::connector::remove(&id, vault),
+        ConnectorAction::Run(args) => match args.as_slice() {
+            [name] => connectors::run(name),
+            _ => Err(ipse_core::Error::Refused(
+                "`ipse connector` adds, lists or removes connectors: see `ipse connector --help`."
+                    .to_owned(),
+            )),
+        },
+    }
+}
+
+/// `ipse client`.
+fn client(action: ClientAction) -> ipse_core::Result<()> {
+    match action {
+        ClientAction::Add {
+            name,
+            local,
+            propose,
+            install,
+            vault,
+        } => cmd::client::add(&name, local, &propose, install.as_deref(), vault),
+        ClientAction::Set {
+            id,
+            read,
+            propose,
+            note_on_its_own,
+            vault,
+        } => cmd::client::set(&id, read, propose, note_on_its_own.as_deref(), vault),
+        ClientAction::List { vault } => cmd::client::list(vault),
+        ClientAction::Remove { id, vault } => cmd::client::remove(&id, vault),
     }
 }
 

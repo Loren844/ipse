@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
-use ipse_core::connector::{Instances, SyncState, runs};
+use ipse_core::connector::{Community, Instances, SyncState, runs};
 use ipse_core::rights::Gateway;
 use ipse_core::sync::{SyncOptions, sync_instance};
 use ipse_core::time::Timestamp;
@@ -19,6 +19,7 @@ use super::State;
 use super::history::{RunView, run_view};
 use crate::cmd::calendar::{DEFAULT_EVERY, NotFollowed, follow, unfollow};
 use crate::cmd::cloud::{self as cloud_account, NotSignedIn, SIGN_IN_WAIT};
+use crate::cmd::connector;
 use crate::cmd::dav::{self as account, NotConnected};
 use crate::cmd::server::{self, NotConnected as ServerNotConnected};
 use crate::cmd::sync::connector_command;
@@ -61,6 +62,60 @@ pub(crate) struct SourceView {
     /// For a server followed for one of its people (Home Assistant, Jellyfin): whom
     /// it has, and whom Ipse follows.
     server: Option<ServerView>,
+    /// Brought by a community connector the person installed (issue #331).
+    community: bool,
+}
+
+/// A community connector: installed, or found in a folder before it is (issue #331).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../ui/src/lib/types/")
+)]
+pub(crate) struct CommunityView {
+    /// Its id: also its journal source when it imports.
+    id: String,
+    /// Its name and summary, in the interface's language when it has them.
+    name: String,
+    summary: String,
+    version: String,
+    /// Decision 0008: 1 official API, 2 device, 3 relay, 4 file export.
+    rung: u8,
+    /// `import`, `sync`, `watch`.
+    modes: Vec<String>,
+    /// Hosts it may contact; `*` for the address the person gives it.
+    network: Vec<String>,
+    /// Whether it reads the files the person gives it.
+    files: bool,
+    /// The secrets the keychain keeps for it.
+    secrets: Vec<String>,
+    /// The record kinds it brings, and their category.
+    kinds: Vec<String>,
+    category: String,
+    /// Its folder on this computer.
+    folder: String,
+    /// For an installed one: why it does not run now, `changed` (its manifest changed
+    /// since it was installed) or `missing` (its folder is gone).
+    problem: Option<String>,
+}
+
+/// What `POST /api/sources/community/inspect` answers: the connector found in a folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(
+    test,
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../ui/src/lib/types/")
+)]
+pub(crate) struct CommunityOffer {
+    /// `found`, `problems` (its manifest must be fixed), `no_connector` or `not_here`
+    /// (installing is done on the computer that runs `ipse serve`).
+    outcome: String,
+    connector: Option<CommunityView>,
+    /// What is wrong in its manifest, in English for its author.
+    problems: Vec<String>,
+    /// What to send back to install it: the manifest as it was shown.
+    fingerprint: Option<String>,
 }
 
 /// The people of a server followed for one of them (issues #225, #227).
@@ -137,6 +192,8 @@ pub(crate) struct SourcesView {
     /// The providers this copy of Ipse signs in to (`google`, `microsoft`): those whose
     /// app it was built with.
     sign_in: Vec<String>,
+    /// The community connectors installed, in the order they were.
+    community: Vec<CommunityView>,
 }
 
 /// What a change of the screen did.
@@ -210,6 +267,27 @@ struct ChooseBody {
     collections: Vec<String>,
 }
 
+/// `POST /api/sources/community/inspect`.
+#[derive(Debug, Deserialize)]
+struct FolderBody {
+    folder: String,
+}
+
+/// `POST /api/sources/community/install`.
+#[derive(Debug, Deserialize)]
+struct InstallBody {
+    folder: String,
+    fingerprint: String,
+    #[serde(default)]
+    secrets: std::collections::BTreeMap<String, String>,
+}
+
+/// `POST /api/sources/community/remove`.
+#[derive(Debug, Deserialize)]
+struct RemoveBody {
+    id: String,
+}
+
 /// `POST /api/sources/sync` and `/api/sources/unfollow`.
 #[derive(Debug, Deserialize)]
 struct InstanceBody {
@@ -223,6 +301,8 @@ struct InstanceBody {
 /// Errors reading the subscriptions, their state or the log of runs.
 pub(crate) fn view(gateway: &Gateway) -> Result<SourcesView> {
     let root = gateway.vault().root();
+    let installed = Community::load(root)?;
+    let is_community = |connector: &str| installed.get(connector).is_some();
     let instances = Instances::load(root)?;
     let state = SyncState::load(root)?;
     let runs = runs(root, RUNS)?;
@@ -245,6 +325,7 @@ pub(crate) fn view(gateway: &Gateway) -> Result<SourcesView> {
                 server: server::kind_of(&instance.connector)
                     .map(|kind| server_view(gateway, kind, instance))
                     .transpose()?,
+                community: is_community(&instance.connector),
             })
         })
         .collect::<Result<_>>()?;
@@ -269,6 +350,7 @@ pub(crate) fn view(gateway: &Gateway) -> Result<SourcesView> {
                 runs: 0,
                 account: None,
                 server: None,
+                community: is_community(connector_of(&run.instance)),
             });
             let last = sources.len() - 1;
             &mut sources[last]
@@ -283,7 +365,154 @@ pub(crate) fn view(gateway: &Gateway) -> Result<SourcesView> {
         .filter(|p| p.client().is_some())
         .map(|p| p.id.to_owned())
         .collect();
-    Ok(SourcesView { sources, sign_in })
+    let language = gateway.vault().settings().language().code();
+    let community = installed
+        .list()
+        .iter()
+        .map(|c| {
+            let mut view = community_view(&c.manifest, &c.folder, language);
+            view.problem = c.problem().map(str::to_owned);
+            view
+        })
+        .collect();
+    Ok(SourcesView {
+        sources,
+        sign_in,
+        community,
+    })
+}
+
+/// A community connector as the screen shows it.
+fn community_view(
+    manifest: &ipse_protocol::Manifest,
+    folder: &Path,
+    language: &str,
+) -> CommunityView {
+    CommunityView {
+        id: manifest.id.clone(),
+        name: manifest.name.get(language).to_owned(),
+        summary: manifest.summary.get(language).to_owned(),
+        version: manifest.version.clone(),
+        rung: manifest.rung,
+        modes: manifest
+            .modes
+            .iter()
+            .map(|m| {
+                match m {
+                    ipse_protocol::Mode::Import => "import",
+                    ipse_protocol::Mode::Sync => "sync",
+                    ipse_protocol::Mode::Watch => "watch",
+                }
+                .to_owned()
+            })
+            .collect(),
+        network: manifest.access.network.clone(),
+        files: manifest.access.files == ipse_protocol::FileAccess::Picked,
+        secrets: manifest.access.secrets.clone(),
+        kinds: manifest.kinds.clone(),
+        category: manifest.category.clone(),
+        folder: folder.to_string_lossy().into_owned(),
+        problem: None,
+    }
+}
+
+/// A change about community connectors (issue #331): `inspect` a folder, `install` the
+/// connector the person saw, `remove` one. `served`: by `ipse serve`, where a folder
+/// is one of the server's, not the person's: installing is done there with
+/// `ipse connector add`.
+///
+/// # Errors
+///
+/// [`Error::Refused`] for a body that cannot be read; errors of the memory, its lists
+/// or the keychain.
+pub(crate) fn community(
+    gateway: &mut Gateway,
+    action: &str,
+    body: &[u8],
+    served: bool,
+) -> Result<Option<Vec<u8>>> {
+    match action {
+        "inspect" => {
+            let body: FolderBody = read(body)?;
+            let language = gateway.vault().settings().language().code().to_owned();
+            let offer = if served {
+                CommunityOffer {
+                    outcome: "not_here".to_owned(),
+                    connector: None,
+                    problems: Vec::new(),
+                    fingerprint: None,
+                }
+            } else {
+                match connector::inspect(Path::new(body.folder.trim())) {
+                    Ok(offer) => CommunityOffer {
+                        outcome: if offer.problems.is_empty() {
+                            "found"
+                        } else {
+                            "problems"
+                        }
+                        .to_owned(),
+                        connector: Some(community_view(&offer.manifest, &offer.folder, &language)),
+                        fingerprint: Some(offer.fingerprint()),
+                        problems: offer.problems,
+                    },
+                    Err(Error::Refused(_)) => CommunityOffer {
+                        outcome: "no_connector".to_owned(),
+                        connector: None,
+                        problems: Vec::new(),
+                        fingerprint: None,
+                    },
+                    Err(error) => return Err(error),
+                }
+            };
+            Ok(Some(to_json(&offer)))
+        }
+        "install" => {
+            let body: InstallBody = read(body)?;
+            if served {
+                return answer(gateway, "not_here", None, None).map(|v| Some(to_json(&v)));
+            }
+            let offer = match connector::inspect(Path::new(body.folder.trim())) {
+                Ok(offer) => offer,
+                Err(Error::Refused(_)) => {
+                    return answer(gateway, "no_connector", None, None).map(|v| Some(to_json(&v)));
+                }
+                Err(error) => return Err(error),
+            };
+            // What is installed is exactly what the person saw: a manifest changed in
+            // between is shown again.
+            if offer.fingerprint() != body.fingerprint || !offer.problems.is_empty() {
+                return answer(gateway, "changed", None, None).map(|v| Some(to_json(&v)));
+            }
+            let id = offer.manifest.id.clone();
+            let installed = connector::install(
+                gateway.vault(),
+                &offer,
+                serde_json::Map::new(),
+                &body.secrets,
+                &*secrets(),
+            );
+            let change = match installed {
+                Ok(_) => answer(gateway, "installed", Some(id.clone()), Some(id))?,
+                Err(Error::Refused(message)) => {
+                    answer(gateway, "missing_secret", Some(message), None)?
+                }
+                Err(error) => return Err(error),
+            };
+            Ok(Some(to_json(&change)))
+        }
+        "remove" => {
+            let body: RemoveBody = read(body)?;
+            let removed = connector::uninstall(gateway.vault(), &body.id, &*secrets())?;
+            let outcome = if removed { "removed" } else { "not_installed" };
+            answer(gateway, outcome, Some(body.id), None).map(|v| Some(to_json(&v)))
+        }
+        _ => Ok(None),
+    }
+}
+
+/// An answer of the screen, as JSON.
+fn to_json(value: &impl Serialize) -> Vec<u8> {
+    serde_json::to_vec(value).unwrap_or_default()
 }
 
 /// What was found on the account `instance`, and what is followed.
@@ -339,7 +568,7 @@ fn server_view(
 }
 
 /// The connector of an instance: `calendar-2` is a `calendar`.
-fn connector_of(instance: &str) -> &str {
+pub(crate) fn connector_of(instance: &str) -> &str {
     match instance.rsplit_once('-') {
         Some((connector, n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => connector,
         _ => instance,
@@ -780,8 +1009,31 @@ pub(super) fn sign_in_status(state: &State, body: &[u8]) -> Result<SourcesChange
 ///
 /// Errors of the memory, the journal, the history or the log of runs. A file Ipse
 /// cannot read is an answer, not an error.
-pub(crate) fn import(gateway: &mut Gateway, path: &Path, name: &str) -> Result<SourcesChange> {
-    let result = crate::cmd::import::import_into(gateway.vault(), path);
+pub(crate) fn import(
+    gateway: &mut Gateway,
+    path: &Path,
+    name: &str,
+    connector: Option<&str>,
+) -> Result<SourcesChange> {
+    let result = match connector {
+        // A community connector reads the files it says it reads, whatever their name.
+        Some(connector) => {
+            let language = gateway.vault().settings().language().code().to_owned();
+            let result = crate::cmd::import::import_with_connector(
+                gateway.vault(),
+                path,
+                connector,
+                &language,
+            );
+            let _ = std::fs::remove_file(path);
+            return match result {
+                Ok(_) => answer(gateway, "imported", None, Some(connector.to_owned())),
+                Err(Error::Refused(message)) => answer(gateway, "failed", Some(message), None),
+                Err(error) => Err(error),
+            };
+        }
+        None => crate::cmd::import::import_into(gateway.vault(), path),
+    };
     let _ = std::fs::remove_file(path);
     match result {
         Ok(_) => {

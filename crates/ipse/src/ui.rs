@@ -427,7 +427,9 @@ async fn upload(
     if !has_session(headers, state) {
         return json_error(StatusCode::UNAUTHORIZED, "This session has ended.");
     }
-    let name = parameter(parts.uri.query().unwrap_or_default(), "name").unwrap_or_default();
+    let query = parts.uri.query().unwrap_or_default();
+    let name = parameter(query, "name").unwrap_or_default();
+    let connector = parameter(query, "connector").filter(|c| !c.is_empty());
     let Ok(random) = random() else {
         return refused(StatusCode::INTERNAL_SERVER_ERROR);
     };
@@ -453,7 +455,7 @@ async fn upload(
         return refused(StatusCode::PAYLOAD_TOO_LARGE);
     }
     let mut gateway = state.gateway.lock().unwrap_or_else(PoisonError::into_inner);
-    match sources::import(&mut gateway, &path, &name) {
+    match sources::import(&mut gateway, &path, &name, connector.as_deref()) {
         Ok(change) => json(StatusCode::OK, &change),
         Err(error) => {
             // The details name files of the vault: they stay in this terminal.
@@ -615,6 +617,8 @@ fn change(gateway: &mut Gateway, path: &str, body: &[u8], served: bool) -> Resul
         guide::change(gateway, body).map(|v| Some(to_json(&v)))
     } else if path == "guide/about" {
         guide::about(gateway, body).map(|v| Some(to_json(&v)))
+    } else if let Some(action) = path.strip_prefix("sources/community/") {
+        sources::community(gateway, action, body, served)
     } else if let Some(action) = path.strip_prefix("sources/") {
         sources::change(gateway, action, body).map(|v| v.map(|v| to_json(&v)))
     } else if path == "files" || path == "files/copies" || path.starts_with("file/") {

@@ -47,4 +47,8 @@ account: AccountView | null,
  * For a server followed for one of its people (Home Assistant, Jellyfin): whom
  * it has, and whom Ipse follows.
  */
-server: ServerView | null, };
+server: ServerView | null, 
+/**
+ * Brought by a community connector the person installed (issue #331).
+ */
+community: boolean, };

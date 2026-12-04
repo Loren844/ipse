@@ -7,6 +7,7 @@ pub(crate) mod check;
 pub(crate) mod check_connector;
 pub(crate) mod client;
 pub(crate) mod cloud;
+pub(crate) mod connector;
 pub(crate) mod dav;
 pub(crate) mod demo;
 pub(crate) mod demo_dates;

@@ -8,4 +8,8 @@ export type RunsView = { runs: Array<RunView>,
 /**
  * The instances that have diagnostics kept.
  */
-diagnosed: Array<string>, };
+diagnosed: Array<string>, 
+/**
+ * The instances of community connectors the person installed (issue #331).
+ */
+community: Array<string>, };

@@ -56,6 +56,11 @@ class Session:
     """One session with the core, on standard input and output."""
 
     def __init__(self, connector, version, stdin=sys.stdin, stdout=sys.stdout):
+        # The protocol is UTF-8 with LF line ends: on Windows, Python would
+        # otherwise write the system code page (cp1252) and CRLF.
+        for stream in (stdin, stdout):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", newline="\n")
         self._in = stdin
         self._out = stdout
         self._connector = connector
