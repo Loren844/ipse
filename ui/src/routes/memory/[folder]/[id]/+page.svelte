@@ -182,6 +182,13 @@
 				<h2 id="facts">{i18n.t.facts}</h2>
 				<ul class="facts">{#each entity.facts as fact, i (i)}<li>{fact}</li>{/each}</ul>
 			</section>
+		{:else if entity.owner && !entity.birthday}
+			<!-- The owner's own file, still empty: an invitation, not a bare page (issue #364). -->
+			<div class="empty-thread" data-testid="owner-invite">
+				<p class="lead">{i18n.t.ownerEmpty}</p>
+				<p>{i18n.t.ownerEmptyHint}</p>
+				<p><a class="button primary" href="/welcome?step=birthday">{i18n.t.welcome.again}</a></p>
+			</div>
 		{/if}
 
 		{#if entity.relations.length}

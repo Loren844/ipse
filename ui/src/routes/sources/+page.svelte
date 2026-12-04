@@ -7,7 +7,6 @@
 	// its form alone, in place of the catalogue, at `/sources?add=<card>` (issue #245).
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import FirstVisit from '#lib/FirstVisit.svelte';
 	import { api, SessionEnded, type SourcesChange, type SourcesView, type SourceView } from '#lib/api.ts';
 	import { app, actionFailed } from '#lib/app.svelte.ts';
 	import Confirm, { type Question } from '#lib/Confirm.svelte';
@@ -343,8 +342,6 @@
 	</header>
 	{#if fromWelcome}
 		<p class="welcome-back"><a class="button primary" href="/welcome?step=sources">{i18n.t.welcome.back}</a></p>
-	{:else}
-		<FirstVisit screen="sources" />
 	{/if}
 
 	<div class="live" role="status" aria-live="polite">
@@ -547,11 +544,11 @@
 			{/if}
 		</div>
 	{:else}
+		<!-- Nothing yet: the catalogue first, with nothing above it (issue #364). -->
+		{#if screen.state.kind === 'failed' || view?.sources.length}
 		<section aria-labelledby="yours">
 			<h2 id="yours">{i18n.t.yourSources}</h2>
-			{#if view && !view.sources.length}
-				<p class="quiet">{i18n.t.noSources}</p>
-			{:else if view}
+			{#if view}
 				<ul class="source-list" data-testid="sources">
 					{#each view.sources as source (source.instance)}
 						<li class="source">
@@ -678,6 +675,7 @@
 				<p class="quiet">{i18n.t.failed}</p>
 			{/if}
 		</section>
+		{/if}
 
 		<section aria-labelledby="add">
 			<h2 id="add">{i18n.t.addSource}</h2>

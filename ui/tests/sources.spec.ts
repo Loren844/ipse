@@ -49,7 +49,9 @@ test('import a contacts file, then see it among the sources', async ({ page }) =
 	await page.goto(ipse.url);
 	await page.getByRole('link', { name: 'Sources' }).first().click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sources');
-	await expect(page.getByText('Rien encore. Importez un fichier ou suivez un agenda pour commencer.')).toBeVisible();
+	// Nothing yet: the catalogue comes first, with no empty list or note above it (issue #364).
+	await expect(page.getByRole('heading', { name: 'Vos sources' })).toHaveCount(0);
+	await expect(page.getByTestId('first-visit')).toHaveCount(0);
 
 	// What can be added is grouped by category, and a card opens its form alone (issue #245);
 	// the accounts first, which keep everything up to date (issue #271).

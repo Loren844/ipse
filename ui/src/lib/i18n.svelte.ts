@@ -134,7 +134,6 @@ const fr = {
 		immich: { name: 'Immich', line: 'Qui est sur vos photos.' },
 		jellyfin: { name: 'Jellyfin', line: 'Les films et les séries que vous regardez.' }
 	},
-	noSources: 'Rien encore. Importez un fichier ou suivez un agenda pour commencer.',
 	sourceKinds: {
 		contacts: 'Contacts',
 		calendar: 'Agenda',
@@ -687,7 +686,6 @@ const fr = {
 	diskNoteDone: 'C’est noté',
 	openDiskOff: 'Attention : le disque de cet ordinateur n’est pas chiffré, ce qui est classé ici reste lisible par quiconque a l’ordinateur. Réglages, « Votre mémoire », explique comment le chiffrer.',
 	firstVisit: {
-		sources: 'Pour commencer, importez le fichier de vos contacts (.vcf) ou de votre agenda (.ics), ou suivez un agenda par son lien secret : Ipse le relit de lui-même tant que l’app tourne. Ce qui vient d’une source est recopié tel quel.',
 		ais: 'Connectez votre IA ici, en un clic pour Claude Desktop. Les catégories sensibles (santé, localisation, maison, privé) restent fermées tant que vous ne les ouvrez pas à une IA, une par une.',
 		review: 'Ce que votre IA voudrait changer attend ici. Rien n’est écrit tant que vous n’avez pas accepté, et un changement accepté s’annule plus tard en un clic.',
 		agenda: 'Votre agenda, en liste, par semaine, par mois ou par années. Ouvrez un événement pour voir qui y était et où, et donnez-lui un genre (repas, sport, voyage…) pour le retrouver. Années montre votre vie mois par mois : ce qui l’a marquée et les personnes vues le plus.',
@@ -705,6 +703,8 @@ const fr = {
 	review: 'Les revoir',
 	seenRecently: 'Vus récemment',
 	yourFile: 'Votre fiche',
+	ownerEmpty: 'Dites à votre mémoire qui vous êtes.',
+	ownerEmptyHint: 'Quelques questions, toutes facultatives : votre IA saura enfin à qui elle parle.',
 	search: 'Chercher une personne',
 	searchHint: 'Un nom, un surnom, ou un mot de sa fiche',
 	peopleCount: (n: number) => plural(n, '1 personne', '# personnes'),
@@ -1404,7 +1404,6 @@ const en = {
 		immich: { name: 'Immich', line: 'Who is on your photos.' },
 		jellyfin: { name: 'Jellyfin', line: 'The films and series you watch.' }
 	},
-	noSources: 'Nothing yet. Import a file or follow a calendar to start.',
 	sourceKinds: {
 		contacts: 'Contacts',
 		calendar: 'Calendar',
@@ -1951,7 +1950,6 @@ const en = {
 	diskNoteDone: 'Noted',
 	openDiskOff: 'Note: this computer’s disk is not encrypted, so what is filed here stays readable by anyone with the computer. Settings, “Your memory”, explains how to encrypt it.',
 	firstVisit: {
-		sources: 'To begin, import the file of your contacts (.vcf) or of your calendar (.ics), or follow a calendar by its secret link: Ipse reads it again on its own while the app runs. What comes from a source is copied as it is.',
 		ais: 'Connect your AI here, in one click for Claude Desktop. Sensitive categories (health, location, home, private) stay closed until you open them to an AI, one by one.',
 		review: 'What your AI would like to change waits here. Nothing is written until you accept, and an accepted change can be undone later in one click.',
 		agenda: 'Your agenda, as a list, by week, by month or by years. Open an event to see who was there and where, and give it a kind (meal, sport, trip…) to find it later. Years shows your life month by month: what marked it and the people you saw most.',
@@ -1969,6 +1967,8 @@ const en = {
 	review: 'Review them',
 	seenRecently: 'Seen recently',
 	yourFile: 'Your file',
+	ownerEmpty: 'Tell your memory who you are.',
+	ownerEmptyHint: 'A few questions, all optional: your AI will finally know who it is talking to.',
 	search: 'Search a person',
 	searchHint: 'A name, a nickname, or a word from their file',
 	peopleCount: (n: number) => plural(n, '1 person', '# people'),
