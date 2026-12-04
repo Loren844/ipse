@@ -72,6 +72,12 @@ A request without the code, or with a wrong one, is refused before anything is r
 
 To reach your memory from other machines, run it on a home server instead: [Ipse on a home server](self-hosting.md) serves MCP at `/mcp` beside the interface, with the same codes. From claude.ai, on the web and the phone, add it as a custom connector, approved on Ipse's own page: [Reach your memory from claude.ai](self-hosting.md#6-reach-your-memory-from-claudeai).
 
+## A skill for agents
+
+Agents that load skills (OpenClaw, Claude Code, Codex, Gemini CLI and others) can take Ipse's own: [`skills/ipse/SKILL.md`](../../skills/ipse/SKILL.md). It makes the agent the keeper of your memory: it looks there before answering about your life, proposes changes instead of claiming they are written, leaves alone what it may not see, and keeps what it reads out of group chats, web searches and other tools unless you ask.
+
+Connect the agent to Ipse first, as above: the skill only tells it how to use Ipse's tools. Then copy the `skills/ipse` folder into the agent's skills folder, as its documentation says (for Claude Code, `~/.claude/skills/ipse`). The skill comes from this repository only: a copy found elsewhere may have been changed.
+
 ## Ready-made prompts
 
 Not sure what to ask? Ipse offers a few ready-made prompts, in your memory's language. In Claude Desktop, they are in the **+** menu of a conversation, under Ipse; other apps list them where they show an MCP server's prompts.
