@@ -1,6 +1,7 @@
 <script lang="ts">
-	// Once, after the memory is created (issue #262): whether its disk is encrypted, on
-	// the home screen until the person says they read it.
+	// Once, after the memory is created (issue #262): a disk that is not encrypted, or
+	// whose state is unknown, on the home screen until the person says they read it. An
+	// encrypted disk is good news that stays in Settings (issue #363).
 	import { onMount } from 'svelte';
 	import { api } from './api.ts';
 	import { app } from './app.svelte.ts';
@@ -32,13 +33,13 @@
 	}
 </script>
 
-{#if disk && !seen && !read}
-	<aside class="first-visit disk-note" data-testid="disk-note" data-state={disk.state} aria-labelledby="disk-note-title">
+{#if disk && disk.state !== 'on' && !seen && !read}
+	<aside class="first-visit warn disk-note" data-testid="disk-note" data-state={disk.state} aria-labelledby="disk-note-title">
 		<div>
 			<h2 id="disk-note-title">{i18n.t.diskHeading(i18n.t.diskState[disk.state])}</h2>
 			<DiskState {disk} />
 			<p class="hint">{i18n.t.diskWhy}</p>
 		</div>
-		<button type="button" class="button small" onclick={done}>{i18n.t.diskNoteDone}</button>
+		<button type="button" class="button small" onclick={done}>{i18n.t.screenNoteRead}</button>
 	</aside>
 {/if}
