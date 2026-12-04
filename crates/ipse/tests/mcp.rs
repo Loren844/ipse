@@ -1364,7 +1364,9 @@ async fn the_skill_names_only_real_tools() {
     let skill = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skills/ipse/SKILL.md"),
     )
-    .unwrap();
+    .unwrap()
+    // A Windows checkout may end its lines with CRLF.
+    .replace("\r\n", "\n");
 
     let front = skill
         .strip_prefix("---\n")
