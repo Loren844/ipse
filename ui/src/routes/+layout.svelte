@@ -66,7 +66,7 @@
 	// More starts with the owner's file (#176), then what else there is to look at.
 	const moreLook = $derived([
 		...(app.state.kind === 'ready' && app.state.info.me
-			? [{ href: `/people/${app.state.info.me}`, label: i18n.t.yourFile, icon: icons.people }]
+			? [{ href: `/people/${app.state.info.me}`, label: i18n.t.yourFile, icon: icons.person }]
 			: []),
 		...look.filter((s) => !MAIN.includes(s.href))
 	]);

@@ -80,3 +80,34 @@ test('in English, dark, at phone width', async ({ browser }) => {
 	await expect(few.getByRole('link', { name: /^See all \d+ results in Memory$/ })).toBeVisible();
 	await context.close();
 });
+
+test('the results open above the page, the home timeline included (issue #379)', async ({ page }) => {
+	ipse = await startDemo('fr');
+	await page.goto(ipse.url);
+	await page.getByRole('banner').getByRole('searchbox', { name: 'Chercher dans la mémoire' }).pressSequentially('capucine', { delay: 30 });
+	const few = page.getByTestId('rail-found');
+	await expect(few.getByRole('link', { name: /^Capucine Moreau/ })).toBeVisible();
+	// Whatever point of the results is hit, it belongs to them, not to the page under them.
+	const hidden = await few.evaluate((box) => {
+		const r = box.getBoundingClientRect();
+		const covered: string[] = [];
+		for (let x = r.left + 4; x < r.right - 4; x += 12)
+			for (let y = r.top + 4; y < r.bottom - 4; y += 12) {
+				const hit = document.elementFromPoint(x, y);
+				if (hit && !box.contains(hit)) covered.push(`${hit.tagName}.${hit.className}`);
+			}
+		return covered;
+	});
+	expect(hidden).toEqual([]);
+});
+
+test('a person shows one silhouette, the people folder a group (issue #379)', async ({ page }) => {
+	ipse = await startDemo('fr');
+	await page.goto(ipse.url);
+	await page.getByRole('banner').getByRole('searchbox', { name: 'Chercher dans la mémoire' }).pressSequentially('capucine', { delay: 30 });
+	const friend = page.getByTestId('rail-found').getByRole('link', { name: /^Capucine Moreau/ });
+	const icon = await friend.locator('.kind-icon path').getAttribute('d');
+	await page.goto(`${ipse.origin}/memory`);
+	const folder = await page.locator('a[href="/memory/people"] path').first().getAttribute('d');
+	expect(icon).not.toBe(folder);
+});

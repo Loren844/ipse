@@ -127,6 +127,8 @@ p {
 	border-right: 1px solid var(--line);
 	position: sticky;
 	top: 0;
+	/* Above the page: the search results open over it (issue #379). */
+	z-index: 10;
 	height: 100vh;
 }
 
