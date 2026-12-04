@@ -580,6 +580,57 @@ const fr = {
 			action: 'Voir ce qui attend'
 		}
 	},
+	welcome: {
+		title: 'Bienvenue',
+		stepOf: (n: number, all: number) => `Étape ${n} sur ${all}`,
+		parts: ['Vous', 'Vos sources', 'C’est prêt'],
+		later: 'Terminer plus tard',
+		kicker: 'Bienvenue dans Ipse',
+		hello: (name: string) => (name ? `Bonjour ${name}.` : 'Bonjour.'),
+		helloText: 'Votre mémoire vient de naître. Faisons connaissance : quelques questions, puis vos contacts et votre agenda. Deux minutes, et votre IA saura enfin à qui elle parle.',
+		promises: [
+			'Tout reste sur cet ordinateur, dans des fichiers à vous.',
+			'Chaque question est facultative.',
+			'Vous pourrez tout modifier sur votre fiche.'
+		],
+		start: 'Commencer',
+		questionOf: (n: number, all: number) => `Question ${n} sur ${all}`,
+		questions: {
+			birthday: { title: 'Quelle est votre date de naissance ?', hint: 'Pour vos anniversaires, et pour que votre IA sache votre âge.', example: '' },
+			city: { title: 'Où vivez-vous ?', hint: 'Une ville, une région.', example: 'Lyon' },
+			work: { title: 'Que faites-vous dans la vie ?', hint: 'Votre métier, vos études, ce qui remplit vos journées.', example: 'Infirmière de nuit' },
+			projects: { title: 'Sur quoi travaillez-vous en ce moment ?', hint: 'Un projet par ligne : au travail, à la maison, une envie.', example: '' },
+			interests: { title: 'Qu’est-ce qui vous passionne ?', hint: 'Ce que vous aimez faire, lire, écouter.', example: 'Escalade, jazz, cuisine' }
+		} as Record<string, { title: string; hint: string; example: string }>,
+		addProject: 'Ajouter un projet',
+		next: 'Continuer',
+		skip: 'Passer',
+		saving: 'Enregistrement…',
+		private: 'Écrit sur votre fiche, sur cet ordinateur. Rien n’est envoyé.',
+		sourcesTitle: 'Vos contacts et votre agenda',
+		sourcesText: 'Ajoutez-en un ou deux : Ipse y trouve vos proches et ce qui arrive. Vous pourrez en ajouter d’autres plus tard.',
+		fileName: 'Un fichier de contacts ou d’agenda',
+		fileLine: 'Un .vcf ou un .ics exporté de votre téléphone ou d’une autre app.',
+		importing: 'Import en cours…',
+		added: 'C’est ajouté. Un autre ?',
+		notNow: 'Pas maintenant',
+		sourcesPrivate: 'Ipse recopie ces données dans votre mémoire, sur cet ordinateur.',
+		readyTitle: (name: string) => (name ? `C’est prêt, ${name}.` : 'C’est prêt.'),
+		knows: (people: number, events: number) => {
+			const parts = [
+				people ? plural(people, 'une personne', '# personnes') : '',
+				events ? plural(events, 'un événement', '# événements') : ''
+			].filter(Boolean);
+			return `Votre mémoire connaît déjà ${parts.join(' et ')}.`;
+		},
+		readyText: 'Votre mémoire a une base. Elle grandira avec vos sources et ce que vous noterez.',
+		kept: 'Ce qu’elle sait de vous',
+		born: (date: string) => `Date de naissance : ${date}`,
+		nextUp: 'Prochaine étape, depuis l’accueil : connecter votre IA et lui poser une première question.',
+		enter: 'Entrer dans Ipse',
+		back: 'Reprendre la bienvenue',
+		again: 'Faire connaissance'
+	},
 	firstSteps: 'Premiers pas',
 	firstStepsCount: (done: number, all: number) => `${done} sur ${all}`,
 	firstStepsHide: 'Masquer',
@@ -1765,6 +1816,57 @@ const en = {
 			text: 'What your AI would like to add or correct waits for you, with what would change. Accept, refuse with a word, or undo later: the history says who changed what.',
 			action: 'See what is waiting'
 		}
+	},
+	welcome: {
+		title: 'Welcome',
+		stepOf: (n: number, all: number) => `Step ${n} of ${all}`,
+		parts: ['You', 'Your sources', 'All set'],
+		later: 'Finish later',
+		kicker: 'Welcome to Ipse',
+		hello: (name: string) => (name ? `Hello ${name}.` : 'Hello.'),
+		helloText: 'Your memory was just born. Let’s get to know each other: a few questions, then your contacts and calendar. Two minutes, and your AI will finally know who it is talking to.',
+		promises: [
+			'Everything stays on this computer, in files you own.',
+			'Every question is optional.',
+			'You can change it all in your file.'
+		],
+		start: 'Start',
+		questionOf: (n: number, all: number) => `Question ${n} of ${all}`,
+		questions: {
+			birthday: { title: 'When were you born?', hint: 'For your birthdays, and so your AI knows your age.', example: '' },
+			city: { title: 'Where do you live?', hint: 'A town, a region.', example: 'Bristol' },
+			work: { title: 'What do you do?', hint: 'Your job, your studies, what fills your days.', example: 'Night nurse' },
+			projects: { title: 'What are you working on these days?', hint: 'One project per line: at work, at home, something you want to do.', example: '' },
+			interests: { title: 'What do you love doing?', hint: 'What you like to do, read, listen to.', example: 'Climbing, jazz, cooking' }
+		} as Record<string, { title: string; hint: string; example: string }>,
+		addProject: 'Add a project',
+		next: 'Continue',
+		skip: 'Skip',
+		saving: 'Saving…',
+		private: 'Written in your file, on this computer. Nothing is sent.',
+		sourcesTitle: 'Your contacts and calendar',
+		sourcesText: 'Add one or two: Ipse finds the people close to you and what is coming up there. You can add more later.',
+		fileName: 'A contacts or calendar file',
+		fileLine: 'A .vcf or .ics exported from your phone or another app.',
+		importing: 'Importing…',
+		added: 'Added. Another one?',
+		notNow: 'Not now',
+		sourcesPrivate: 'Ipse copies this into your memory, on this computer.',
+		readyTitle: (name: string) => (name ? `All set, ${name}.` : 'All set.'),
+		knows: (people: number, events: number) => {
+			const parts = [
+				people ? plural(people, 'one person', '# people') : '',
+				events ? plural(events, 'one event', '# events') : ''
+			].filter(Boolean);
+			return `Your memory already knows ${parts.join(' and ')}.`;
+		},
+		readyText: 'Your memory has a base. It will grow with your sources and what you note.',
+		kept: 'What it knows about you',
+		born: (date: string) => `Date of birth: ${date}`,
+		nextUp: 'Next, from the home screen: connect your AI and ask it a first question.',
+		enter: 'Enter Ipse',
+		back: 'Back to the welcome',
+		again: 'Get to know each other'
 	},
 	firstSteps: 'First steps',
 	firstStepsCount: (done: number, all: number) => `${done} of ${all}`,

@@ -40,13 +40,15 @@
 					<li>
 						<button type="button" class="way" data-way="create" aria-expanded="false" aria-controls="create">
 							<span class="way-title" data-words="create">Créer ma mémoire</span>
-							<span class="way-hint" data-words="createHint">Un dossier neuf, à votre nom. Vous y importerez ensuite vos contacts, votre agenda et vos lieux.</span>
+							<span class="way-hint" data-words="createHint">Votre nom suffit. Ipse fait ensuite connaissance avec vous, puis vous aide à ajouter vos contacts et votre agenda.</span>
 						</button>
 						<form id="create" class="panel" hidden>
 							<div class="field">
 								<label for="name" data-words="name">Votre nom</label>
 								<input id="name" type="text" autocomplete="name" required />
 							</div>
+							<details class="options">
+								<summary data-words="options">Dossier, langue et fuseau horaire</summary>
 							<div class="field">
 								<label for="folder" data-words="folder">Dossier</label>
 								<div class="pick">
@@ -68,6 +70,7 @@
 									<select id="zone"></select>
 								</div>
 							</div>
+							</details>
 							<p class="error" role="alert" hidden></p>
 							<div class="actions">
 								<button type="submit" class="button primary" data-words="createGo">Créer ma mémoire</button>

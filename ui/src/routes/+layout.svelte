@@ -198,7 +198,12 @@
 	<title>{app.state.kind === 'ready' ? `${app.state.info.name} · Ipse` : 'Ipse'}</title>
 </svelte:head>
 
-{#if app.state.kind === 'ready'}
+{#if app.state.kind === 'ready' && page.url.pathname === '/welcome'}
+	<!-- The welcome of a new memory (issue #356): full screen, before the rest of the app. -->
+	<main id="content" class="welcome-main" tabindex="-1">
+		{@render children()}
+	</main>
+{:else if app.state.kind === 'ready'}
 	{@const info = app.state.info}
 	<div class="frame">
 		<header class="rail">

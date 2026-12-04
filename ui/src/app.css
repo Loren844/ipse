@@ -4694,3 +4694,265 @@ p.automatic a {
 .day-note-lines li {
 	line-height: 1.6;
 }
+
+/* The welcome of a new memory (issue #356): full screen, without the app around it, one
+   question at a time on a calm card, the thread across the top saying where one is. */
+.first-steps-head .how-link + .how-link {
+	margin-left: 0;
+}
+
+.welcome-main {
+	min-height: 100vh;
+	min-height: 100dvh;
+	background:
+		radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--thread) 9%, transparent), transparent 70%),
+		var(--ground);
+}
+
+.welcome-screen {
+	box-sizing: border-box;
+	min-height: 100vh;
+	min-height: 100dvh;
+	max-width: 46rem;
+	margin: 0 auto;
+	padding: 1.5rem 1rem 3rem;
+	display: flex;
+	flex-direction: column;
+}
+
+.welcome-top {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 1rem 1.5rem;
+}
+
+.welcome-brand {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--text);
+}
+
+.welcome-later {
+	margin-left: auto;
+	font-size: var(--step--1);
+}
+
+.welcome-thread {
+	order: 3;
+	flex: 1 0 100%;
+	list-style: none;
+	margin: 0.5rem 0 0;
+	padding: 0;
+	display: flex;
+}
+
+.welcome-thread li {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	padding-top: 1.4rem;
+	font-size: var(--step--1);
+	color: var(--muted);
+}
+
+.welcome-thread li::before {
+	content: '';
+	position: absolute;
+	left: 0.45rem;
+	right: -0.45rem;
+	top: 0.4rem;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--thread-faint);
+}
+
+.welcome-thread li:last-child::before {
+	display: none;
+}
+
+.welcome-thread li::after {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0.9rem;
+	height: 0.9rem;
+	border-radius: 50%;
+	border: 2.5px solid var(--thread);
+	background: var(--ground);
+	box-sizing: border-box;
+	transition: background-color var(--motion-calm) var(--motion-ease);
+}
+
+.welcome-thread li.done::after {
+	border-color: var(--thread-faint);
+	background: var(--thread-faint);
+}
+
+.welcome-thread li.now {
+	color: var(--text);
+	font-weight: 700;
+}
+
+.welcome-thread li.now::after {
+	background: var(--thread);
+}
+
+.welcome-card {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 1rem;
+	padding: 3rem 0 2rem;
+}
+
+.welcome-card h1 {
+	margin: 0;
+	font-size: clamp(2rem, 6vw, 3rem);
+	line-height: 1.08;
+	text-wrap: balance;
+}
+
+.welcome-card h1 label {
+	cursor: inherit;
+}
+
+.welcome-card h2 {
+	margin: 0 0 0.5rem;
+	font-size: var(--step-0);
+}
+
+.welcome-kicker {
+	margin: 0;
+	color: var(--thread);
+	font-weight: 700;
+	font-size: var(--step--1);
+	letter-spacing: 0.02em;
+}
+
+.welcome-lead {
+	margin: 0;
+	max-width: 36rem;
+	font-size: var(--step-1);
+	line-height: 1.5;
+	color: var(--muted);
+}
+
+.welcome-promises {
+	list-style: none;
+	margin: 0.5rem 0 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.welcome-promises li {
+	position: relative;
+	padding-left: 1.6rem;
+}
+
+.welcome-promises li::before {
+	content: '';
+	position: absolute;
+	left: 0.2rem;
+	top: 0.45rem;
+	width: 0.55rem;
+	height: 0.55rem;
+	border-radius: 50%;
+	background: var(--thread);
+}
+
+.welcome-card > .actions,
+.welcome-question .actions {
+	margin-top: 1rem;
+	gap: 1.25rem;
+}
+
+.button.big {
+	font-size: var(--step-1);
+	padding: 0.75rem 1.6rem;
+}
+
+.welcome-question {
+	margin: 0;
+	max-width: 36rem;
+	gap: 1rem;
+}
+
+.welcome-question input[type='text'],
+.welcome-question input[type='date'] {
+	font-size: var(--step-1);
+	padding: 0.8rem 1rem;
+}
+
+.welcome-question .list-input legend {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.welcome-question .live:empty {
+	display: none;
+}
+
+.welcome-private {
+	margin: 0.5rem 0 0;
+	color: var(--muted);
+	font-size: var(--step--1);
+}
+
+.welcome-sources {
+	list-style: none;
+	margin: 0.5rem 0 0;
+	padding: 0;
+	display: grid;
+	gap: 0.75rem;
+	max-width: 36rem;
+}
+
+.welcome-sources .source-card {
+	width: 100%;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.welcome-sources .source-card:focus-within {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.welcome-sources .source-card.busy {
+	opacity: 0.6;
+}
+
+.welcome-card .live:empty {
+	display: none;
+}
+
+.welcome-kept {
+	padding: 1rem 1.25rem;
+	background: var(--surface);
+	border: 1.5px solid var(--line);
+	border-radius: var(--radius);
+	max-width: 36rem;
+}
+
+.welcome-kept ul {
+	margin: 0;
+	padding-left: 1.2rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.welcome-back {
+	margin: 0 0 1rem;
+}
