@@ -36,8 +36,10 @@ fn connector(dir: &Path, python: &str, edit: impl Fn(String) -> String, script: 
     ] {
         std::fs::copy(template().join(name), dir.join(name)).unwrap();
     }
+    // A Windows checkout has CRLF line endings: the edits match LF ones.
     let manifest = std::fs::read_to_string(dir.join("connector.toml"))
         .unwrap()
+        .replace("\r\n", "\n")
         .replace("[\"python3\",", &format!("[{python:?},"));
     std::fs::write(dir.join("connector.toml"), edit(manifest)).unwrap();
     if let Some(script) = script {
