@@ -174,6 +174,25 @@ fn the_one_time_code_opens_one_session() {
         "{head}"
     );
     assert!(head.contains("frame-ancestors 'none'"), "{head}");
+    // The map's modules (MapLibre and its worker, issue #324): a browser runs an ES
+    // module only when it is served as JavaScript.
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../ui/build/_app/immutable/assets");
+    let modules: Vec<String> = std::fs::read_dir(assets)
+        .unwrap()
+        .filter_map(|entry| entry.unwrap().file_name().into_string().ok())
+        .filter(|name| name.starts_with("maplibre-gl") && name.rsplit('.').next() == Some("mjs"))
+        .collect();
+    assert_eq!(modules.len(), 2, "{modules:?}");
+    for module in modules {
+        let path = format!("/_app/immutable/assets/{module}");
+        let (status, head, _) = request(&ui, "GET", &path, &with(&[]));
+        assert_eq!(status, 200, "{path}");
+        assert!(
+            head.contains("content-type: text/javascript; charset=utf-8"),
+            "{head}"
+        );
+    }
     let (status, _, body) = request(&ui, "GET", "/history", &with(&[]));
     assert_eq!(status, 200, "every page is the interface's");
     assert!(body.contains("<div id=\"ipse\">"));
