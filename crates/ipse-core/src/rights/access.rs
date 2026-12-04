@@ -271,6 +271,13 @@ pub struct Entry {
     /// Notes; lines linking to a hidden file are left out.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
+    /// For an entity: the files whose relations point to it, by name, at most
+    /// [`super::MAX_LINKED_FROM`]; files this AI may not read are left out.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub linked_from: Vec<super::IncomingOut>,
+    /// True when `linked_from` was cut at its limit.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub linked_from_more: bool,
     /// For an event: when it starts, `YYYY-MM-DD` for a whole day, otherwise RFC 3339
     /// with the vault's offset.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -861,6 +868,7 @@ impl<'g> Access<'g> {
         }
         let entity = file.entity()?;
         let sections = file.sections();
+        let (linked_from, linked_from_more) = self.linked_from(&common.id);
         Some(Entry {
             id: common.id.to_string(),
             file_type: type_name(common.file_type),
@@ -899,6 +907,8 @@ impl<'g> Access<'g> {
                 .as_deref()
                 .map(|n| self.strip(n))
                 .filter(|n| !n.trim().is_empty()),
+            linked_from,
+            linked_from_more,
             origin: origin(&common.sources),
             ..Entry::default()
         })

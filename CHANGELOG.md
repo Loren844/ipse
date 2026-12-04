@@ -7,6 +7,7 @@ What changed in each version of Ipse, for the people who use it. The format foll
 ### Added
 
 - **Google and Microsoft accounts, without exporting a file**: **Sources → Google** or **Sources → Microsoft** opens the provider's own sign-in page in your browser; you agree, and your calendars and contacts stay in sync, each event with its guests, only what changed read each time. Ipse never sees your password, only reads, and keeps its access in your system's keychain; disconnecting forgets it (and revokes it at Google). Events and contacts already imported from a file are found again, not doubled. Also `ipse google add | list | remove` and `ipse microsoft add | list | remove` ([#271](https://github.com/Loren844/ipse/issues/271)).
+- **Your AIs see how things are linked**: an AI now sees who points to a file, not only what the file itself says, so it can answer "who works at Acme?" or "who are Marie's children?" when the link is written on the other file. Two new tools: `around`, everything around someone (their events, the people and places they share, their reminders), and `path`, the shortest chains of links between two people or things ("how do I know Paul?"). Nothing is written in your memory, and a file the AI may not read is never used ([#335](https://github.com/Loren844/ipse/issues/335)).
 
 ## 0.5.2 - 2026-12-02
 

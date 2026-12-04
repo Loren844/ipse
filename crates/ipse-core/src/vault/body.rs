@@ -265,6 +265,25 @@ impl RelationKind {
             Self::PartOf => "part_of",
         }
     }
+
+    /// The kind read from the other end of the relation: `parent` for `child` and back;
+    /// `sibling`, `partner`, `friend` and `colleague` are their own inverse. `None` for
+    /// the kinds with no word for the other end (`works_at`, `lives_in`, `member_of`,
+    /// `owns`, `located_in`, `part_of`).
+    #[must_use]
+    pub fn inverse(self) -> Option<Self> {
+        match self {
+            Self::Parent => Some(Self::Child),
+            Self::Child => Some(Self::Parent),
+            Self::Sibling | Self::Partner | Self::Friend | Self::Colleague => Some(self),
+            Self::WorksAt
+            | Self::LivesIn
+            | Self::MemberOf
+            | Self::Owns
+            | Self::LocatedIn
+            | Self::PartOf => None,
+        }
+    }
 }
 
 impl Relation {
@@ -1153,6 +1172,31 @@ Rencontrée au club.
             twice.iter().map(FactId::as_str).collect::<Vec<_>>(),
             ["f-3k9w"]
         );
+    }
+
+    #[test]
+    fn relation_kinds_read_from_the_other_end() {
+        let inverse = |w: &str| {
+            RelationKind::of_word(w)
+                .and_then(RelationKind::inverse)
+                .map(RelationKind::as_str)
+        };
+        assert_eq!(inverse("mère"), Some("child"));
+        assert_eq!(inverse("daughter"), Some("parent"));
+        assert_eq!(inverse("sœur"), Some("sibling"));
+        assert_eq!(inverse("wife"), Some("partner"));
+        assert_eq!(inverse("ami"), Some("friend"));
+        assert_eq!(inverse("collègue"), Some("colleague"));
+        for word in [
+            "travaille chez",
+            "lives in",
+            "membre de",
+            "owns",
+            "situé dans",
+            "part of",
+        ] {
+            assert_eq!(inverse(word), None, "{word}");
+        }
     }
 
     #[test]

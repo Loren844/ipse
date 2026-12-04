@@ -232,9 +232,11 @@ async fn the_tools_explain_themselves() {
         listed,
         [
             "about_me",
+            "around",
             "events",
             "get",
             "now",
+            "path",
             "proposal",
             "propose",
             "search",
@@ -321,6 +323,67 @@ async fn an_ai_denied_people_finds_nothing_about_them() {
         read(&ai, "get", json!({ "id": "01jd5z8x3k4m2n6p7q9r0s1t2v" })).await,
         nothing,
         "an unknown id looks the same as a hidden one"
+    );
+    ai.cancel().await.unwrap();
+}
+
+#[tokio::test]
+async fn the_links_between_files_without_what_is_hidden() {
+    let f = fixture();
+    let ai = connect(&f.root, Some(&f.allowed)).await;
+    let found = read(&ai, "search", json!({ "query": "piano" })).await;
+    let paul = found["results"][0]["id"].as_str().unwrap().to_owned();
+
+    // Marie's « ami » points to Paul: `get` shows it from his end.
+    let entry = &read(&ai, "get", json!({ "id": paul })).await["entries"][0];
+    assert_eq!(
+        entry["linked_from"],
+        json!([{ "id": f.marie, "name": "Marie Dupont", "type": "person", "word": "ami", "kind": "friend", "inverse": "friend" }])
+    );
+
+    let around = read(&ai, "around", json!({ "id": paul })).await;
+    assert_eq!(around["around"]["name"], "Paul Durand");
+    assert_eq!(around["around"]["events"][0]["name"], "Dîner du samedi");
+    assert_eq!(around["around"]["linked_from"][0]["name"], "Marie Dupont");
+    assert_eq!(around["around"]["more"], false);
+    let text = around.to_string();
+    for leak in ["lea", "Léa"] {
+        assert!(!text.contains(leak), "{leak} in {text}");
+    }
+
+    let path = read(&ai, "path", json!({ "from": f.marie, "to": paul })).await;
+    assert_eq!(path["more"], false);
+    let step = &path["paths"][0]["steps"][0];
+    assert_eq!(step["to"]["id"], paul.as_str());
+    assert_eq!(step["word"], "ami");
+    assert_eq!(step["kind"], "friend");
+    assert_eq!(step["written_on"], "from");
+
+    let unknown = "01jd5z8x3k4m2n6p7q9r0s1t2v";
+    assert_eq!(
+        read(&ai, "around", json!({ "id": unknown })).await,
+        json!({ "around": null })
+    );
+    assert_eq!(
+        read(&ai, "path", json!({ "from": f.marie, "to": unknown })).await,
+        json!({ "paths": null, "more": false })
+    );
+    ai.cancel().await.unwrap();
+
+    // Denied `people`: Marie and Paul look the same as files that do not exist.
+    let ai = connect(&f.root, Some(&f.denied)).await;
+    assert_eq!(
+        read(&ai, "around", json!({ "id": paul })).await,
+        json!({ "around": null })
+    );
+    assert_eq!(
+        read(
+            &ai,
+            "path",
+            json!({ "from": f.marie, "to": paul, "max_steps": 4 })
+        )
+        .await,
+        json!({ "paths": null, "more": false })
     );
     ai.cancel().await.unwrap();
 }
@@ -580,7 +643,7 @@ fn over_http_each_tool_with_an_allowed_and_a_denied_category() {
         .as_array()
         .unwrap()
         .len();
-    assert_eq!(tools, 10);
+    assert_eq!(tools, 12);
 
     let today = jiff::Timestamp::now()
         .to_zoned_datetime(jiff::tz::TimeZone::get("Europe/Paris").unwrap())
@@ -612,6 +675,11 @@ fn over_http_each_tool_with_an_allowed_and_a_denied_category() {
     assert_eq!(now["states"][0]["subject"], "Nina Simone");
     let past = http_read(&server, a, "states_history", history.clone());
     assert_eq!(past["states"][0]["subject"], "Nina Simone");
+    let around = http_read(&server, a, "around", json!({ "id": f.marie }));
+    assert_eq!(around["around"]["name"], "Marie Dupont");
+    let me = http_read(&server, a, "about_me", json!({}))["me"]["id"].clone();
+    let path = http_read(&server, a, "path", json!({ "from": me, "to": f.marie }));
+    assert_eq!(path, json!({ "paths": [], "more": false }));
 
     // Denied people.
     let d = &f.denied;
@@ -634,6 +702,19 @@ fn over_http_each_tool_with_an_allowed_and_a_denied_category() {
     );
     http_read(&server, d, "states_history", history);
     http_read(&server, d, "about_me", json!({}));
+    assert_eq!(
+        http_read(&server, d, "around", json!({ "id": f.marie })),
+        json!({ "around": null })
+    );
+    assert_eq!(
+        http_read(
+            &server,
+            d,
+            "path",
+            json!({ "from": f.marie, "to": f.marie })
+        ),
+        json!({ "paths": null, "more": false })
+    );
 }
 
 #[test]

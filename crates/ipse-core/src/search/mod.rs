@@ -16,6 +16,7 @@ mod document;
 mod fold;
 mod graph;
 mod kinds;
+mod links;
 mod near;
 mod places;
 mod series;
@@ -39,6 +40,7 @@ pub use company::{COMPANY_RULE, CROWD, LeftOut};
 pub use fold::{fold, matched_words, stem, words};
 pub use graph::{Around, GraphEdge, GraphNode, Neighbour, Neighbourhood};
 pub use kinds::{Born, KindSummary, Often, next_birthday};
+pub use links::{Chain, Chains, Incoming, Step, Via};
 pub use near::{Happened, Shared, Surroundings};
 pub use places::{Met, Visited};
 pub use series::Series;
@@ -235,6 +237,9 @@ pub struct SearchIndex {
     /// Slots by file stem in ASCII lower case, to follow links: several folders may
     /// hold the same stem.
     by_stem: HashMap<String, Vec<usize>>,
+    /// The slots whose links point to each stem (ASCII lower case), each once, in
+    /// order: what links to a file without reading every file (issue #335).
+    linked_by: HashMap<String, Vec<usize>>,
     /// Slots by id.
     by_id: HashMap<Id, usize>,
     /// Slots by name and by other name, as matched (words joined by a space).
@@ -592,6 +597,12 @@ impl SearchIndex {
                 let stem = stem.to_string_lossy().to_ascii_lowercase();
                 self.by_stem.entry(stem).or_default().push(slot);
             }
+            for link in &d.links {
+                let list = self.linked_by.entry(link.target.clone()).or_default();
+                if list.last() != Some(&slot) {
+                    list.push(slot);
+                }
+            }
             self.by_id.insert(d.id.clone(), slot);
             for name in d.names() {
                 self.by_name.entry(name).or_default().push(slot);
@@ -638,6 +649,16 @@ impl SearchIndex {
                 list.retain(|&s| s != slot);
                 if list.is_empty() {
                     self.by_stem.remove(&stem);
+                }
+            }
+        }
+        for link in &d.links {
+            if let Some(list) = self.linked_by.get_mut(&link.target) {
+                if let Ok(at) = list.binary_search(&slot) {
+                    list.remove(at);
+                }
+                if list.is_empty() {
+                    self.linked_by.remove(&link.target);
                 }
             }
         }

@@ -8,6 +8,7 @@ mod access;
 mod browse;
 mod clients;
 mod find;
+mod links;
 mod log;
 mod near;
 mod work;
@@ -22,6 +23,10 @@ pub use browse::{
 };
 pub use clients::{Client, Clients, Standing, Token};
 pub use find::{Found, FoundGroup, FoundOut, MAX_PER_KIND, SeriesFound};
+pub use links::{
+    ChainOut, FileOut, IncomingOut, MAX_AROUND_EVENTS, MAX_AROUND_FILES, MAX_CHAINS,
+    MAX_LINKED_FROM, MAX_STEPS, MAX_VISITED, MetOut, NearEventOut, NearOut, PathsOut, StepOut,
+};
 pub use log::{ACCESS_DIR, AccessDay, KEEP_MONTHS, access_days, last_access};
 pub use near::{HappenedOut, SeenOut, SharedOut, SurroundingsOut};
 pub use work::{ItemOut, MAX_CHANGES, MAX_TASKS, ProposalOut, Proposed, TaskLine, TaskOut};
