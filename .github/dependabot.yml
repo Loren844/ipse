@@ -27,11 +27,8 @@ updates:
     groups:
       packages:
         patterns: ["*"]
-    # Majors that need more than a bump, tracked in issue #324: remove these once done.
+    # Majors that need more than a bump, tracked in issue #324: remove this once done.
     ignore:
-      # Version 6 drops the CSP build the places map loads.
-      - dependency-name: maplibre-gl
-        update-types: ["version-update:semver-major"]
-      # @sveltejs/kit and typescript-eslint do not accept TypeScript 7 yet.
+      # typescript-eslint and svelte-check do not accept TypeScript 7 yet.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]

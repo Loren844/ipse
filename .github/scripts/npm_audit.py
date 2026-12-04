@@ -12,12 +12,7 @@ import subprocess
 import sys
 
 # Advisory id -> why it does not reach Ipse. Remove an entry with its cause.
-ALLOWED = {
-    # maplibre-gl <= 6.4.0: DOM.sanitize() can be bypassed. MapLibre sanitizes only
-    # the HTML of popups and of the attribution control. Ipse shows neither
-    # (`attributionControl: false`, no Popup) and writes its map style itself
-    # (ui/src/lib/mapStyle.ts). The fix is in maplibre-gl 6, a major version.
-    "GHSA-jrc7-96c5-q579": "no popup or attribution HTML in Ipse's map",
+ALLOWED: dict[str, str] = {
 }
 
 

@@ -10,34 +10,28 @@
 	import type { MapPlaceView } from './api.ts';
 	import { i18n } from './i18n.svelte.ts';
 	import { mapStyle } from './mapStyle.ts';
-	// MapLibre's build that runs under a strict Content-Security-Policy, and its worker:
-	// two files of the interface, loaded only on this screen, never at start.
-	import library from 'maplibre-gl/dist/maplibre-gl-csp.js?url';
-	import worker from 'maplibre-gl/dist/maplibre-gl-csp-worker.js?url';
+	// MapLibre and its worker, two ES modules copied as files of the interface: imported
+	// only on this screen, never in the start-up bundle, and from the interface's own
+	// origin, so that they run under its strict Content-Security-Policy.
+	import library from 'maplibre-gl/dist/maplibre-gl.mjs?url';
+	import worker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 	type MapLibreGl = typeof import('maplibre-gl');
 	let loading: Promise<MapLibreGl> | null = null;
 
-	/** Loads MapLibre once, as a script of the interface. */
+	/** Loads MapLibre once; a failed load is tried again on the next call. */
 	function maplibre(): Promise<MapLibreGl> {
-		const ready = (window as unknown as { maplibregl?: MapLibreGl }).maplibregl;
-		if (ready) return Promise.resolve(ready);
-		loading ??= new Promise((resolve, reject) => {
-			const script = document.createElement('script');
-			script.src = library;
-			script.onload = () => {
-				const lib = (window as unknown as { maplibregl?: MapLibreGl }).maplibregl;
-				if (lib) {
-					lib.setWorkerUrl(worker);
-					resolve(lib);
-				} else reject(new Error('MapLibre did not load.'));
-			};
-			script.onerror = () => {
+		loading ??= (import(/* @vite-ignore */ library) as Promise<MapLibreGl>).then(
+			(lib) => {
+				// The worker's file has another name once built: say where it is.
+				lib.setWorkerUrl(worker);
+				return lib;
+			},
+			(error: unknown) => {
 				loading = null;
-				reject(new Error('MapLibre did not load.'));
-			};
-			document.head.append(script);
-		});
+				throw error;
+			}
+		);
 		return loading;
 	}
 
@@ -124,6 +118,11 @@
 			}
 			// What is drawn, said on the element: how many places and groups, and where the
 			// first place is, for tests and tools that cannot see the canvas.
+			// A drawing that moves is no longer where it was said to be: forget it until the
+			// map is still again.
+			made.on('movestart', () => {
+				if (box) delete box.dataset.first;
+			});
 			made.on('idle', () => {
 				if (!box) return;
 				const drawn = made.queryRenderedFeatures({ layers: ['places', 'groups'] });
