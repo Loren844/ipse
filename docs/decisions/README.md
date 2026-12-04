@@ -27,3 +27,4 @@ Each file has: **Status** (proposed, accepted, superseded), **Date**, **Context*
 | [0019](0019-reached-from-the-network.md) | Reached from the network, for a home server | Accepted |
 | [0020](0020-reached-from-claude-ai.md) | Reached from claude.ai, over OAuth | Accepted |
 | [0021](0021-encrypted-sensitive-categories.md) | Encrypting sensitive categories, by choice | Accepted |
+| [0022](0022-the-graph-leaves-the-interface.md) | The graph leaves the interface | Accepted |

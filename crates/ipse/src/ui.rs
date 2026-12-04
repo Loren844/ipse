@@ -39,7 +39,6 @@ mod background;
 mod edit;
 mod encryption;
 mod export;
-mod graph;
 pub(crate) mod guide;
 mod history;
 mod kinds;
@@ -666,8 +665,6 @@ fn read(gateway: &mut Gateway, path: &str, query: &str, served: bool) -> Result<
             let few = param("few").is_some_and(|f| f == "1");
             memory::search(gateway, param("q").as_deref(), few).map(|v| Some(to_json(&v)))
         }
-        "graph" => graph::view(gateway, param("id").as_deref(), param("period").as_deref())
-            .map(|v| v.map(|v| to_json(&v))),
         "around" => {
             let offset = param("offset").and_then(|o| o.parse().ok()).unwrap_or(0);
             around::view(

@@ -39,6 +39,9 @@
 		return [...seen.values()].sort((a, b) => b.count - a.count || a.link.name.localeCompare(b.link.name));
 	});
 
+	/** The view around it has something to show (issue #358): events, relations or links. */
+	const around = $derived(!!entity && (entity.events.length > 0 || entity.relations.length > 0 || entity.backlinks.length > 0));
+
 	let form: EditView | null = $state(null);
 	let outcome: { tone: 'done' | 'warn'; text: string } | null = $state(null);
 	let question: Question | null = $state(null);
@@ -140,7 +143,7 @@
 			</div>
 			{#if !form}
 				<div class="head-actions">
-					<a class="button small" href="/around?id={entity.id}" aria-label={i18n.t.aroundLabel(entity.name)}>{i18n.t.around}</a>
+					{#if around}<a class="button small" href="/around?id={entity.id}" aria-label={i18n.t.aroundLabel(entity.name)}>{i18n.t.around}</a>{/if}
 					<button type="button" class="button small" bind:this={editButton} onclick={edit}>{i18n.t.editFile}</button>
 				</div>
 			{/if}

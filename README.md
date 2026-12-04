@@ -120,7 +120,7 @@ Measured with `cargo bench` on a 4-core Intel Xeon at 2.1 GHz (a cloud virtual m
 | Tell whether that memory changed, as the MCP server does on every request | 4.3 ms |
 | Search it | 8 µs |
 
-In a memory of 22 000 files, the graph around a file opens in under half a second.
+In a memory of 22 000 files, the view around someone opens in under half a second.
 
 ## 🧭 Principles
 

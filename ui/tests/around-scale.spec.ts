@@ -1,6 +1,5 @@
-// The graph of a large memory (issue #213): 20 000 people and 2 000 events. Centred on
-// one file, it draws its strongest links at once, whatever the size of the memory.
-// Data invented.
+// A large memory (issue #244): 20 000 people and 2 000 events. The view around the
+// busiest person opens at once, whatever the size of the memory. Data invented.
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,30 +36,6 @@ test.beforeEach(async () => {
 	ipse = await startIpse('Jules Moreau', 'fr', false, fill);
 });
 test.afterEach(() => ipse.stop());
-
-test('a graph of 22 000 files opens and recentres at once', async ({ page }) => {
-	await page.setViewportSize({ width: 1440, height: 900 });
-	await page.goto(ipse.url);
-	let asked = Date.now();
-	await page.goto(`${ipse.origin}/graph`);
-	const drawing = page.getByTestId('graph');
-	await expect(drawing).toHaveAttribute('data-files', '31', { timeout: 60_000 });
-	const opened = Date.now() - asked;
-
-	// The busiest person: in every event, a friend on each side.
-	const busiest = page.getByTestId('graph-links').getByRole('button', { name: /Marie Durand 0$/ });
-	asked = Date.now();
-	await busiest.click();
-	await expect(page.getByTestId('graph-panel').getByRole('heading', { level: 2 })).toHaveText('Marie Durand 0');
-	await expect(drawing).toHaveAttribute('data-moving', 'false');
-	const recentred = Date.now() - asked;
-	// Hundreds of links (the events of the last twelve months), 30 drawn.
-	await expect(page.getByTestId('graph-panel').getByRole('heading', { level: 3 }).first()).toHaveText(/^\d\s?\d{3} liens$/);
-	await expect(drawing).toHaveAttribute('data-files', '31');
-	console.log(`graph of ${PEOPLE + EVENTS + 1} files: opened in ${opened} ms, recentred in ${recentred} ms`);
-	// A test machine is slower than a person's: still well under a second each.
-	expect(recentred).toBeLessThan(3000);
-});
 
 test('around the busiest person of 22 000 files opens in under half a second', async ({ page }) => {
 	// Issue #244: in every one of the 2 000 events.
