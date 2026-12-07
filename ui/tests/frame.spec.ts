@@ -96,3 +96,15 @@ test('the address works once, in one browser', async ({ page, browser }) => {
 	await expect(other.getByText('lancez ipse ui sur cet ordinateur')).toBeVisible();
 	await other.close();
 });
+
+test('the page names its home screen icon and its manifest (issue #402)', async ({ page }) => {
+	ipse = await startIpse();
+	await page.goto(ipse.url);
+	await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', /apple-touch-icon\.png$/);
+	const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');
+	const answer = await page.request.get(new URL(manifest!, page.url()).href);
+	expect(answer.ok()).toBe(true);
+	const icons = (await answer.json()).icons as { src: string; purpose: string }[];
+	expect(icons.map((i) => i.purpose)).toContain('maskable');
+	for (const icon of icons) expect((await page.request.get(new URL(icon.src, page.url()).href)).ok()).toBe(true);
+});

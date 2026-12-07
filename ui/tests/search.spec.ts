@@ -111,3 +111,27 @@ test('a person shows one silhouette, the people folder a group (issue #379)', as
 	const folder = await page.locator('a[href="/memory/people"] path').first().getAttribute('d');
 	expect(icon).not.toBe(folder);
 });
+
+test('a result opens when the press takes the focus nowhere, as in Safari (issue #401)', async ({ browser }) => {
+	ipse = await startDemo('fr');
+	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'fr-FR' });
+	const page = await context.newPage();
+	await page.goto(ipse.url);
+	const box = page.getByRole('banner').getByRole('searchbox', { name: 'Chercher dans la mémoire' });
+	await box.fill('Capucine');
+	const result = page.getByTestId('rail-found').getByRole('link', { name: /^Capucine Moreau/ });
+	await expect(result).toBeVisible();
+	// Safari: the press blurs the box and focuses nothing, then the click lands.
+	await result.dispatchEvent('pointerdown');
+	await box.evaluate((input: HTMLInputElement) => input.blur());
+	await expect(result).toBeVisible();
+	await result.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Capucine Moreau');
+
+	// A press outside still closes the results.
+	await box.fill('Capucine');
+	await expect(page.getByTestId('rail-found')).toBeVisible();
+	await page.getByRole('heading', { level: 1 }).dispatchEvent('pointerdown');
+	await expect(page.getByTestId('rail-found')).toBeHidden();
+	await context.close();
+});

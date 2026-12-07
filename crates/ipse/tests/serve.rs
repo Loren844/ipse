@@ -631,3 +631,32 @@ fn a_served_memory_sets_up_no_app_on_the_server() {
     assert_eq!(status, 200, "{body}");
     assert!(body.contains("\"code\":\"ipse_"), "{body}");
 }
+
+#[test]
+fn a_phone_gets_the_icons_without_a_session() {
+    // Put on a home screen, the interface shows its own logo (issue #402).
+    let server = start();
+    for (path, media) in [
+        ("/apple-touch-icon.png", "image/png"),
+        ("/icon-192.png", "image/png"),
+        ("/icon-512.png", "image/png"),
+        ("/icon-maskable-512.png", "image/png"),
+        ("/manifest.webmanifest", "application/manifest+json"),
+    ] {
+        // HEAD: an image's bytes are not text.
+        let (status, head, _) = send(&server, "HEAD", path, &[], "");
+        assert_eq!(status, 200, "{path}: {head}");
+        assert!(
+            head.contains(&format!("content-type: {media}")),
+            "{path}: {head}"
+        );
+    }
+    let (_, _, manifest) = send(&server, "GET", "/manifest.webmanifest", &[], "");
+    assert!(manifest.contains("\"name\": \"Ipse\""), "{manifest}");
+    // Nothing else opens without a session.
+    for path in ["/", "/memory", "/icon-1024.png", "/_app/version.json"] {
+        let (status, head, _) = send(&server, "GET", path, &[], "");
+        assert_eq!(status, 303, "{path}: {head}");
+        assert!(head.contains("location: /login"), "{path}: {head}");
+    }
+}

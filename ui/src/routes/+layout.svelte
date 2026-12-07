@@ -185,6 +185,11 @@
 {/snippet}
 
 <svelte:window
+	onpointerdown={(e) => {
+		// A press anywhere outside the search box closes its results.
+		const box = document.querySelector('.rail-search-box');
+		if (railFound && box && !(e.target instanceof Node && box.contains(e.target))) closeRail();
+	}}
 	onkeydown={(e) => {
 		// Escape closes the results while typing, back in the search box.
 		if (e.key === 'Escape' && railFound) {
@@ -214,7 +219,10 @@
 			<div
 				class="rail-search-box"
 				onfocusout={(e) => {
-					if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) closeRail();
+					// The focus moved to another element, from the keyboard. Safari focuses
+					// no link on a tap: focus leaving for nowhere is left to the press below,
+					// so that tapping a result still opens it (issue #401).
+					if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) closeRail();
 				}}
 			>
 				<form class="rail-search" role="search" onsubmit={searchMemory}>
