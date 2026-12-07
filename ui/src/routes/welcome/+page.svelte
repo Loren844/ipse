@@ -27,6 +27,8 @@
 	const part = $derived(step === 'sources' ? 1 : step === 'ready' ? 2 : 0);
 	const go = (to: Step) => goto(`/welcome?step=${to}`);
 	const next = (from: Step) => STEPS[STEPS.indexOf(from) + 1] ?? 'ready';
+	/** The step before, for the way back (issue #384): none from the hello, nor once ready. */
+	const previous = $derived(step === 'hello' || step === 'ready' ? null : STEPS[STEPS.indexOf(step) - 1]);
 
 	const info = $derived(app.state.kind === 'ready' ? app.state.info : null);
 	const firstName = $derived((info?.name ?? '').trim().split(/\s+/)[0] ?? '');
@@ -182,6 +184,12 @@
 
 	{#key step}
 		<section class="welcome-card" in:slide data-step={step} data-testid="welcome-{step}">
+			{#if previous}
+				<a class="welcome-previous" href="/welcome?step={previous}">
+					<span aria-hidden="true">←</span>
+					{i18n.t.back}
+				</a>
+			{/if}
 			{#if step === 'hello'}
 				<p class="welcome-kicker">{i18n.t.welcome.kicker}</p>
 				<h1>{i18n.t.welcome.hello(firstName)}</h1>
