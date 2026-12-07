@@ -4141,7 +4141,7 @@ button.owner[aria-expanded='true'] .chevron {
 }
 
 .auto-accept .hint {
-	max-width: 60ch;
+	max-width: none;
 }
 
 .auto-accept ul {
