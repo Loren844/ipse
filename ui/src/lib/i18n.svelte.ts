@@ -670,7 +670,7 @@ const fr = {
 		born: (date: string) => `Date de naissance : ${date}`,
 		nextUp: 'Prochaine étape, depuis l’accueil : connecter votre IA et lui poser une première question.',
 		enter: 'Entrer dans Ipse',
-		back: 'Reprendre la bienvenue',
+		back: 'Retour à la bienvenue',
 		again: 'Faire connaissance'
 	},
 	firstSteps: 'Premiers pas',
@@ -989,6 +989,7 @@ const fr = {
 	codeOnce: 'Son code d’accès, montré une seule fois. Ipse ne le garde pas : copiez-le maintenant.',
 	copy: 'Copier',
 	copied: 'Copié',
+	copyPress: 'Sélectionné : ⌘C ou Ctrl+C',
 	httpSteps: 'Laissez tourner Ipse pour elle dans un terminal :',
 	pasteSteps: {
 		'claude-desktop': 'Dans Claude Desktop, Réglages → Développeur → Modifier la config ouvre claude_desktop_config.json. Collez-y ceci (ou ajoutez « ipse » à vos mcpServers), puis quittez complètement Claude Desktop et rouvrez-le.',
@@ -1960,7 +1961,7 @@ const en = {
 		born: (date: string) => `Date of birth: ${date}`,
 		nextUp: 'Next, from the home screen: connect your AI and ask it a first question.',
 		enter: 'Enter Ipse',
-		back: 'Back to the welcome',
+		back: 'Back to the welcome guide',
 		again: 'Get to know each other'
 	},
 	firstSteps: 'First steps',
@@ -2279,6 +2280,7 @@ const en = {
 	codeOnce: 'Its access code, shown only once. Ipse does not keep it: copy it now.',
 	copy: 'Copy',
 	copied: 'Copied',
+	copyPress: 'Selected: ⌘C or Ctrl+C',
 	httpSteps: 'Leave Ipse running for it in a terminal:',
 	pasteSteps: {
 		'claude-desktop': 'In Claude Desktop, Settings → Developer → Edit Config opens claude_desktop_config.json. Paste this (or add “ipse” to your mcpServers), then quit Claude Desktop completely and open it again.',

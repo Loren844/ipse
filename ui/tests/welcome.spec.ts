@@ -89,8 +89,21 @@ test('an account is added on the Sources screen, then back to the welcome', asyn
 
 	await page.getByRole('link', { name: /calendars and contacts account/ }).click();
 	await expect(page).toHaveURL(/\/sources\?add=account&from=welcome$/);
-	await page.getByRole('link', { name: 'Back to the welcome' }).first().click();
+	// One way back, not two (issue #385).
+	await expect(page.getByRole('link', { name: /Back to the welcome guide/ })).toHaveCount(1);
+	await page.getByRole('link', { name: /Back to the welcome guide/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your contacts and calendar');
 	await page.getByRole('button', { name: 'Not now' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('All set, Inès.');
+});
+
+test('Sources opened from the welcome shows one way back to it (issue #385)', async ({ page }) => {
+	ipse = await startIpse('Inès Roux', 'fr', false, () => {}, true);
+	await page.goto(ipse.url);
+	await page.goto(`${ipse.origin}/sources?add=account&from=welcome`);
+	await expect(page.getByRole('link', { name: /Retour à la bienvenue/ })).toHaveCount(1);
+	await page.goto(`${ipse.origin}/sources?from=welcome`);
+	await expect(page.getByRole('link', { name: /Retour à la bienvenue/ })).toHaveCount(1);
+	await page.getByRole('link', { name: /Retour à la bienvenue/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vos contacts et votre agenda');
 });
