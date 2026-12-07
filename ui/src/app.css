@@ -678,6 +678,7 @@ a {
 
 .search svg,
 .lock,
+svg.lock-icon,
 .sensitive svg {
 	flex: none;
 	fill: none;
@@ -4574,15 +4575,14 @@ p.automatic a {
 	font-variant-numeric: tabular-nums;
 }
 
-.lock {
+/* The lock alone, on Around and in a folder: not the "Sensitive" tag (issue #388). */
+.lock-icon {
 	display: inline-flex;
-	background: none;
-	padding: 0;
 	color: var(--muted);
 	margin-left: -0.3rem;
 }
 
-.lock svg {
+.lock-icon svg {
 	fill: none;
 	stroke: currentColor;
 	stroke-width: 2;

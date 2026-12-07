@@ -103,7 +103,7 @@
 {/snippet}
 
 {#snippet hidden(sensitive: boolean)}
-	{#if sensitive}<span class="lock" title={i18n.t.hiddenFromAis}
+	{#if sensitive}<span class="lock-icon" title={i18n.t.hiddenFromAis}
 			><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"
 				><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" /></svg
 			><span class="visually-hidden">{i18n.t.hiddenFromAis}</span></span
