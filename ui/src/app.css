@@ -4906,6 +4906,20 @@ p.automatic a {
 	padding: 3rem 0 2rem;
 }
 
+/* The way back to the step before (issue #384). */
+.welcome-previous {
+	align-self: flex-start;
+	display: inline-flex;
+	gap: 0.4rem;
+	color: var(--muted);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.welcome-previous:hover {
+	color: var(--thread-ink);
+}
+
 .welcome-card h1 {
 	margin: 0;
 	font-size: clamp(2rem, 6vw, 3rem);
