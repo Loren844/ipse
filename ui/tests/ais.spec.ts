@@ -203,11 +203,16 @@ test('an app Ipse knows, or any other, gets what to paste with the code filled i
 	code = (await page.getByLabel('IPSE_TOKEN', { exact: true }).textContent())!;
 	await expect(page.getByTestId('paste-steps')).toContainText('serveur MCP « stdio »');
 	await expect(page.getByLabel('Commande', { exact: true })).toContainText(/" mcp --vault "/);
+	// The variable as an app asks for it: a key and a value (issue #387).
+	await expect(page.getByLabel('Variable d’environnement · Clé', { exact: true })).toHaveText('IPSE_TOKEN');
+	await expect(page.getByLabel('Variable d’environnement · Valeur', { exact: true })).toHaveText(code);
 	const any = JSON.parse((await page.getByLabel('mcpServers', { exact: true }).textContent())!);
 	expect(any.mcpServers.ipse.env.IPSE_TOKEN).toBe(code);
 	// Over HTTP, for an app that only speaks it, folded away.
 	await page.getByText('Elle ne sait parler qu’en HTTP ?').click();
-	await expect(page.getByLabel('MCP', { exact: true })).toContainText(`Authorization: Bearer ${code}`);
+	await expect(page.getByLabel('MCP · Clé', { exact: true })).toHaveText('Authorization');
+	await expect(page.getByLabel('MCP · Valeur', { exact: true })).toHaveText(`Bearer ${code}`);
+	await expect(page.getByLabel('MCP · Adresse', { exact: true })).toHaveText('http://127.0.0.1:7420/mcp');
 	expect(clients()).not.toContain(code);
 });
 
@@ -228,6 +233,8 @@ test('on a server, an AI app reaches its /mcp: Ipse writes nothing on this compu
 	await expect(page.getByRole('heading', { name: 'LM Studio est connectée' })).toBeFocused();
 	await expect(page.getByTestId('server-steps')).toContainText('ajoutez un serveur MCP « Streamable HTTP »');
 	const origin = new URL(ipse.url).origin;
-	await expect(page.getByLabel('MCP', { exact: true })).toHaveText(new RegExp(`^${origin}/mcp\\nAuthorization: Bearer ipse_`));
+	await expect(page.getByLabel('MCP · Adresse', { exact: true })).toHaveText(`${origin}/mcp`);
+	await expect(page.getByLabel('MCP · Clé', { exact: true })).toHaveText('Authorization');
+	await expect(page.getByLabel('MCP · Valeur', { exact: true })).toHaveText(/^Bearer ipse_/);
 	await expect(page.getByText('mcp --http')).toHaveCount(0);
 });

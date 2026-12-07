@@ -7,6 +7,7 @@
 	import { tick } from 'svelte';
 	import type { AppView, ConnectedView } from './api.ts';
 	import Copy from './Copy.svelte';
+	import Pairs from './Pairs.svelte';
 	import { i18n } from './i18n.svelte.ts';
 
 	type App = string;
@@ -67,6 +68,12 @@
 	const serverUrl = () => `${location.origin}/mcp`;
 	const claudeCodeHttp = (c: ConnectedView) =>
 		`claude mcp add --transport http ipse --scope user ${serverUrl()} --header "Authorization: Bearer ${c.code}"`;
+	/** The address and the header, as an app asks for them over HTTP (issue #387). */
+	const httpRows = (address: string, c: ConnectedView) => [
+		{ name: i18n.t.pairAddress, value: address },
+		{ name: i18n.t.pairKey, value: 'Authorization' },
+		{ name: i18n.t.pairValue, value: `Bearer ${c.code}` }
+	];
 	const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 	const claudeCode = (c: ConnectedView) => `claude mcp add ipse --scope user -e IPSE_TOKEN=${c.code} -- "${c.program}" mcp --vault "${c.vault}"`;
 	const serve = (c: ConnectedView) => `"${c.program}" mcp --http --vault "${c.vault}"`;
@@ -85,7 +92,7 @@
 			<Copy text={connected.code} label="IPSE_TOKEN" />
 			{#if served}
 				<p data-testid="server-steps">{i18n.t.serverSteps}</p>
-				<Copy text={`${serverUrl()}\nAuthorization: Bearer ${connected.code}`} label="MCP" />
+				<Pairs rows={httpRows(`${serverUrl()}`, connected)} label="MCP" />
 				{#if app === 'claude-code'}
 					<p>{i18n.t.claudeCodeServer}</p>
 					<Copy text={claudeCodeHttp(connected)} label="claude mcp add" />
@@ -99,6 +106,14 @@
 			{:else}
 				<p data-testid="paste-steps">{i18n.t.anyAppSteps}</p>
 				<Copy text={connected.command} label={i18n.t.anyAppCommand} />
+				<p>{i18n.t.anyAppVariable}</p>
+				<Pairs
+					rows={[
+						{ name: i18n.t.pairKey, value: 'IPSE_TOKEN' },
+						{ name: i18n.t.pairValue, value: connected.code }
+					]}
+					label={i18n.t.anyAppVariableLabel}
+				/>
 				{#if connected.snippet}
 					<p>{i18n.t.anyAppJson}</p>
 					<Copy text={connected.snippet} label="mcpServers" />
@@ -108,7 +123,7 @@
 					<p>{i18n.t.httpSteps}</p>
 					<Copy text={serve(connected)} label="ipse mcp --http" />
 					<p>{i18n.t.otherSteps}</p>
-					<Copy text={`${url}\nAuthorization: Bearer ${connected.code}`} label="MCP" />
+					<Pairs rows={httpRows(url, connected)} label="MCP" />
 				</details>
 			{/if}
 			<div class="actions"><button type="button" class="button primary" onclick={onclose}>{i18n.t.done}</button></div>
