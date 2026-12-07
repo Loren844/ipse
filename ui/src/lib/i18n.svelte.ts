@@ -670,7 +670,7 @@ const fr = {
 		born: (date: string) => `Date de naissance : ${date}`,
 		nextUp: 'Prochaine étape, depuis l’accueil : connecter votre IA et lui poser une première question.',
 		enter: 'Entrer dans Ipse',
-		back: 'Reprendre la bienvenue',
+		back: 'Retour à la bienvenue',
 		again: 'Faire connaissance'
 	},
 	firstSteps: 'Premiers pas',
@@ -1956,7 +1956,7 @@ const en = {
 		born: (date: string) => `Date of birth: ${date}`,
 		nextUp: 'Next, from the home screen: connect your AI and ask it a first question.',
 		enter: 'Enter Ipse',
-		back: 'Back to the welcome',
+		back: 'Back to the welcome guide',
 		again: 'Get to know each other'
 	},
 	firstSteps: 'First steps',
