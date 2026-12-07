@@ -45,6 +45,9 @@ test('open a sensitive category to one AI, close it, and let it propose', async 
 	await expect(page.getByRole('status')).toContainText('Enregistré : s’applique à Claude Desktop dès sa prochaine requête.');
 	await expect(health).toBeChecked();
 	expect(readList()).toContain('"health"');
+	// The open tag keeps room around its word (issue #388).
+	const tag = claude.getByRole('row', { name: /Santé/ }).locator('.lock.open');
+	expect(await tag.evaluate((e) => parseFloat(getComputedStyle(e).paddingLeft))).toBeGreaterThan(4);
 	await expect(page.getByTestId('categories').getByRole('listitem').filter({ hasText: 'Santé' })).toContainText('Lue par Claude Desktop');
 
 	// Closing needs no question.
