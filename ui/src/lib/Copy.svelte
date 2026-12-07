@@ -15,14 +15,13 @@
 		area.style.opacity = '0';
 		document.body.append(area);
 		area.select();
-		let done = false;
 		try {
-			done = document.execCommand('copy');
+			return document.execCommand('copy');
 		} catch {
-			done = false;
+			return false;
+		} finally {
+			area.remove();
 		}
-		area.remove();
-		return done;
 	}
 
 	async function write(): Promise<boolean> {
