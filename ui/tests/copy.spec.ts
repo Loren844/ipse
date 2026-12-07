@@ -14,17 +14,22 @@ async function connectAnother(page: import('@playwright/test').Page) {
 	await page.getByRole('button', { name: 'Connecter', exact: true }).click();
 }
 
-test('Copy works without the Clipboard API', async ({ page, context }) => {
-	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('Copy works without the Clipboard API', async ({ page }) => {
 	ipse = await startIpse();
-	await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
+	// What a copy puts on the clipboard, seen from the page: WebKit lets no test read it.
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+		document.addEventListener('copy', () => {
+			const field = document.activeElement as HTMLTextAreaElement | null;
+			(window as unknown as { copied: string }).copied = field?.value ?? '';
+		});
+	});
 	await page.goto(ipse.url);
 	await connectAnother(page);
 	const code = (await page.getByLabel('IPSE_TOKEN', { exact: true }).textContent())!.trim();
 	await page.getByRole('button', { name: 'Copier (IPSE_TOKEN)' }).click();
 	await expect(page.getByRole('button', { name: 'Copier (IPSE_TOKEN)' })).toHaveText('Copié');
-	await page.evaluate(() => delete (navigator as { clipboard?: unknown }).clipboard);
-	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+	expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(code);
 });
 
 test('when nothing can copy, the text is selected and the button says how', async ({ page }) => {
