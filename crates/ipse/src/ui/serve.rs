@@ -18,6 +18,7 @@ use hyper::body::Bytes;
 use hyper::header::{self, HeaderMap, HeaderValue};
 use hyper::{Method, Request, Response, StatusCode};
 use ipse_core::rights::Gateway;
+use ipse_core::vault::Language;
 use ipse_core::{Error, Result};
 use rmcp::transport::streamable_http_server::StreamableHttpService;
 use rmcp::transport::streamable_http_server::session::never::NeverSessionManager;
@@ -207,8 +208,14 @@ pub(super) fn login(request: &Request<Bytes>, state: &State) -> Response<Body> {
     let Some(root) = state.serving.as_deref() else {
         return super::refused(StatusCode::NOT_FOUND);
     };
+    let language = state
+        .gateway
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .settings()
+        .language();
     if access::current(root).is_none() {
-        return page(Said::NoCode, StatusCode::OK, None);
+        return page(Said::NoCode, StatusCode::OK, None, language);
     }
     // Where to go once logged in: only an app's approval page (issue #270).
     let next = |text: &str| {
@@ -219,7 +226,7 @@ pub(super) fn login(request: &Request<Bytes>, state: &State) -> Response<Body> {
     match *request.method() {
         Method::GET | Method::HEAD => {
             let after = next(request.uri().query().unwrap_or_default());
-            return page(Said::Ask, StatusCode::OK, after.as_deref());
+            return page(Said::Ask, StatusCode::OK, after.as_deref(), language);
         }
         Method::POST => {}
         _ => return super::refused(StatusCode::METHOD_NOT_ALLOWED),
@@ -228,7 +235,12 @@ pub(super) fn login(request: &Request<Bytes>, state: &State) -> Response<Body> {
     let after = next(&body);
     let code = super::parameter(&body, "code").unwrap_or_default();
     let Some(code) = access::check(root, &code) else {
-        return page(Said::Wrong, StatusCode::UNAUTHORIZED, after.as_deref());
+        return page(
+            Said::Wrong,
+            StatusCode::UNAUTHORIZED,
+            after.as_deref(),
+            language,
+        );
     };
     let Ok(session) = random() else {
         return super::refused(StatusCode::INTERNAL_SERVER_ERROR);
@@ -283,8 +295,41 @@ border-radius:6px;background:#1d1c1a;color:#fff}.wrong{color:#a12a1a}code{font-s
 @media (prefers-color-scheme:dark){body{background:#1b1a18;color:#eceae5}input{background:#262522;color:inherit;\
 border-color:#555}button{background:#eceae5;color:#1b1a18}.wrong{color:#f08a78}}";
 
-/// The login page, in both languages; `next`, where to go once logged in.
-fn page(said: Said, status: StatusCode, next: Option<&str>) -> Response<Body> {
+/// The words of the login page, in one language.
+struct Words {
+    code: &'static str,
+    open: &'static str,
+    from: &'static str,
+    wrong: &'static str,
+    no_code: &'static str,
+}
+
+const FR: Words = Words {
+    code: "Code d'accès",
+    open: "Ouvrir",
+    from: "Le code vient de <code>ipse access-code</code>, sur le serveur.",
+    wrong: "Ce n'est pas le bon code.",
+    no_code: "Aucun code d'accès n'a encore été créé pour l'interface. Sur le serveur, \
+lancez <code>ipse access-code</code> (avec Docker : <code>docker compose exec ipse ipse access-code</code>), \
+puis rechargez cette page.",
+};
+
+const EN: Words = Words {
+    code: "Access code",
+    open: "Open",
+    from: "The code comes from <code>ipse access-code</code>, on the server.",
+    wrong: "This is not the right code.",
+    no_code: "The interface has no access code yet. On the server, run \
+<code>ipse access-code</code> (with Docker: <code>docker compose exec ipse ipse access-code</code>), then \
+reload this page.",
+};
+
+/// The login page's HTML, in `language`.
+fn login_html(said: Said, next: Option<&str>, language: Language) -> String {
+    let words = match language {
+        Language::Fr => &FR,
+        _ => &EN,
+    };
     let next = next.map_or_else(String::new, |n| {
         format!(
             "<input type=\"hidden\" name=\"next\" value=\"{}\">",
@@ -294,31 +339,33 @@ fn page(said: Said, status: StatusCode, next: Option<&str>) -> Response<Body> {
         )
     });
     let content = match said {
-        Said::NoCode => "<p>Aucun code d'accès n'a encore été créé pour l'interface. Sur le serveur, \
-lancez <code>ipse access-code</code> (avec Docker : <code>docker compose exec ipse ipse access-code</code>), \
-puis rechargez cette page.</p><p lang=\"en\">The interface has no access code yet. On the server, run \
-<code>ipse access-code</code> (with Docker: <code>docker compose exec ipse ipse access-code</code>), then \
-reload this page.</p>"
-            .to_owned(),
+        Said::NoCode => format!("<p>{}</p>", words.no_code),
         Said::Ask | Said::Wrong => format!(
-            "{}<form method=\"post\" action=\"/login\">{next}<label for=\"code\">Code d'accès \
-<span lang=\"en\">· Access code</span></label><input id=\"code\" name=\"code\" type=\"password\" \
-autocomplete=\"current-password\" required autofocus><button type=\"submit\">Ouvrir \
-<span lang=\"en\">· Open</span></button></form><p>Le code vient de <code>ipse access-code</code>, \
-sur le serveur.</p><p lang=\"en\">The code comes from <code>ipse access-code</code>, on the server.</p>",
+            "{}<form method=\"post\" action=\"/login\">{next}<label for=\"code\">{}</label>\
+<input id=\"code\" name=\"code\" type=\"password\" autocomplete=\"current-password\" required autofocus>\
+<button type=\"submit\">{}</button></form><p>{}</p>",
             if said == Said::Wrong {
-                "<p class=\"wrong\" role=\"alert\">Ce n'est pas le bon code. \
-<span lang=\"en\">This is not the right code.</span></p>"
+                format!("<p class=\"wrong\" role=\"alert\">{}</p>", words.wrong)
             } else {
-                ""
-            }
+                String::new()
+            },
+            words.code,
+            words.open,
+            words.from,
         ),
     };
-    let html = format!(
-        "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\">\
+    format!(
+        "<!doctype html><html lang=\"{}\"><head><meta charset=\"utf-8\">\
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Ipse</title>\
-<style>{STYLE}</style></head><body><main><h1>Ipse</h1>{content}</main></body></html>"
-    );
+<style>{STYLE}</style></head><body><main><h1>Ipse</h1>{content}</main></body></html>",
+        language.code()
+    )
+}
+
+/// The login page, in the memory's `language` as the interface speaks it (issue #390);
+/// `next`, where to go once logged in.
+fn page(said: Said, status: StatusCode, next: Option<&str>, language: Language) -> Response<Body> {
+    let html = login_html(said, next, language);
     let mut response = Response::new(Full::new(Bytes::from(html)).boxed());
     *response.status_mut() = status;
     let headers = response.headers_mut();
@@ -339,6 +386,37 @@ sur le serveur.</p><p lang=\"en\">The code comes from <code>ipse access-code</co
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_login_page_speaks_one_language() {
+        for said in [Said::Ask, Said::Wrong, Said::NoCode] {
+            let fr = login_html(said, None, Language::Fr);
+            assert!(fr.contains("<html lang=\"fr\">"), "{fr}");
+            for english in [
+                "lang=\"en\"",
+                "Access code",
+                "Open<",
+                "right code",
+                "has no access code",
+            ] {
+                assert!(!fr.contains(english), "{english} in {fr}");
+            }
+            let en = login_html(said, None, Language::En);
+            assert!(en.contains("<html lang=\"en\">"), "{en}");
+            for french in [
+                "Code d'accès",
+                "Ouvrir",
+                "bon code",
+                "Aucun code",
+                "serveur",
+            ] {
+                assert!(!en.contains(french), "{french} in {en}");
+            }
+        }
+        let wrong = login_html(Said::Wrong, Some("/x?a&b"), Language::Fr);
+        assert!(wrong.contains("Ce n'est pas le bon code."), "{wrong}");
+        assert!(wrong.contains("value=\"/x?a&amp;b\""), "{wrong}");
+    }
 
     fn headers(pairs: &[(&str, &str)]) -> HeaderMap {
         let mut map = HeaderMap::new();
