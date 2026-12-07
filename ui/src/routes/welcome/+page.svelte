@@ -220,7 +220,7 @@
 						<button type="submit" class="button primary big" disabled={saving}>
 							{saving ? i18n.t.welcome.saving : i18n.t.welcome.next}
 						</button>
-						<button type="button" class="link-button" disabled={saving} onclick={skip}>{i18n.t.welcome.skip}</button>
+						<button type="button" class="button big" disabled={saving} onclick={skip}>{i18n.t.welcome.skip}</button>
 					</div>
 				</form>
 				<p class="welcome-private">{i18n.t.welcome.private}</p>
