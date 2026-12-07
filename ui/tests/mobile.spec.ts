@@ -101,3 +101,16 @@ test('the sources to add stack one under the other, and a form fits the screen',
 	await expect(page.getByRole('region', { name: 'Connecter Home Assistant' })).toBeVisible();
 	expect(await wide()).toBe(false);
 });
+
+test('an AI card keeps every switch whole on a narrow phone (issue #403)', async ({ page }) => {
+	await page.goto(ipse.url);
+	for (const width of [320, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		await page.goto(`${ipse.origin}/ais`);
+		const card = page.getByTestId('ai').first();
+		await expect(card.getByRole('switch').first()).toBeVisible();
+		const widths = await card.locator('.switch').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().width)));
+		expect(widths.length).toBeGreaterThan(3);
+		expect(new Set(widths)).toEqual(new Set([42]));
+	}
+});
