@@ -390,6 +390,15 @@ fn answer(request: &Request<Bytes>, state: &State) -> Response<Body> {
             login(request, state)
         };
     }
+    // What a phone fetches to put Ipse on its home screen, often without the session
+    // (issue #402): the icons and the manifest, nothing of the memory. Only on a
+    // server: `ipse ui` on this computer opens nothing without its session.
+    if state.serving.is_some()
+        && PUBLIC_FILES.contains(&path)
+        && (request.method() == Method::GET || request.method() == Method::HEAD)
+    {
+        return asset(path);
+    }
     if !has_session(headers, state) {
         return if path.starts_with("/api/") {
             json_error(StatusCode::UNAUTHORIZED, "This session has ended.")
@@ -877,6 +886,17 @@ fn decode(text: &str) -> String {
 fn to_json(value: &impl Serialize) -> Vec<u8> {
     serde_json::to_vec(value).unwrap_or_default()
 }
+
+/// The interface's files served without a session (issue #402): its icons and its web
+/// app manifest, which hold nothing of the memory.
+const PUBLIC_FILES: [&str; 6] = [
+    "/favicon.svg",
+    "/apple-touch-icon.png",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/icon-maskable-512.png",
+    "/manifest.webmanifest",
+];
 
 /// A file of the interface; any other page is the interface's own `index.html`, which
 /// shows the right screen.
