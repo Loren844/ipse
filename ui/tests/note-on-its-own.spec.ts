@@ -54,6 +54,10 @@ for (const t of cases) {
 			await expect(other.getByRole('heading', { name: t.title })).toHaveCount(0);
 			const claude = page.getByTestId('ai').filter({ hasText: 'Claude' });
 			await expect(claude.getByRole('heading', { name: t.title })).toBeVisible();
+			// Its explanation takes the card's width, like the table above it (issue #389).
+			const width = (selector: string) => claude.locator(selector).first().evaluate((e) => e.getBoundingClientRect().width);
+			expect(Math.abs((await width('.auto-accept')) - (await width('table')))).toBeLessThan(2);
+			expect(await width('.auto-accept .hint')).toBeGreaterThan((await width('.auto-accept')) - 2);
 			const toggle = claude.getByRole('switch', { name: t.toggle });
 			await expect(toggle).not.toBeChecked();
 			await toggle.click();

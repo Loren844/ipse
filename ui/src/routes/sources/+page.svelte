@@ -461,7 +461,7 @@
 		<h1>{i18n.t.sourcesNav}</h1>
 		<p class="intro">{i18n.t.sourcesLead}</p>
 	</header>
-	{#if fromWelcome}
+	{#if fromWelcome && !adding}
 		<p class="welcome-back"><a class="button primary" href="/welcome?step=sources">{i18n.t.welcome.back}</a></p>
 	{/if}
 
