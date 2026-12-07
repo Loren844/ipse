@@ -1634,6 +1634,35 @@ dialog.encrypt {
 	align-items: flex-start;
 }
 
+/* An address, a key, a value: named, each copied on its own (issue #387). */
+.pairs {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0;
+}
+
+.pair {
+	display: grid;
+	grid-template-columns: 5.5rem 1fr;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.pair dt {
+	color: var(--muted);
+	font-size: var(--step--1);
+	font-weight: 700;
+}
+
+.pair dd {
+	margin: 0;
+	min-width: 0;
+}
+
+.pair .copy {
+	align-items: center;
+}
+
 .copy pre {
 	flex: 1;
 	min-width: 0;
@@ -4904,6 +4933,20 @@ p.automatic a {
 	justify-content: center;
 	gap: 1rem;
 	padding: 3rem 0 2rem;
+}
+
+/* The way back to the step before (issue #384). */
+.welcome-previous {
+	align-self: flex-start;
+	display: inline-flex;
+	gap: 0.4rem;
+	color: var(--muted);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.welcome-previous:hover {
+	color: var(--thread-ink);
 }
 
 .welcome-card h1 {
