@@ -391,8 +391,10 @@ fn answer(request: &Request<Bytes>, state: &State) -> Response<Body> {
         };
     }
     // What a phone fetches to put Ipse on its home screen, often without the session
-    // (issue #402): the icons and the manifest, nothing of the memory.
-    if PUBLIC_FILES.contains(&path)
+    // (issue #402): the icons and the manifest, nothing of the memory. Only on a
+    // server: `ipse ui` on this computer opens nothing without its session.
+    if state.serving.is_some()
+        && PUBLIC_FILES.contains(&path)
         && (request.method() == Method::GET || request.method() == Method::HEAD)
     {
         return asset(path);
