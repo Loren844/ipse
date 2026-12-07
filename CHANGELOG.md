@@ -2,6 +2,31 @@
 
 What changed in each version of Ipse, for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the format of memory files; Ipse then says what to do.
 
+## 0.6.1 - 2026-12-07
+
+Polish before the launch: the welcome guide lets you go back and skip with a real button, connecting another AI app shows each key and value with a Copy that works, a phone opens search results and shows Ipse's logo on its home screen, and the server's login page speaks one language. The memory's format does not change: a 0.6.0 memory opens as it is. 0.6.0 offers this version in the app.
+
+### Added
+
+- **Ipse's logo on a phone's home screen**: added to the home screen of an iPhone or an Android phone from `ipse serve`, Ipse shows its own icon and name, not a screenshot or a letter ([#402](https://github.com/Loren844/ipse/issues/402)).
+- **A way back in the welcome guide**: every step after the hello shows **← Back** to the previous one, with your answers kept ([#384](https://github.com/Loren844/ipse/issues/384)).
+
+### Changed
+
+- **Skip is a real button**: on each question of the welcome guide, **Skip** sits beside **Continue**, same size, on the same line ([#383](https://github.com/Loren844/ipse/issues/383)).
+- **One way back to the welcome guide**: Sources opened from the welcome guide shows a single **Back to the welcome guide**, not two ([#385](https://github.com/Loren844/ipse/issues/385)).
+- **Key and value, each on its own row**: connecting another AI app shows the variable as Key `IPSE_TOKEN` and Value the code, and the HTTP ways the header as Key `Authorization` and Value `Bearer …`, each with its own Copy ([#387](https://github.com/Loren844/ipse/issues/387)).
+- **The server's login page speaks your memory's language**, instead of French and English side by side ([#390](https://github.com/Loren844/ipse/issues/390)).
+- **Note on its own** and **Accept automatically** explain themselves across the whole width of an AI's card ([#389](https://github.com/Loren844/ipse/issues/389)).
+
+### Fixed
+
+- **Copy buttons copy again** when connecting another AI app, in the desktop app and on `ipse serve` over HTTP; if nothing works, the text is selected and the button says to press Ctrl+C or Cmd+C ([#386](https://github.com/Loren844/ipse/issues/386)).
+- **Search on a phone**: tapping a result opens it, in Safari as in Chrome ([#401](https://github.com/Loren844/ipse/issues/401)).
+- **Switches on a phone** keep their size whatever the length of their label ([#403](https://github.com/Loren844/ipse/issues/403)).
+- **The yellow Sensitive tag** no longer touches its text ([#388](https://github.com/Loren844/ipse/issues/388)).
+- **Dependencies** updated past new advisories in `minimatch` and `serde_json` ([#399](https://github.com/Loren844/ipse/issues/399)).
+
 ## 0.6.0 - 2026-12-04
 
 Ready for the launch. Your Google and Microsoft calendars and contacts come in without exporting a file, a new memory starts with a short welcome that asks who you are, and community connectors install from the app after showing what they can reach. Your AIs see how people and things are linked, and a skill makes any agent the keeper of your memory. The memory's format does not change: a 0.5.2 memory opens as it is. 0.5.2 offers this version in the app.
