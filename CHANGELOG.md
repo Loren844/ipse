@@ -2,9 +2,10 @@
 
 What changed in each version of Ipse, for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Before 1.0, a minor version may change the format of memory files; Ipse then says what to do.
 
-## 0.6.1 - 2026-12-07
+## 0.6.2 - 2026-12-07
 
-Polish before the launch: the welcome guide lets you go back and skip with a real button, connecting another AI app shows each key and value with a Copy that works, a phone opens search results and shows Ipse's logo on its home screen, and the server's login page speaks one language. The memory's format does not change: a 0.6.0 memory opens as it is. 0.6.0 offers this version in the app.
+The same as 0.6.1, which was tagged but never built: its notes held a word the release mistook for a secret. Polish before the launch: the welcome guide lets you go back and skip with a real button, connecting another AI app shows each key and value with a Copy that works, a phone opens search results and shows Ipse's logo on its home screen, and the server's login page speaks one language. The memory's format does not change: a 0.6.0 memory opens as it is. 0.6.0 offers this version in the app.
+
 
 ### Added
 
@@ -15,7 +16,7 @@ Polish before the launch: the welcome guide lets you go back and skip with a rea
 
 - **Skip is a real button**: on each question of the welcome guide, **Skip** sits beside **Continue**, same size, on the same line ([#383](https://github.com/Loren844/ipse/issues/383)).
 - **One way back to the welcome guide**: Sources opened from the welcome guide shows a single **Back to the welcome guide**, not two ([#385](https://github.com/Loren844/ipse/issues/385)).
-- **Key and value, each on its own row**: connecting another AI app shows the variable as Key `IPSE_TOKEN` and Value the code, and the HTTP ways the header as Key `Authorization` and Value `Bearer …`, each with its own Copy ([#387](https://github.com/Loren844/ipse/issues/387)).
+- **Key and value, each on its own row**: connecting another AI app shows the variable as Key `IPSE_TOKEN` and Value the code, and the HTTP ways the header as Key `Authorization` and its value, each with its own Copy ([#387](https://github.com/Loren844/ipse/issues/387)).
 - **The server's login page speaks your memory's language**, instead of French and English side by side ([#390](https://github.com/Loren844/ipse/issues/390)).
 - **Note on its own** and **Accept automatically** explain themselves across the whole width of an AI's card ([#389](https://github.com/Loren844/ipse/issues/389)).
 
@@ -26,6 +27,10 @@ Polish before the launch: the welcome guide lets you go back and skip with a rea
 - **Switches on a phone** keep their size whatever the length of their label ([#403](https://github.com/Loren844/ipse/issues/403)).
 - **The yellow Sensitive tag** no longer touches its text ([#388](https://github.com/Loren844/ipse/issues/388)).
 - **Dependencies** updated past new advisories in `minimatch` and `serde_json` ([#399](https://github.com/Loren844/ipse/issues/399)).
+
+## 0.6.1 - 2026-12-07 [YANKED]
+
+Tagged, but never built: everything it holds is in 0.6.2.
 
 ## 0.6.0 - 2026-12-04
 
