@@ -10,6 +10,7 @@ mod clients;
 mod find;
 mod links;
 mod log;
+mod lost_touch;
 mod near;
 mod work;
 
@@ -28,6 +29,7 @@ pub use links::{
     MAX_LINKED_FROM, MAX_STEPS, MAX_VISITED, MetOut, NearEventOut, NearOut, PathsOut, StepOut,
 };
 pub use log::{ACCESS_DIR, AccessDay, KEEP_MONTHS, access_days, last_access};
+pub use lost_touch::{LostTouchOut, MAX_LOST_TOUCH};
 pub use near::{HappenedOut, SeenOut, SharedOut, SurroundingsOut};
 pub use work::{ItemOut, MAX_CHANGES, MAX_TASKS, ProposalOut, Proposed, TaskLine, TaskOut};
 

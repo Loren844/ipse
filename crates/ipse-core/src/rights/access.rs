@@ -716,7 +716,7 @@ impl<'g> Access<'g> {
         }
     }
 
-    fn time_zone(&self) -> &TimeZone {
+    pub(super) fn time_zone(&self) -> &TimeZone {
         self.gateway.vault.settings().time_zone()
     }
 
@@ -944,7 +944,7 @@ impl<'g> Access<'g> {
 
     /// True when a link to `target` points to known entities this AI may all read. A
     /// link to nothing known counts as hidden.
-    fn follows(&self, target: &str) -> bool {
+    pub(super) fn follows(&self, target: &str) -> bool {
         let categories = self.gateway.index.categories_of(target);
         !categories.is_empty() && categories.iter().all(|c| self.reads(c.as_str()))
     }

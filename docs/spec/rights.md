@@ -111,7 +111,7 @@ In milestone 1, the gateway is **read-only** and exposes these MCP tools. Every 
 | `around` | `id` | What is around one entity (issue #335), as the view around someone shows it: the events that link to it, the latest first (at most 20); the places and people of those events, with how many and the last time (at most 20 each, the person left out); its reminders (at most 20); the files whose relations point to it, with the word (at most 50). |
 | `path` | `from`, `to` (entity ids), optional `max_steps` (default 3, max 4) | The shortest chains of links between two entities (issue #335), at most 3: each step a relation, either way, with its word and kind, or an event both are in, counted as one step. |
 | `events` | `from`, `to` (dates), optional `with` (an entity id) | Events in that period, ordered by start, at most 200. |
-| `now` | optional `topics` | **Current** states only (vault spec, section 5.2), each with its `last_seen`. |
+| `now` | optional `topics` | **Current** states only (vault spec, section 5.2), each with its `last_seen`; the reminders that are due; and `lost_touch`, the people the person has not seen for much longer than usual. |
 | `states_history` | `topic`, `from`, `to` | States of that topic in a past period, including recent and past ones. The only way to get them. |
 
 Rules every tool follows:
@@ -134,7 +134,7 @@ Every tool answers in JSON, both as text and as structured content:
 | `around` | `{"around": {"id", "name", "type", "events": [{"id", "name", "type", "start", "kind", "place"}], "places": [{"id", "name", "type", "events", "last"}], "people": [...], "reminders": [{"id", "name", "type"}], "linked_from": [<incoming>], "more": <bool>}}`, or `{"around": null}`; `more` is true when one of its lists was cut |
 | `path` | `{"paths": [{"from": <file>, "steps": [{"to": <file>, "word", "kind", "written_on"} or {"to": <file>, "event": <file>}]}], "more": <bool>}`: all of the shortest length; empty when no chain was found within `max_steps`; `{"paths": null, "more": false}` when either entity is not one this AI may read |
 | `events` | `{"events": [<event>], "more": <bool>}`, ordered by start |
-| `now` | `{"states": [{"topic", "subject", "first_seen", "last_seen", "count", "source"}], "more": <bool>, "reminders": [{"id", "name", "at", "overdue", "every", "file"}]}`: current states only, most recent first; the reminders it may read that are overdue or due in the next 24 hours, the earliest first (for one that comes back, the last occurrence not done, else the next) |
+| `now` | `{"states": [{"topic", "subject", "first_seen", "last_seen", "count", "source"}], "more": <bool>, "reminders": [{"id", "name", "at", "overdue", "every", "file"}]}`: current states only, most recent first; the reminders it may read that are overdue or due in the next 24 hours, the earliest first (for one that comes back, the last occurrence not done, else the next); `lost_touch` is `[{"person": {"name", "id", "type"}, "last_seen", "days_since", "usual_gap_days"}]`, at most 5 people the client may read: the usual gap is the median of the last 6 gaps between days they were seen (at least 4 days, a gap of 90 days at most), and the silence lasts 3 usual gaps and 28 days at least, and under 2 years; the longest compared with the rhythm first. Repeating work events and events with more than 6 people do not count, as in "most often with"; nobody with an event still to come, a former relation (`ex`, `former…`, `ancien…`) or a relation the client may not read (issue #273) |
 | `states_history` | the same, each state with its `status`: `current`, `recent` or `past` |
 
 - An entity has `id`, `type`, `name`, `aliases`, `birthday`, `emails`, `phones`, `address`, `located_in`, `facts`, `relations` (`[{"word", "target"}]`), `notes` and `origin`; empty fields are left out.
@@ -193,9 +193,10 @@ Once Ipse is connected, people do not know what to ask. The server offers **prom
 | `prepare_my_week` | Prépare ma semaine | Prepare my week | |
 | `summarize_my_month` | Résume mon mois | Summarize my month | |
 | `what_do_you_know_about` | Que sais-tu de… | What do you know about… | `name`, required |
+| `who_have_i_lost_touch_with` | Qui ai-je perdu de vue ? | Who have I lost touch with? | |
 
 - **A prompt only asks.** It is one message from the person that says which tools to call and for what period, with today's date in the memory's time zone (`events` from today to six days later for the week, from the first of the month to today for the month). It reads nothing of the memory and is not written to the access log; the tools it names go through the same rights and checks as any other call.
-- **Later prompts.** *Who have I lost touch with?* waits for #273, and *My year in review* for the year's recap.
+- **Later prompts.** *My year in review* waits for the year's recap.
 
 ## 5. Access log
 
