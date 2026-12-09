@@ -14,11 +14,12 @@ use serde_json::{Map, Value};
 const NAME: &str = "name";
 
 /// The prompts, in the order the AI app shows them.
-const PROMPTS: [&str; 4] = [
+const PROMPTS: [&str; 5] = [
     "prepare_my_day",
     "prepare_my_week",
     "summarize_my_month",
     "what_do_you_know_about",
+    "who_have_i_lost_touch_with",
 ];
 
 /// The prompts as the AI app lists them, in `language`.
@@ -60,6 +61,7 @@ pub(crate) fn get(
         "prepare_my_day" => day(today, fr),
         "prepare_my_week" => week(today, fr),
         "summarize_my_month" => month(today, fr),
+        "who_have_i_lost_touch_with" => lost_touch(fr),
         "what_do_you_know_about" => {
             let who = arguments
                 .and_then(|a| a.get(NAME))
@@ -115,6 +117,14 @@ fn words(name: &str, language: Language) -> (&'static str, &'static str) {
         ("summarize_my_month", _) => (
             "Summarize my month",
             "This month so far: what happened, who I saw, what I listened to and watched.",
+        ),
+        ("who_have_i_lost_touch_with", Language::Fr) => (
+            "Qui ai-je perdu de vue ?",
+            "Les personnes que je voyais régulièrement et que je n'ai pas vues depuis longtemps.",
+        ),
+        ("who_have_i_lost_touch_with", _) => (
+            "Who have I lost touch with?",
+            "People I used to see regularly and have not seen in a long while.",
         ),
         (_, Language::Fr) => (
             "Que sais-tu de…",
@@ -194,6 +204,23 @@ watched. Only say what the memory shows.",
             month = MONTHS_EN[usize::from(today.month().unsigned_abs()) - 1],
             year = today.year(),
         )
+    }
+}
+
+fn lost_touch(fr: bool) -> String {
+    if fr {
+        "Qui ai-je perdu de vue ? Avec Ipse : appelle `now` et lis `lost_touch`, les personnes que \
+je voyais régulièrement et que je n'ai pas vues depuis bien plus longtemps que d'habitude. Pour \
+chacune, dis depuis quand et à quel rythme on se voyait, puis, avec `get` et `events` (son id dans \
+`with`), ce qui peut aider à reprendre contact. Propose-moi un message, sans l'envoyer. S'il n'y \
+a personne, dis-le."
+            .to_owned()
+    } else {
+        "Who have I lost touch with? With Ipse: call `now` and read `lost_touch`, the people I used \
+to see regularly and have not seen for much longer than usual. For each, say since when and how \
+often we used to meet, then, with `get` and `events` (their id in `with`), what could help me \
+get back in touch. Suggest a message, without sending it. If there is nobody, say so."
+            .to_owned()
     }
 }
 
@@ -295,7 +322,8 @@ mod tests {
                 "Prépare ma journée",
                 "Prépare ma semaine",
                 "Résume mon mois",
-                "Que sais-tu de…"
+                "Que sais-tu de…",
+                "Qui ai-je perdu de vue ?"
             ]
         );
         let en = list(Language::En);
@@ -305,6 +333,24 @@ mod tests {
         assert_eq!(
             (argument.name.as_str(), argument.required),
             ("name", Some(true))
+        );
+    }
+
+    #[test]
+    fn the_lost_touch_prompt_reads_now_and_sends_nothing() {
+        let today = jiff::civil::date(2026, 11, 28);
+        let fr = text(&get("who_have_i_lost_touch_with", None, Language::Fr, today).unwrap());
+        assert!(fr.starts_with("Qui ai-je perdu de vue ?"), "{fr}");
+        assert!(fr.contains("`now`") && fr.contains("`lost_touch`"), "{fr}");
+        let en = text(&get("who_have_i_lost_touch_with", None, Language::En, today).unwrap());
+        assert!(
+            en.contains("`now`") && en.contains("without sending it"),
+            "{en}"
+        );
+        assert!(
+            list(Language::En)
+                .iter()
+                .any(|p| p.name == "who_have_i_lost_touch_with")
         );
     }
 

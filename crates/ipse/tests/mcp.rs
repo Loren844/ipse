@@ -1305,7 +1305,8 @@ async fn ready_made_prompts_on_the_demo_memory() {
             "Prépare ma journée",
             "Prépare ma semaine",
             "Résume mon mois",
-            "Que sais-tu de…"
+            "Que sais-tu de…",
+            "Qui ai-je perdu de vue ?"
         ]
     );
 
@@ -1332,7 +1333,17 @@ async fn ready_made_prompts_on_the_demo_memory() {
         .to_owned();
     let agenda = read(&ai, "events", json!({ "from": today, "to": last })).await;
     assert!(!agenda["events"].as_array().unwrap().is_empty(), "{agenda}");
-    read(&ai, "now", json!({})).await;
+    let now = read(&ai, "now", json!({})).await;
+    assert!(now["lost_touch"].is_array(), "{now}");
+
+    let drifting = ai
+        .get_prompt(rmcp::model::GetPromptRequestParams::new(
+            "who_have_i_lost_touch_with",
+        ))
+        .await
+        .unwrap();
+    let text = &drifting.messages[0].content.as_text().unwrap().text;
+    assert!(text.starts_with("Qui ai-je perdu de vue ?"), "{text}");
 
     let mut arguments = serde_json::Map::new();
     arguments.insert("name".to_owned(), Value::from("Camille Laurent"));

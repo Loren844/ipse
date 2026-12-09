@@ -150,6 +150,37 @@ impl SearchIndex {
         company.top(n, is_person)
     }
 
+    /// The days each person, among those `is_person` keeps, was in an event among the
+    /// allowed categories that is not `left_out`: their stem in lower case, and the
+    /// distinct days, oldest first (issue #273). A multi-day event counts on its first
+    /// day.
+    #[must_use]
+    pub fn days_with_people(
+        &self,
+        allowed: impl Fn(&Category) -> bool,
+        is_person: impl Fn(&str) -> bool,
+        left_out: &LeftOut,
+    ) -> HashMap<String, Vec<jiff::civil::Date>> {
+        let mut days: HashMap<&str, Vec<jiff::civil::Date>> = HashMap::new();
+        for (d, span) in self.allowed_events(&allowed) {
+            if left_out.contains(&d.id) {
+                continue;
+            }
+            let day = span.start.date();
+            for person in &span.participants {
+                days.entry(person.as_str()).or_default().push(day);
+            }
+        }
+        days.into_iter()
+            .filter(|(stem, _)| is_person(stem))
+            .map(|(stem, mut days)| {
+                days.sort_unstable();
+                days.dedup();
+                (stem.to_ascii_lowercase(), days)
+            })
+            .collect()
+    }
+
     /// The events among the allowed categories, with their span.
     fn allowed_events<'i>(
         &'i self,
