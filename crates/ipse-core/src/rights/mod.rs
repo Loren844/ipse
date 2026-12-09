@@ -11,6 +11,7 @@ mod find;
 mod links;
 mod log;
 mod near;
+mod on_this_day;
 mod work;
 
 pub use access::{
@@ -29,6 +30,7 @@ pub use links::{
 };
 pub use log::{ACCESS_DIR, AccessDay, KEEP_MONTHS, access_days, last_access};
 pub use near::{HappenedOut, SeenOut, SharedOut, SurroundingsOut};
+pub use on_this_day::{MAX_ON_THIS_DAY, OnThisDayOut};
 pub use work::{ItemOut, MAX_CHANGES, MAX_TASKS, ProposalOut, Proposed, TaskLine, TaskOut};
 
 use std::collections::BTreeMap;
