@@ -111,7 +111,7 @@ In milestone 1, the gateway is **read-only** and exposes these MCP tools. Every 
 | `around` | `id` | What is around one entity (issue #335), as the view around someone shows it: the events that link to it, the latest first (at most 20); the places and people of those events, with how many and the last time (at most 20 each, the person left out); its reminders (at most 20); the files whose relations point to it, with the word (at most 50). |
 | `path` | `from`, `to` (entity ids), optional `max_steps` (default 3, max 4) | The shortest chains of links between two entities (issue #335), at most 3: each step a relation, either way, with its word and kind, or an event both are in, counted as one step. |
 | `events` | `from`, `to` (dates), optional `with` (an entity id) | Events in that period, ordered by start, at most 200. |
-| `now` | optional `topics` | **Current** states only (vault spec, section 5.2), each with its `last_seen`. |
+| `now` | optional `topics` | **Current** states only (vault spec, section 5.2), each with its `last_seen`; the reminders that are due; and `on_this_day`, the events of past years that fell on today's day and month. |
 | `states_history` | `topic`, `from`, `to` | States of that topic in a past period, including recent and past ones. The only way to get them. |
 
 Rules every tool follows:
@@ -134,7 +134,7 @@ Every tool answers in JSON, both as text and as structured content:
 | `around` | `{"around": {"id", "name", "type", "events": [{"id", "name", "type", "start", "kind", "place"}], "places": [{"id", "name", "type", "events", "last"}], "people": [...], "reminders": [{"id", "name", "type"}], "linked_from": [<incoming>], "more": <bool>}}`, or `{"around": null}`; `more` is true when one of its lists was cut |
 | `path` | `{"paths": [{"from": <file>, "steps": [{"to": <file>, "word", "kind", "written_on"} or {"to": <file>, "event": <file>}]}], "more": <bool>}`: all of the shortest length; empty when no chain was found within `max_steps`; `{"paths": null, "more": false}` when either entity is not one this AI may read |
 | `events` | `{"events": [<event>], "more": <bool>}`, ordered by start |
-| `now` | `{"states": [{"topic", "subject", "first_seen", "last_seen", "count", "source"}], "more": <bool>, "reminders": [{"id", "name", "at", "overdue", "every", "file"}]}`: current states only, most recent first; the reminders it may read that are overdue or due in the next 24 hours, the earliest first (for one that comes back, the last occurrence not done, else the next) |
+| `now` | `{"states": [{"topic", "subject", "first_seen", "last_seen", "count", "source"}], "more": <bool>, "reminders": [{"id", "name", "at", "overdue", "every", "file"}]}`: current states only, most recent first; the reminders it may read that are overdue or due in the next 24 hours, the earliest first (for one that comes back, the last occurrence not done, else the next); `on_this_day` is `[{"years_ago", "date", "id", "title", "place", "with"}]`, at most 5 events of the last 20 years the client may read, those at a place held by few events first, then the most recent year; repeating work events and events with more than 6 people are left out, as in "most often with" (issue #275) |
 | `states_history` | the same, each state with its `status`: `current`, `recent` or `past` |
 
 - An entity has `id`, `type`, `name`, `aliases`, `birthday`, `emails`, `phones`, `address`, `located_in`, `facts`, `relations` (`[{"word", "target"}]`), `notes` and `origin`; empty fields are left out.

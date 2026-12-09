@@ -716,7 +716,7 @@ impl<'g> Access<'g> {
         }
     }
 
-    fn time_zone(&self) -> &TimeZone {
+    pub(super) fn time_zone(&self) -> &TimeZone {
         self.gateway.vault.settings().time_zone()
     }
 
@@ -829,7 +829,7 @@ impl<'g> Access<'g> {
     }
 
     /// Reads one entity or event file and checks its category on the file itself.
-    fn entry(&self, relative: &Path) -> Option<Entry> {
+    pub(super) fn entry(&self, relative: &Path) -> Option<Entry> {
         let path: PathBuf = self.gateway.vault.root().join(relative);
         let file = MemoryFile::read(&path).ok()?;
         let common = file.common();
