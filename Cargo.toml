@@ -12,7 +12,7 @@ authors = ["Ipse contributors"]
 
 [workspace.dependencies]
 # Encryption of the categories the person chose (decision 0021): age, X25519.
-age = { version = "0.12", default-features = false, features = ["armor"] }
+age = { version = "0.13", default-features = false, features = ["armor"] }
 # The recovery phrase of that key: 24 words of BIP-39's English list.
 bip39 = { version = "3.0", default-features = false, features = ["std"] }
 # Encrypted records of the journal, one line each.
