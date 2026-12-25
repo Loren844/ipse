@@ -12,7 +12,7 @@ authors = ["Ipse contributors"]
 
 [workspace.dependencies]
 # Encryption of the categories the person chose (decision 0021): age, X25519.
-age = { version = "0.12", default-features = false, features = ["armor"] }
+age = { version = "0.13", default-features = false, features = ["armor"] }
 # The recovery phrase of that key: 24 words of BIP-39's English list.
 bip39 = { version = "3.0", default-features = false, features = ["std"] }
 # Encrypted records of the journal, one line each.
@@ -39,7 +39,7 @@ sha2 = "0.11"
 # with the system's own file events (no polling).
 notify = "9.0"
 # XML for CalDAV and CardDAV (WebDAV multistatus answers), read as a stream.
-quick-xml = "0.42"
+quick-xml = "0.43"
 # Compact binary form of the saved search index (.ipse/index/).
 postcard = { version = "1.1", default-features = false, features = ["use-std"] }
 # The system keychain: Keychain on macOS, Credential Manager on Windows, Secret Service on Linux.
